@@ -306,3 +306,5 @@ button.profile-heading{width:calc(100% - 36px);text-align:left;color:var(--text)
 #transaction-calendar:focus{outline:none}
 
 button.entry-date-row#quick-date-open{width:100%;text-align:left;cursor:pointer;background:transparent;color:var(--secondary);font-size:12px;padding:0 4px}#quick-date-label{padding:7px 10px;border-radius:9px;background:var(--surface2);color:var(--blue);font-size:14px;font-variant-numeric:tabular-nums}
+
+.entry-categories .category-pick[data-pick-parent]{font-weight:600}

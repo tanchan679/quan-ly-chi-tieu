@@ -5,7 +5,7 @@ function startAuth(): void {
  session_name('SO_THU_CHI_SESSION');
  $path=rtrim(dirname(dirname(dirname($_SERVER['SCRIPT_NAME']))),'/').'/';
  session_set_cookie_params(['lifetime'=>0,'path'=>$path,'secure'=>!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off','httponly'=>true,'samesite'=>'Lax']);
- session_start();
+ if(!session_start())throw new RuntimeException('Session storage unavailable');
  if(empty($_SESSION['csrf']))$_SESSION['csrf']=bin2hex(random_bytes(32));
 }
 function csrfCheck(): void {
@@ -29,7 +29,7 @@ function normalizePhone($input): string {
  return $v;
 }
 function validatePassword($password): string {
- if(!is_string($password)||mb_strlen($password)<8||strlen($password)>72)fail('Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte.');
+ if(!is_string($password)||strpos($password,"\0")!==false||mb_strlen($password)<8||strlen($password)>72)fail('Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte.');
  return $password;
 }
 function authLimit(string $action,string $phone=''): void {
@@ -37,7 +37,7 @@ function authLimit(string $action,string $phone=''): void {
  $now=time();$ip=$_SERVER['REMOTE_ADDR']??'local';$limited=false;
  // Commit both counters together instead of waiting for two separate disk flushes.
  $db->beginTransaction();
- foreach([[$action.'|'.$ip.'|'.$phone,12],['all|'.$ip,80]] as $rule) {
+ foreach([[$action.'|'.$ip.'|'.$phone,12],['all|'.$ip,80],[$action.'|account|'.$phone,40]] as $rule) {
   $key=hash('sha256',$rule[0]);
   run('INSERT INTO ct_auth_attempts(bucket,hits,window_start) VALUES(?,1,?) ON DUPLICATE KEY UPDATE hits=IF(window_start<?,1,hits+1),window_start=IF(window_start<?,?,window_start)',[$key,$now,$now-900,$now-900,$now]);
   if((int)run('SELECT hits FROM ct_auth_attempts WHERE bucket=?',[$key])->fetchColumn()>$rule[1])$limited=true;
@@ -76,9 +76,18 @@ function handleAuth(string $resource,string $method,array $body): void {
    $loginToken=$_SESSION['csrf'];session_write_close();
    $password=$body['password']??'';
    $dummy='$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi';
-   $valid=is_string($password)&&strlen($password)<=72&&password_verify($password,$found?$found['password_hash']:$dummy);
+   $valid=is_string($password)&&strlen($password)<=72&&strpos($password,"\0")===false&&password_verify($password,$found?$found['password_hash']:$dummy);
    if(!$found||!$valid)fail('Số điện thoại hoặc mật khẩu không đúng.',401,'LOGIN_FAILED');
-   if(password_needs_rehash($found['password_hash'],PASSWORD_DEFAULT))run('UPDATE ct_users SET password_hash=? WHERE id=?',[password_hash($password,PASSWORD_DEFAULT),$found['id']]);
+   // A password change during verification must not be overwritten or bypassed.
+   if(password_needs_rehash($found['password_hash'],PASSWORD_DEFAULT)){
+    $newHash=password_hash($password,PASSWORD_DEFAULT);
+    $changed=run('UPDATE ct_users SET password_hash=? WHERE id=? AND password_hash=? AND session_version=?',[$newHash,$found['id'],$found['password_hash'],$found['session_version']]);
+    if($changed->rowCount()!==1)fail('Số điện thoại hoặc mật khẩu không đúng.',401,'LOGIN_FAILED');
+    $found['password_hash']=$newHash;
+   }
+   $fresh=run('SELECT * FROM ct_users WHERE id=?',[$found['id']])->fetch();
+   if(!$fresh||$fresh['password_hash']!==$found['password_hash']||(int)$fresh['session_version']!==(int)$found['session_version'])fail('Số điện thoại hoặc mật khẩu không đúng.',401,'LOGIN_FAILED');
+   $found=$fresh;
    session_start();
    if(!hash_equals($_SESSION['csrf']??'', $loginToken))fail('Phiên bảo mật đã thay đổi. Vui lòng tải lại trang.',403,'CSRF');
    loginSession($found);authResponse($found);

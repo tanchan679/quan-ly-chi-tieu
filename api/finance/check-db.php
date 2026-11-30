@@ -9,6 +9,11 @@ function diagnostic(array $result,int $status=200): void {
  echo json_encode($result,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT);exit;
 }
 if(($_SERVER['REQUEST_METHOD']??'GET')!=='GET')diagnostic(['ok'=>false,'code'=>'METHOD_NOT_ALLOWED','error'=>'Chỉ hỗ trợ GET.'],405);
+// Detailed diagnostics require a server-configured secret, never a query-string token.
+if(PHP_SAPI!=='cli'){
+ $expected=getenv('CHI_TIEU_DIAGNOSTIC_TOKEN');$provided=$_SERVER['HTTP_AUTHORIZATION']??'';
+ if(!is_string($expected)||strlen($expected)<32||!hash_equals('Bearer '.$expected,$provided))diagnostic(['ok'=>false,'code'=>'DIAGNOSTIC_FORBIDDEN','error'=>'Chẩn đoán chi tiết yêu cầu quyền quản trị.'],403);
+}
 $stage='php';
 try {
  if(!extension_loaded('pdo_mysql'))diagnostic(['ok'=>false,'stage'=>$stage,'code'=>'PHP_EXTENSION','error'=>'PHP chưa bật extension pdo_mysql. Hãy bật PDO MySQL trong cấu hình PHP.'],503);

@@ -1,4 +1,6 @@
 <?php
+ini_set('display_errors','0');
+header_remove('X-Powered-By');
 require __DIR__.'/db.php';
 require __DIR__.'/auth.php';
 header('Content-Type: application/json; charset=utf-8');
@@ -25,7 +27,8 @@ try {
  if((int)($_SERVER['CONTENT_LENGTH']??0)>2200000)fail('Nội dung gửi lên quá lớn.',413);
  $body=[];
  if(in_array($method,['POST','PUT'],true)) {
-   try { $body=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR); } catch(Throwable $e) { fail('JSON không hợp lệ.'); }
+   $raw=file_get_contents('php://input',false,null,0,2200001);if(strlen($raw)>2200000)fail('Nội dung gửi lên quá lớn.',413);
+   try { $body=json_decode($raw,true,32,JSON_THROW_ON_ERROR); } catch(Throwable $e) { fail('JSON không hợp lệ.'); }
    if(!is_array($body)||(array_keys($body) === range(0, count($body) - 1))) fail('Cần gửi một đối tượng JSON.');
  }
  startAuth();

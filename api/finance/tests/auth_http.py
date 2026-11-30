@@ -1,6 +1,6 @@
 """Live auth test helpers. Disposable +999 test identifiers; no SMS is sent."""
 import base64, http.cookiejar, json, os, pathlib, secrets, subprocess, urllib.error, urllib.request
-BASE='http://localhost/quan-ly-chi-tieu/api/finance/index.php?resource='
+BASE=os.environ.get('CHI_TIEU_TEST_API','http://localhost/quan-ly-chi-tieu/api/finance/index.php?resource=')
 class Client:
     def __init__(self):
         self.jar=http.cookiejar.CookieJar();self.opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar));self.csrf='';self.user=None
