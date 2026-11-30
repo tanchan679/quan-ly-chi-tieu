@@ -11,7 +11,7 @@ function diagnostic(array $result,int $status=200): void {
 if(($_SERVER['REQUEST_METHOD']??'GET')!=='GET')diagnostic(['ok'=>false,'code'=>'METHOD_NOT_ALLOWED','error'=>'Chỉ hỗ trợ GET.'],405);
 // Detailed diagnostics require a server-configured secret, never a query-string token.
 if(PHP_SAPI!=='cli'){
- $expected=getenv('CHI_TIEU_DIAGNOSTIC_TOKEN');$provided=$_SERVER['HTTP_AUTHORIZATION']??'';
+ $expected=getenv('CHI_TIEU_DIAGNOSTIC_TOKEN');$provided=$_SERVER['HTTP_AUTHORIZATION']??$_SERVER['REDIRECT_HTTP_AUTHORIZATION']??'';
  if(!is_string($expected)||strlen($expected)<32||!hash_equals('Bearer '.$expected,$provided))diagnostic(['ok'=>false,'code'=>'DIAGNOSTIC_FORBIDDEN','error'=>'Chẩn đoán chi tiết yêu cầu quyền quản trị.'],403);
 }
 $stage='php';

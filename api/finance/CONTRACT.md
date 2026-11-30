@@ -57,3 +57,5 @@ Every non-GET request, including login/register, needs `X-CSRF-Token` from auth_
 Idempotency keys are now namespaced by account; request replay cannot expose another user's response. Foreign category/transaction IDs behave as 404. All category checks, sorting, aggregates and dates are scoped by session user_id.
 
 Upgrade: run install.php. Legacy ownership is assigned with CLI-only `assign-legacy.php PHONE`; data is claimed when that number registers, or immediately if its account already exists. No first-registrant auto-claim. Existing IDs and amounts are preserved.
+
+Security: detailed `check-db.php` diagnostics require a server-configured `CHI_TIEU_DIAGNOSTIC_TOKEN` (32+ characters) through the Authorization Bearer header, or CLI. Authentication throttling also limits one account across IPs. Deploy both root and avatar `.htaccess` files; Nginx needs equivalent configuration. Configuration environment variables override `config.local.php`.

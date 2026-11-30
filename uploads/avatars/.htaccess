@@ -1,0 +1,7 @@
+Options -Indexes -ExecCGI
+<FilesMatch "(?i)^(?![a-f0-9]{48}\.jpg$).*">
+ Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+ Header always set X-Content-Type-Options "nosniff"
+</IfModule>
