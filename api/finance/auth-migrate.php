@@ -1,0 +1,37 @@
+<?php
+function migrateAccounts(PDO $p): void {
+ $p->exec("CREATE TABLE IF NOT EXISTS ct_users (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, phone VARCHAR(32) NOT NULL UNIQUE,
+  display_name VARCHAR(80) NOT NULL, password_hash VARCHAR(255) NOT NULL,
+  avatar_url VARCHAR(255) NULL, session_version INT UNSIGNED NOT NULL DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+ $p->exec('CREATE TABLE IF NOT EXISTS ct_auth_attempts (bucket CHAR(64) PRIMARY KEY, hits INT NOT NULL, window_start BIGINT NOT NULL) ENGINE=InnoDB');
+ $p->exec('CREATE TABLE IF NOT EXISTS ct_legacy_owner (id INT PRIMARY KEY, phone VARCHAR(32) NOT NULL, claimed_user_id INT UNSIGNED NULL) ENGINE=InnoDB');
+ foreach(['ct_categories','ct_transactions'] as $table) {
+  if(!$p->query("SHOW COLUMNS FROM $table LIKE 'user_id'")->fetch()) $p->exec("ALTER TABLE $table ADD user_id INT UNSIGNED NULL, ADD INDEX ct_{$table}_user(user_id), ADD CONSTRAINT ct_{$table}_owner FOREIGN KEY (user_id) REFERENCES ct_users(id) ON DELETE RESTRICT");
+ }
+ if(!$p->query("SHOW COLUMNS FROM ct_requests LIKE 'user_id'")->fetch()) $p->exec('ALTER TABLE ct_requests MODIFY request_key VARCHAR(128) NOT NULL, ADD user_id INT UNSIGNED NULL, ADD INDEX ct_request_user(user_id)');
+ require_once __DIR__.'/avatar-storage.php';
+ if(!$p->query("SHOW COLUMNS FROM ct_users LIKE 'avatar_url'")->fetch())$p->exec('ALTER TABLE ct_users ADD avatar_url VARCHAR(255) NULL');
+ if($p->query("SHOW COLUMNS FROM ct_users LIKE 'avatar'")->fetch()){
+  foreach($p->query('SELECT id,avatar FROM ct_users WHERE avatar IS NOT NULL AND avatar_url IS NULL')->fetchAll(PDO::FETCH_ASSOC) as $row){
+   $url=storeAvatar($row['avatar']);
+   try{$s=$p->prepare('UPDATE ct_users SET avatar_url=? WHERE id=?');$s->execute([$url,$row['id']]);}catch(Throwable $e){removeStoredAvatar($url);throw $e;}
+  }
+  $p->exec('ALTER TABLE ct_users DROP COLUMN avatar');
+ }
+ $p->exec('ALTER TABLE ct_users MODIFY phone VARCHAR(32) NOT NULL');
+ $p->exec('ALTER TABLE ct_legacy_owner MODIFY phone VARCHAR(32) NOT NULL');
+ // The owner explicitly supplied this local number before normalization was introduced.
+ $p->beginTransaction();
+ try{
+  $owner=$p->query("SELECT * FROM ct_legacy_owner WHERE id=1 FOR UPDATE")->fetch(PDO::FETCH_ASSOC);
+  if($owner&&$owner['phone']==='+84347194217'){
+   if($owner['claimed_user_id']){$s=$p->prepare('UPDATE ct_users SET phone=? WHERE id=? AND phone=?');$s->execute(['0347194217',$owner['claimed_user_id'],'+84347194217']);}
+   $p->exec("UPDATE ct_legacy_owner SET phone='0347194217' WHERE id=1");
+  }
+  $p->commit();
+ }catch(Throwable $e){$p->rollBack();throw $e;}
+
+}
