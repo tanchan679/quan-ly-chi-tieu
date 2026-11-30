@@ -256,3 +256,13 @@ button.profile-heading{width:calc(100% - 36px);text-align:left;color:var(--text)
 .app-loading p{font-size:13px;color:var(--secondary);margin:13px 0 0;line-height:1.5}
 @keyframes app-loading-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.app-loading-spinner{animation:none;border-right-color:var(--blue)}}
+
+/* Shared section labels and child-screen navigation. */
+#categories .panel-top h2,#transactions .panel-heading h2,#charts .analytics-section-title,#chart-detail-dialog .detail-section-heading h3,#chart-detail-dialog .chart-detail-summary>span{font-size:14px;font-weight:600;line-height:1.4;letter-spacing:normal;color:var(--text)}
+.category-type-heading{display:flex;align-items:center;gap:8px}.category-type-icon{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}.category-type-icon svg{width:21px;height:21px}
+.chart-detail-header{padding:calc(7px + env(safe-area-inset-top)) 12px 7px;background:var(--surface);gap:8px}
+.chart-detail-header>div{flex:1;text-align:center}.chart-detail-header h2{font-size:17px;font-weight:600;line-height:1.4}
+.chart-detail-header p{font-size:11px;line-height:1.3;margin:2px 0 0}
+#chart-detail-close{font-size:32px;line-height:1;flex-shrink:0;min-width:44px;min-height:44px}
+.chart-detail-head-spacer{width:44px;flex-shrink:0}
+@media(min-width:650px){.chart-detail-header{padding-top:7px}}
