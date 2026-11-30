@@ -6,6 +6,9 @@ const currencyChoices=[['VND','Việt Nam đồng'],['USD','Đô la Mỹ'],['EUR
 const rawMoney = n => new Intl.NumberFormat(I18N.locale(),{style:'currency',currency:prefs.currency,maximumFractionDigits:2}).format(Number(n)||0);
 const legacyKey='chi-tieu-ledger-v1';let key='chi-tieu-ledger-guest';
 const auth={user:null,ready:false,csrf:'',busy:false,epoch:0};
+let initialDataEpoch=null;
+function showAppLoading(message){$('#app-loading-label').textContent=I18N.t(message);$('#app-loading').hidden=false;}
+function hideAppLoading(){$('#app-loading').hidden=true;}
 let state = {categories:[],months:{},queue:[]}, storageOK = true, syncing = false, connected = false, syncError = '', editing = null, view = 'overview';
 try { const raw = localStorage.getItem(key); if(raw) state = JSON.parse(raw); localStorage.setItem(key,JSON.stringify(state)); } catch { storageOK = false; }
 // Upgrade cached records and pending writes without dropping offline changes.
@@ -101,7 +104,7 @@ const categoryPalette=[['#1765DA','Xanh dương'],['#0091FF','Xanh biển'],['#0
 function categoryColor(c){return /^#[0-9a-f]{6}$/i.test(c?.color||'')?c.color:catStyle(c?.name||'').color;}
 function categoryInk(c){const hex=categoryColor(c).slice(1);const rgb=[0,2,4].map(offset=>parseInt(hex.slice(offset,offset+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];return luminance>.179?'#142033':'#FFFFFF';}
 function categoryColorByName(name,type,fallback){return categoryColor(categoryData().find(c=>c.name===name&&c.type===type)||{name,color:fallback});}
-function colorPicker(selected){return `<div class="field"><span>Màu danh mục</span><input type="hidden" name="color" id="category-color" value="${esc(selected)}"><div class="color-palette" role="group" aria-label="20 màu danh mục">${categoryPalette.map(([color,name])=>`<button type="button" data-color="${color}" class="color-swatch ${color.toUpperCase()===selected.toUpperCase()?'selected':''}" style="--swatch:${color};color:${['#9BAD12','#E2AF00','#EF8B17','#4EAB29'].includes(color)?'#182136':'#FFFFFF'}" aria-label="${name}" title="${name}" aria-pressed="${color.toUpperCase()===selected.toUpperCase()}"><span>✓</span></button>`).join('')}</div></div>`;}
+function colorPicker(selected){return `<div class="field"><span>Màu danh mục</span><input type="hidden" name="color" id="category-color" value="${esc(selected)}"><div class="color-palette" role="group" aria-label="Màu danh mục">${categoryPalette.slice(0,19).map(([color,name])=>`<button type="button" data-color="${color}" class="color-swatch ${color.toUpperCase()===selected.toUpperCase()?'selected':''}" style="--swatch:${color};color:${['#9BAD12','#E2AF00','#EF8B17','#4EAB29'].includes(color)?'#182136':'#FFFFFF'}" aria-label="${name}" title="${name}" aria-pressed="${color.toUpperCase()===selected.toUpperCase()}"><span>✓</span></button>`).join('')}<label class="color-swatch custom-color ${categoryPalette.slice(0,19).some(([color])=>color.toUpperCase()===selected.toUpperCase())?'':'selected'}" style="--swatch:${esc(selected)}" title="Màu tùy chỉnh"><input type="color" id="custom-category-color" value="${esc(selected)}" aria-label="Màu tùy chỉnh"><b aria-hidden="true">+</b></label></div></div>`;}
 function row(r) {const style={icon:categorySymbol(categoryData().find(c=>String(c.id)===String(r.category_id))||{name:r.category_name,icon:r.category_icon})};return `<div class="transaction-row"><button class="transaction-main" data-edit="transaction" data-id="${esc(r.id)}"><span class="transaction-icon" style="--category-color:${categoryColor(categoryData().find(c=>String(c.id)===String(r.category_id))||{name:r.category_name,color:r.category_color})}">${icon(style.icon)}</span><span class="transaction-info"><strong data-user-text>${esc(r.category_name)}</strong>${r.secondary_category_name?`<small class="secondary-tag" data-user-text>${esc(r.secondary_category_name)}</small>`:''}${r.note?`<small data-user-text>${esc(r.note)}</small>`:''}${String(r.id).startsWith('local-')?'<small>Chờ đồng bộ</small>':''}</span><span class="transaction-amount ${r.type}">${r.type==='income'?'+':'−'}${money(r.amount)}</span></button></div>`;}
 let chartType='expense',chartDetail=null;
 function effectiveCategoryID(r,mode=prefs.analyticsGrouping){const id=mode==='secondary'&&r.secondary_category_id?r.secondary_category_id:r.category_id;return state.aliases?.[id]??id;}
@@ -197,7 +200,7 @@ function categoryInUse(id){
  return Object.values(state.months).flat().some(referenced)||state.queue.some(q=>q.resource==='transactions'&&q.method!=='DELETE'&&referenced(q.body));
 }
 function catLine(c) {const used=categoryInUse(c.id);return `<div class="category-line"><span class="category-list-icon" style="--category-color:${categoryColor(c)}">${icon(categorySymbol(c))}</span><span class="category-name"><span data-user-text>${esc(c.name)}</span>${used?'<small class="category-used">Đã có giao dịch</small>':''}</span><div class="row-actions"><button data-edit="category" data-id="${esc(c.id)}" data-user-attrs aria-label="${I18N.t('Sửa')} ${esc(c.name)}" title="Sửa danh mục">${icon('edit')}</button><button data-delete="categories" data-id="${esc(c.id)}" data-user-attrs aria-label="${I18N.t('Xóa')} ${esc(c.name)}" ${used?'disabled title="Không thể xóa danh mục đã có giao dịch"':'title="Xóa danh mục"'}>${icon('trash')}</button></div></div>`;}
-function switchView(v){const previousMode=timeMode;view=v;$('header').hidden=v==='profile';const analytical=['charts','transactions'].includes(v);if(!analytical&&timeMode==='all')timeMode=lastPeriodMode;else if(analytical&&analyticsAll)timeMode='all';updateTimeControls();$('#search-toggle').hidden=v!=='overview';$('#grouping-toggle').hidden=!analytical;$('.period-controls').hidden=['profile','categories'].includes(v);for(const id of ['overview','transactions','categories','charts','profile'])$('#'+id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);if(b.dataset.view)b.setAttribute('aria-current',b.dataset.view===v?'page':'false');});$('#title').textContent={overview:'Trang chủ',transactions:'Báo cáo',categories:'Danh mục',charts:'Biểu đồ',profile:'Tôi'}[v];render();if(previousMode!==timeMode)sync();}
+function switchView(v){const previousMode=timeMode;view=v;$('header').hidden=['profile','categories'].includes(v);$('.bottom-nav').hidden=v==='categories';const analytical=['charts','transactions'].includes(v);if(!analytical&&timeMode==='all')timeMode=lastPeriodMode;else if(analytical&&analyticsAll)timeMode='all';updateTimeControls();$('#search-toggle').hidden=v!=='overview';$('#grouping-toggle').hidden=!analytical;$('.period-controls').hidden=['profile','categories'].includes(v);for(const id of ['overview','transactions','categories','charts','profile'])$('#'+id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);if(b.dataset.view)b.setAttribute('aria-current',b.dataset.view===v?'page':'false');});$('#title').textContent={overview:'Trang chủ',transactions:'Báo cáo',categories:'Danh mục',charts:'Biểu đồ',profile:'Tôi'}[v];render();if(previousMode!==timeMode)sync();}
 async function api(resource,method='GET',body=null,id=null,requestID=null,month=null) {
  const accountID=auth.user?.id;if(!accountID){const e=new Error('Vui lòng đăng nhập để tiếp tục.');e.code='AUTH_REQUIRED';throw e;}
  const url=new URL(apiEndpoint.href);url.searchParams.set('resource',resource);if(id&&!String(id).startsWith('local-'))url.searchParams.set('id',id);if(month)url.searchParams.set(month==='all'?'all':/^\d{4}$/.test(month)?'year':'month',month==='all'?'1':month);
@@ -231,7 +234,7 @@ async function sync() {
   if(period==='all')state.allLoaded=true;
   save();connected=true;
  }catch(e){if(accountEpoch!==auth.epoch)return;if(['AUTH_REQUIRED','ACCOUNT_CHANGED'].includes(e.code))lockAccount(e.message);connected=false;syncError=e.status?`Chưa đồng bộ: ${e.message}`:'Không kết nối được máy chủ. Dữ liệu trên thiết bị vẫn được giữ, sẽ thử lại khi có mạng.';}
- finally{syncing=false;render();const currentPeriod=requestedPeriod();if(auth.user&&((accountEpoch!==auth.epoch)||(connected&&(state.queue.length||(loadedPeriod&&loadedPeriod!==currentPeriod)))))Promise.resolve().then(sync);}
+ finally{if(initialDataEpoch===accountEpoch){initialDataEpoch=null;hideAppLoading();}syncing=false;render();const currentPeriod=requestedPeriod();if(auth.user&&((accountEpoch!==auth.epoch)||(connected&&(state.queue.length||(loadedPeriod&&loadedPeriod!==currentPeriod)))))Promise.resolve().then(sync);}
 }
 function enqueue(resource,method,body,id) {
  if(!auth.ready||!auth.user){toast('Vui lòng đăng nhập để tiếp tục.');return false;}
@@ -259,7 +262,7 @@ function originalEditor(kind,id=null) {
 }
 let quickType='expense',quickParent='',quickChild='',quickAmount='0',quickAddCents=0;
 function openEditor(kind,id=null,parentID=null){
- originalEditor(kind,id,parentID);$('#close').textContent=kind==='transaction'?'Hủy':'✕';$('#editor').className=kind==='transaction'?'transaction-editor':'';
+ originalEditor(kind,id,parentID);$('#close').textContent=kind==='transaction'?'Hủy':'✕';$('#editor').className=kind==='transaction'?'transaction-editor':'category-editor';
  $('#quick-entry')?.remove();
  if(kind!=='transaction')return;
  $('#parent-select').required=false;
@@ -307,7 +310,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.detailSubcategory&&chartDetail){chartDetail.subcategory=b.dataset.detailSubcategory;renderChartDetail();}
  if('detailReset' in b.dataset&&chartDetail){chartDetail.subcategory=null;renderChartDetail();}
  if(b.dataset.categoryIcon){$('#category-icon').value=b.dataset.categoryIcon;$('#chosen-icon-label').textContent=categoryIconChoices.find(([value])=>value===b.dataset.categoryIcon)?.[1]||'';document.querySelectorAll('[data-category-icon]').forEach(el=>{const selected=el===b;el.classList.toggle('selected',selected);el.setAttribute('aria-pressed',String(selected));});}
- if(b.dataset.color){$('#category-color').value=b.dataset.color;document.querySelectorAll('[data-color]').forEach(el=>{const active=el===b;el.classList.toggle('selected',active);el.setAttribute('aria-pressed',String(active));});}
+ if(b.dataset.color){$('#category-color').value=b.dataset.color;$('.custom-color')?.classList.remove('selected');$('#custom-category-color').value=b.dataset.color;document.querySelectorAll('[data-color]').forEach(el=>{const active=el===b;el.classList.toggle('selected',active);el.setAttribute('aria-pressed',String(active));});}
  if(b.dataset.period){const active=document.activeElement;if(active?.closest('.date-control'))active.blur();if(b.dataset.period==='all'&&!['charts','transactions'].includes(view))return;timeMode=b.dataset.period;if(timeMode==='all')analyticsAll=true;else{lastPeriodMode=timeMode;if(['charts','transactions'].includes(view))analyticsAll=false;}updateTimeControls();persistTimeFilter();render();sync();}
 
  if(b.dataset.chart){chartType=b.dataset.chart;document.querySelectorAll('[data-chart]').forEach(el=>{el.classList.toggle('active',el===b);el.setAttribute('aria-pressed',String(el===b));});render();}
@@ -380,7 +383,7 @@ document.addEventListener('touchend',event=>{const d=categoryDrag;if(!d)return;c
 document.addEventListener('touchcancel',event=>{if(categoryDrag)finishCategoryDrag({pointerId:categoryDrag.pointerId},true);});
 document.addEventListener('contextmenu',event=>{if(event.target.closest('.category-sort-row')&&!event.target.closest('button'))event.preventDefault();});
 document.addEventListener('keydown',event=>{const row=event.target.closest('.category-sort-row');if(!row||event.target.closest('button')||!['ArrowUp','ArrowDown'].includes(event.key))return;event.preventDefault();const c=categoryData().find(c=>String(c.id)===row.dataset.categoryId);const ids=categoryData().filter(item=>item.type===c.type).map(item=>item.id);const from=ids.findIndex(id=>String(id)===String(c.id)),to=from+(event.key==='ArrowUp'?-1:1);if(to<0||to>=ids.length)return;[ids[from],ids[to]]=[ids[to],ids[from]];reorderCategories(c.type,ids);document.querySelector(`[data-category-id="${c.id}"]`)?.focus();});
-document.addEventListener('input',event=>{if(event.target.id==='icon-search')$('#icon-results').innerHTML=iconPickerResults($('#category-icon').value,event.target.value);});
+document.addEventListener('input',event=>{if(event.target.id==='custom-category-color'){const color=event.target.value;$('#category-color').value=color;event.target.closest('.custom-color').style.setProperty('--swatch',color);event.target.closest('.custom-color').classList.add('selected');document.querySelectorAll('[data-color]').forEach(el=>{el.classList.remove('selected');el.setAttribute('aria-pressed','false');});}if(event.target.id==='icon-search')$('#icon-results').innerHTML=iconPickerResults($('#category-icon').value,event.target.value);});
 document.addEventListener('keydown',event=>{if(event.target.id==='icon-search'&&event.key==='Enter')event.preventDefault();});
 $('#close').onclick=$('#cancel').onclick=()=>$('#editor').close();
 function populateFilterForm(){ $('#search').value=appliedFilters.search;$('#filter').value=appliedFilters.type;$('#category-filter').value=appliedFilters.category;$('#sort').value=appliedFilters.sort; }
@@ -431,7 +434,7 @@ function setAuthMode(mode){
  document.querySelectorAll('[data-auth-mode]').forEach(b=>{const selected=b.dataset.authMode===authMode;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});
 }
 function lockAccount(message=''){
- const lockedID=auth.user?.id;if(auth.user)save();auth.user=null;auth.ready=false;auth.csrf='';auth.epoch++;
+ initialDataEpoch=null;hideAppLoading();const lockedID=auth.user?.id;if(auth.user)save();auth.user=null;auth.ready=false;auth.csrf='';auth.epoch++;
  setAuthMode('login');for(const id of ['auth-password','auth-confirm','current-password','new-password','confirm-password'])$('#'+id).value='';
  $('#main-app').hidden=true;$('#auth-screen').hidden=false;$('#auth-loading').hidden=true;$('#auth-form').hidden=false;$('#auth-error').textContent=message;
  document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());chartDetail=null;
@@ -445,10 +448,19 @@ function activateAccount(user){
   if(!raw&&user.legacy_owner&&localStorage.getItem('so-thu-chi-legacy-imported-for')!==String(user.id)){const legacy=localStorage.getItem(legacyKey);if(legacy){localStorage.setItem(key,legacy);localStorage.setItem('so-thu-chi-legacy-imported-for',String(user.id));raw=legacy;}}
   if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed.categories)&&Array.isArray(parsed.queue)&&parsed.months&&typeof parsed.months==='object')state=parsed;}
  }catch{toast('Không thể đọc dữ liệu đã lưu trên thiết bị.');}
+ const hasCachedData=state.totalBalance!==undefined||Object.keys(state.months).length>0||state.queue.length>0;
+ initialDataEpoch=!hasCachedData&&navigator.onLine!==false?auth.epoch:null;
+ if(initialDataEpoch!==null)showAppLoading('Đang tải dữ liệu…');else hideAppLoading();
  cacheProfile(user);$('#auth-screen').hidden=true;$('#main-app').hidden=false;$('#auth-password').value='';$('#auth-confirm').value='';$('#auth-error').textContent='';$('#auth-retry').hidden=true;
  appliedFilters={search:'',type:'',category:'',sort:'newest'};chartDetail=null;connected=false;syncError='';renderProfile();switchView('overview');save();sync();
 }
-async function authFetch(resource,method='GET',body=null){
+let authSessionRequest=null;
+function authFetch(resource,method='GET',body=null){
+ if(resource!=='auth_session'||method!=='GET')return requestAuth(resource,method,body);
+ if(!authSessionRequest){const pending=requestAuth(resource,method,body);authSessionRequest=pending;pending.then(()=>{if(authSessionRequest===pending)authSessionRequest=null;},()=>{if(authSessionRequest===pending)authSessionRequest=null;});}
+ return authSessionRequest;
+}
+async function requestAuth(resource,method='GET',body=null){
  const protectedRequest=!['auth_session','auth_login','auth_register'].includes(resource),accountID=auth.user?.id;
  if(method!=='GET'&&!auth.csrf){const session=await authFetch('auth_session');if(protectedRequest&&(!session.user||session.user.id!==accountID)){const e=new Error('Vui lòng đăng nhập để tiếp tục.');e.code='AUTH_REQUIRED';throw e;}}
  const url=new URL(apiEndpoint.href);url.searchParams.set('resource',resource);const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),resource==='auth_login'||resource==='auth_session'?5000:12000);
@@ -468,11 +480,11 @@ async function verifyAccountSession(){
  auth.user=session.user;cacheProfile(session.user);return true;
 }
 async function bootstrapAuth(){
- $('#auth-loading').hidden=false;$('#auth-form').hidden=true;
+ $('#auth-loading').hidden=false;$('#auth-form').hidden=false;
  let cached=null;try{cached=JSON.parse(localStorage.getItem(activeAccountKey)||'null');}catch{}
- try{const session=await authFetch('auth_session');if(session.user)activateAccount(session.user);else{lockAccount();auth.csrf=session.csrf_token;}}
+ try{const session=await authFetch('auth_session');if(session.user)activateAccount(session.user);else{if(auth.user)lockAccount();auth.csrf=session.csrf_token;$('#auth-error').textContent='';$('#auth-retry').hidden=true;}}
  catch(error){if(cached?.id&&localStorage.getItem('chi-tieu-ledger-v2-user-'+cached.id)){activateAccount(cached);connected=false;render();}else{lockAccount(navigator.onLine===false?'Cần kết nối mạng để đăng nhập.':error.message||'Không thể kết nối API trên server.');$('#auth-retry').hidden=false;}}
- finally{$('#auth-loading').hidden=true;}
+ finally{$('#auth-loading').hidden=true;if(initialDataEpoch===null)hideAppLoading();}
 }
 function updateAccountProfile(response){if(!auth.user||response.user.id!==auth.user.id)return;auth.user=response.user;if(response.csrf_token)auth.csrf=response.csrf_token;cacheProfile(auth.user);renderProfile();}
 window.addEventListener('storage',event=>{if(event.key!==activeAccountKey||!auth.user)return;let active=null;try{active=JSON.parse(event.newValue||'null');}catch{}if(!active||active.id!==auth.user.id)lockAccount('Tài khoản đã thay đổi ở tab khác. Vui lòng đăng nhập lại.');});

@@ -225,3 +225,34 @@ button.profile-heading{width:calc(100% - 36px);text-align:left;color:var(--text)
 .account-info-form input{padding:13px;border-radius:10px;min-height:47px}
 .account-info-form .primary{width:100%;margin-top:4px}
 .account-detail .account-actions{margin:20px 0 0;border-radius:17px}
+
+/* Category management is a child screen; editor actions stay visible. */
+.category-subnav{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:calc(7px + env(safe-area-inset-top)) 12px 7px;background:var(--surface);border-bottom:1px solid var(--line)}
+.category-subnav h2{font-size:17px;margin:0;font-weight:600}.category-subnav .icon-button{font-size:32px;line-height:1}.category-subnav>span{width:44px}
+#categories .section-head{margin-top:14px;align-items:center}#categories .section-head h2{font-size:15px}#categories .section-head p{margin:5px 0 0;font-size:11px;line-height:1.5}#categories .section-head .primary{font-size:12px;padding:10px;flex-shrink:0}
+#editor.category-editor{padding:0;max-height:88dvh;overflow:hidden}
+.category-editor #edit-form{display:flex;flex-direction:column;max-height:88dvh;min-height:0}
+.category-editor .dialog-head{flex-shrink:0;margin:0;padding:8px 16px 4px;border-bottom:1px solid var(--line)}
+.category-editor .dialog-head h2{font-size:17px;margin:0}
+.category-editor #fields{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 18px 10px}
+.category-editor #fields>.field{margin:12px 0;gap:6px}.category-editor #fields>.field:first-child{margin-top:8px}
+.category-editor #fields input:not([type=hidden]):not([type=color]),.category-editor #fields select{padding:11px 12px;border-radius:10px}
+.category-editor .category-icon-palette{max-height:185px;gap:6px}
+.category-editor .category-icon-palette button{min-height:55px;padding:6px 3px;gap:4px}
+.category-editor .color-palette{gap:8px;padding:4px 2px}.category-editor .color-swatch{width:35px;height:35px;font-size:18px}
+.category-editor #form-error{flex-shrink:0;margin:0;padding:0 18px}.category-editor #form-error:empty{display:none}
+.category-editor .dialog-actions{flex-shrink:0;margin:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface);gap:12px}
+.category-editor .dialog-actions button{flex:1;min-height:44px;border-radius:10px}.category-editor #cancel{background:var(--surface2);color:var(--secondary)}
+.color-swatch.custom-color{position:relative;overflow:hidden;cursor:pointer;background:var(--surface2);color:var(--blue);font-weight:500}
+.color-swatch.custom-color.selected{background:var(--swatch);color:white}
+.custom-color input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
+.custom-color:focus-within{outline:2px solid var(--blue);outline-offset:3px}.custom-color b{font-size:23px;font-weight:400;pointer-events:none}
+
+/* Initial launch and uncached account data loading. */
+.app-loading{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:24px;background:var(--bg);color:var(--text);text-align:center}
+.app-loading>img{width:76px;height:76px;border-radius:21px;object-fit:cover}
+.app-loading h1{font-size:25px;letter-spacing:-.6px;font-weight:700;margin:17px 0 27px}
+.app-loading-spinner{display:block;width:25px;height:25px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:app-loading-spin .8s linear infinite}
+.app-loading p{font-size:13px;color:var(--secondary);margin:13px 0 0;line-height:1.5}
+@keyframes app-loading-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.app-loading-spinner{animation:none;border-right-color:var(--blue)}}
