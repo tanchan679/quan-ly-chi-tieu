@@ -1,7 +1,7 @@
 // Optional DOM test; LinkeDOM is a test-only dependency supplied via NODE_PATH.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {parseHTML}=require('linkedom');const {window,document}=parseHTML(fs.readFileSync('index.html','utf8'));
-const values=new Map();let serverUser=null,csrf='guest-csrf',sessionCalls=0,loginCalls=0;
+const values=new Map();let serverUser=null,csrf='guest-csrf',sessionCalls=0,loginCalls=0,sessionFailure=false;
 window.HTMLElement.prototype.focus=function(){};
 window.HTMLElement.prototype.showModal=function(){this.setAttribute('open','')};
 window.HTMLElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new window.Event('close'))};
@@ -10,6 +10,7 @@ Object.defineProperty(window.HTMLSelectElement.prototype,'value',{get(){return t
 window.matchMedia=()=>({matches:false,addEventListener(){}});
 const ctx={window,document,console,URL,Intl,Date,Math,JSON,Number,String,Object,Array,Promise,Error,AbortController,TextEncoder,structuredClone,setTimeout,clearTimeout,setInterval(){},MutationObserver:window.MutationObserver,navigator:{onLine:true},location:{href:'http://localhost/quan-ly-chi-tieu/'},confirm:()=>true,localStorage:{getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},fetch:async(url,options)=>{
  const r=url.searchParams.get('resource');let data;
+ if(r==='auth_session'&&sessionFailure)return {ok:false,status:503,json:async()=>({error:'Server chưa kết nối được MySQL. Kiểm tra cấu hình database của server.',code:'DATABASE_CONNECTION'})};
  if(r==='auth_session'){sessionCalls++;data={user:serverUser,csrf_token:csrf};}
  else if(r==='auth_login'){loginCalls++;assert.equal(options.headers['X-CSRF-Token'],csrf);assert.equal(document.querySelector('#auth-submit').getAttribute('aria-busy'),'true');return {ok:false,status:401,json:async()=>({error:'Số điện thoại hoặc mật khẩu không đúng.',code:'LOGIN_FAILED'})};}
  else if(r==='auth_register'){const input=JSON.parse(options.body);assert.equal(options.headers['X-CSRF-Token'],csrf);assert.equal(input.phone,'+9991234567890');serverUser={id:55,phone:input.phone,display_name:input.display_name,avatar:null,legacy_owner:false};csrf='account-csrf';data={user:serverUser,csrf_token:csrf};}
@@ -32,5 +33,9 @@ vm.createContext(ctx);for(const file of ['translations.js','i18n.js','app.js'])v
  assert.equal(document.querySelector('#profile').contains(document.querySelector('#logout')),false);
  assert.equal(document.querySelector('.avatar-edit-badge'),null);
  document.querySelector('#change-password').onclick();assert(document.querySelector('#password-dialog').hasAttribute('open'));
+ vm.runInContext('lockAccount()',ctx);sessionFailure=true;
+ await vm.runInContext('bootstrapAuth()',ctx);
+ assert.equal(document.querySelector('#auth-error').textContent,'Server chưa kết nối được MySQL. Kiểm tra cấu hình database của server.');
+ assert.equal(document.querySelector('#auth-form').hidden,false);assert.equal(document.querySelector('#auth-retry').hidden,false);
  console.log('PASS: actual auth UI DOM bootstraps into login, registers via CSRF, opens isolated ledger and renders profile without retaining the password.');
 })().catch(e=>{console.error(e);process.exitCode=1});

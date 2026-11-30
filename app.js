@@ -1,3 +1,4 @@
+const apiEndpoint=new URL('./api/finance/index.php',new URL(document.querySelector('script[type="module"][src]')?.getAttribute?.('src')||'./app.js',location.href));
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
@@ -199,7 +200,7 @@ function catLine(c) {const used=categoryInUse(c.id);return `<div class="category
 function switchView(v){const previousMode=timeMode;view=v;$('header').hidden=v==='profile';const analytical=['charts','transactions'].includes(v);if(!analytical&&timeMode==='all')timeMode=lastPeriodMode;else if(analytical&&analyticsAll)timeMode='all';updateTimeControls();$('#search-toggle').hidden=v!=='overview';$('#grouping-toggle').hidden=!analytical;$('.period-controls').hidden=['profile','categories'].includes(v);for(const id of ['overview','transactions','categories','charts','profile'])$('#'+id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);if(b.dataset.view)b.setAttribute('aria-current',b.dataset.view===v?'page':'false');});$('#title').textContent={overview:'Trang chủ',transactions:'Báo cáo',categories:'Danh mục',charts:'Biểu đồ',profile:'Tôi'}[v];render();if(previousMode!==timeMode)sync();}
 async function api(resource,method='GET',body=null,id=null,requestID=null,month=null) {
  const accountID=auth.user?.id;if(!accountID){const e=new Error('Vui lòng đăng nhập để tiếp tục.');e.code='AUTH_REQUIRED';throw e;}
- const url=new URL('./api/finance/index.php',location.href);url.searchParams.set('resource',resource);if(id&&!String(id).startsWith('local-'))url.searchParams.set('id',id);if(month)url.searchParams.set(month==='all'?'all':/^\d{4}$/.test(month)?'year':'month',month==='all'?'1':month);
+ const url=new URL(apiEndpoint.href);url.searchParams.set('resource',resource);if(id&&!String(id).startsWith('local-'))url.searchParams.set('id',id);if(month)url.searchParams.set(month==='all'?'all':/^\d{4}$/.test(month)?'year':'month',month==='all'?'1':month);
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);
  try {const res=await fetch(url,{method,credentials:'same-origin',headers:{'Content-Type':'application/json','X-Account-ID':String(accountID),...(method!=='GET'?{'X-CSRF-Token':auth.csrf}:{}),...(requestID?{'X-Request-ID':requestID}:{})},body:body?JSON.stringify(body):null,signal:controller.signal,cache:'no-store'});let json;try{json=await res.json();}catch{throw new Error('Máy chủ trả về dữ liệu không hợp lệ.');}if(!res.ok){const e=new Error(json.error||'Không thể kết nối máy chủ.');e.status=res.status;e.code=json.code;throw e;}if(auth.user?.id!==accountID){const e=new Error('Tài khoản đã thay đổi.');e.code='ACCOUNT_CHANGED';throw e;}return json.data;}finally{clearTimeout(timeout);}
 }
@@ -421,7 +422,6 @@ function renderProfile(){
  if(avatar)$('#profile-avatar-image').src=avatar;else $('#profile-avatar-image').removeAttribute('src');
  $('#account-avatar-image').hidden=!avatar;$('#account-avatar-fallback').hidden=!!avatar;
  if(avatar)$('#account-avatar-image').src=avatar;else $('#account-avatar-image').removeAttribute('src');
- $('#remove-avatar').hidden=!avatar;
 }
 function setAuthMode(mode){
  authMode=mode==='register'?'register':'login';const register=authMode==='register';
@@ -451,13 +451,13 @@ function activateAccount(user){
 async function authFetch(resource,method='GET',body=null){
  const protectedRequest=!['auth_session','auth_login','auth_register'].includes(resource),accountID=auth.user?.id;
  if(method!=='GET'&&!auth.csrf){const session=await authFetch('auth_session');if(protectedRequest&&(!session.user||session.user.id!==accountID)){const e=new Error('Vui lòng đăng nhập để tiếp tục.');e.code='AUTH_REQUIRED';throw e;}}
- const url=new URL('./api/finance/index.php',location.href);url.searchParams.set('resource',resource);const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),resource==='auth_login'||resource==='auth_session'?5000:12000);
+ const url=new URL(apiEndpoint.href);url.searchParams.set('resource',resource);const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),resource==='auth_login'||resource==='auth_session'?5000:12000);
  try{
   const response=await fetch(url,{method,credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',...(method!=='GET'?{'X-CSRF-Token':auth.csrf}:{}),...(protectedRequest&&accountID?{'X-Account-ID':String(accountID)}:{})},body:body===null?null:JSON.stringify(body),signal:controller.signal});
-  let result;try{result=await response.json();}catch{throw new Error('Máy chủ trả về dữ liệu không hợp lệ.');}
+  let result;try{result=await response.json();}catch{const e=new Error(response.status===404?'Không tìm thấy API trên server. Kiểm tra thư mục api/finance.':'API không trả về JSON hợp lệ. Kiểm tra cấu hình PHP trên server.');e.status=response.status;e.code='API_RESPONSE';throw e;}
   if(!response.ok){const e=new Error(result.error||'Không thể kết nối máy chủ.');e.status=response.status;e.code=result.code;if(e.code==='CSRF')auth.csrf='';throw e;}
   if(protectedRequest&&accountID!==auth.user?.id){const e=new Error('Tài khoản đã thay đổi.');e.code='ACCOUNT_CHANGED';throw e;}
-  if(result.data.csrf_token)auth.csrf=result.data.csrf_token;return result.data;
+  if(!result.data||typeof result.data!=='object'){const e=new Error('API không trả về dữ liệu hợp lệ.');e.code='API_RESPONSE';throw e;}if(result.data.csrf_token)auth.csrf=result.data.csrf_token;return result.data;
  }catch(error){if(error.name==='AbortError'){const timeoutError=new Error('Kết nối quá chậm. Vui lòng thử lại.');timeoutError.code='TIMEOUT';throw timeoutError;}if(!error.status&&!error.code)throw new Error('Không thể kết nối máy chủ.');throw error;}finally{clearTimeout(timeout);}
 }
 function accountError(error){if(['AUTH_REQUIRED','ACCOUNT_CHANGED'].includes(error.code)){lockAccount(error.message);return;}return error.message||'Không thể kết nối máy chủ.';}
@@ -471,7 +471,7 @@ async function bootstrapAuth(){
  $('#auth-loading').hidden=false;$('#auth-form').hidden=true;
  let cached=null;try{cached=JSON.parse(localStorage.getItem(activeAccountKey)||'null');}catch{}
  try{const session=await authFetch('auth_session');if(session.user)activateAccount(session.user);else{lockAccount();auth.csrf=session.csrf_token;}}
- catch(error){if(cached?.id&&localStorage.getItem('chi-tieu-ledger-v2-user-'+cached.id)){activateAccount(cached);connected=false;render();}else{lockAccount('Cần kết nối mạng để đăng nhập.');$('#auth-retry').hidden=false;}}
+ catch(error){if(cached?.id&&localStorage.getItem('chi-tieu-ledger-v2-user-'+cached.id)){activateAccount(cached);connected=false;render();}else{lockAccount(navigator.onLine===false?'Cần kết nối mạng để đăng nhập.':error.message||'Không thể kết nối API trên server.');$('#auth-retry').hidden=false;}}
  finally{$('#auth-loading').hidden=true;}
 }
 function updateAccountProfile(response){if(!auth.user||response.user.id!==auth.user.id)return;auth.user=response.user;if(response.csrf_token)auth.csrf=response.csrf_token;cacheProfile(auth.user);renderProfile();}
@@ -506,7 +506,6 @@ async function prepareAvatar(file){
 }
 $('#profile-avatar-button').onclick=$('#change-avatar').onclick=()=>$('#avatar-file').click();
 $('#avatar-file').onchange=async()=>{const file=$('#avatar-file').files?.[0];if(!file)return;$('#profile-avatar-button').disabled=true;try{const image=await prepareAvatar(file);const response=await authFetch('auth_avatar','POST',{image});updateAccountProfile(response);toast('Đã cập nhật ảnh đại diện.');}catch(error){toast(accountError(error)||error.message);}finally{$('#profile-avatar-button').disabled=false;$('#avatar-file').value='';}};
-$('#remove-avatar').onclick=async()=>{if(!confirmTranslated('Xóa ảnh đại diện?'))return;$('#remove-avatar').disabled=true;try{updateAccountProfile(await authFetch('auth_avatar','DELETE'));toast('Đã xóa ảnh đại diện.');}catch(error){toast(accountError(error)||error.message);}finally{$('#remove-avatar').disabled=false;}};
 document.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;if(button.dataset.authMode)setAuthMode(button.dataset.authMode);if(button.dataset.closeAccount)$('#'+button.dataset.closeAccount).close();});
 
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));

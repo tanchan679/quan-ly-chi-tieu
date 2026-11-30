@@ -18,7 +18,7 @@ function monthRange(): array {
 function textField($v,int $max): string { if(!is_string($v)||mb_strlen(trim($v))>$max) fail('Nội dung quá dài hoặc không hợp lệ.'); return trim($v); }
 function positiveID($v): int { if(filter_var($v,FILTER_VALIDATE_INT)===false||(int)$v<1) fail('ID không hợp lệ.'); return (int)$v; }
 try {
- $db=database(); $method=$_SERVER['REQUEST_METHOD']; $r=$_GET['resource']??'health';
+ $method=$_SERVER['REQUEST_METHOD']; $r=$_GET['resource']??'health';
  if(!in_array($r,['health','categories','transactions','summary','balance','category_order','auth_session','auth_login','auth_register','auth_logout','auth_profile','auth_password','auth_avatar'],true)) fail('Không tìm thấy API.',404);
  if(!in_array($method,['GET','POST','PUT','DELETE'],true)||in_array($r,['health','summary','balance'],true)&&$method!=='GET') fail('Phương thức không hỗ trợ.',405);
  if($r==='category_order'&&$method!=='POST') fail('Phương thức không hỗ trợ.',405);
@@ -28,8 +28,11 @@ try {
    try { $body=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR); } catch(Throwable $e) { fail('JSON không hợp lệ.'); }
    if(!is_array($body)||(array_keys($body) === range(0, count($body) - 1))) fail('Cần gửi một đối tượng JSON.');
  }
- if($r==='health') out(['status'=>'ok']);
  startAuth();
+ // Opening the login form does not require a database connection.
+ if($r==='auth_session'&&$method==='GET'&&empty($_SESSION['user_id'])){$token=$_SESSION['csrf'];session_write_close();out(['user'=>null,'csrf_token'=>$token]);}
+ $db=database();
+ if($r==='health') out(['status'=>'ok']);
  if(strpos($r,'auth_')===0)handleAuth($r,$method,$body);
  $account=currentUser();if(!$account)fail('Vui lòng đăng nhập để tiếp tục.',401,'AUTH_REQUIRED');
  $uid=(int)$account['id'];assertAccount($account);if($method!=='GET')csrfCheck();session_write_close();
@@ -105,5 +108,8 @@ try {
  $db->commit(); out($result,$method==='POST'?201:200);
 } catch(Throwable $e) {
  if(isset($db)&&$db->inTransaction()) $db->rollBack();
- error_log('ChiTieu API: '.$e->getMessage()); fail('Không thể xử lý yêu cầu. Kiểm tra MySQL và chạy install.php.',500);
+ error_log('ChiTieu API: '.$e->getMessage());
+ if(!isset($db))fail('Server chưa kết nối được MySQL. Kiểm tra cấu hình database của server.',503,'DATABASE_CONNECTION');
+ if($e instanceof PDOException&&in_array((string)$e->getCode(),['42S02','42S22'],true))fail('Database trên server chưa được nâng cấp. Vui lòng chạy install.php.',503,'DATABASE_SCHEMA');
+ fail('Máy chủ không thể xử lý yêu cầu. Vui lòng kiểm tra log PHP.',500,'SERVER_ERROR');
 }

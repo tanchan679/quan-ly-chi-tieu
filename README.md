@@ -50,3 +50,24 @@ python3 -B api/finance/tests/smoke.py
 
 Kiểm thử API cần Apache/MySQL đang chạy, tạo tài khoản thử và tự dọn dữ liệu của chúng. Kiểm thử DOM `tests/auth-ui-dom.cjs`, `tests/i18n-dom.cjs` cần LinkeDOM qua `NODE_PATH`; đây chỉ là phụ thuộc kiểm thử.
 # quan-ly-chi-tieu
+
+## Đưa lên server
+
+Tải cả giao diện và thư mục `api/finance/` lên cùng một website có PHP và MySQL. Hosting tĩnh chỉ chạy HTML sẽ không chạy API PHP. Đường dẫn API được lấy theo vị trí file `app.js`, không cố định localhost/IP mạng nội bộ.
+
+Tạo `api/finance/config.local.php` trên server (không ghi đè file này khi cập nhật), ví dụ:
+
+```php
+<?php
+return [
+    'host' => 'localhost',
+    'port' => '3306',
+    'database' => 'chi_tieu',
+    'username' => 'YOUR_DB_USER',
+    'password' => 'YOUR_DB_PASSWORD',
+];
+```
+
+Có thể dùng biến môi trường `CHI_TIEU_DB_HOST`, `CHI_TIEU_DB_PORT`, `CHI_TIEU_DB_NAME`, `CHI_TIEU_DB_USER`, `CHI_TIEU_DB_PASSWORD` thay thế. Import database thu chi hiện tại để giữ dữ liệu và tài khoản, rồi chạy migration bằng CLI PHP trên server nếu cần. Với database tên khác, không chạy nguyên schema chứa `CREATE DATABASE/USE chi_tieu`; hãy import vào database đã được hosting cấp.
+
+Truy cập `api/finance/index.php?resource=health` để kiểm tra PHP/MySQL. Giao diện phân biệt lỗi thiếu API, dữ liệu trả về không hợp lệ, lỗi database và kết nối quá chậm. Trang đăng nhập vẫn mở được khi database gặp lỗi, nhưng cần sửa kết nối database để đăng nhập.

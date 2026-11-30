@@ -221,7 +221,6 @@ button.profile-heading{width:calc(100% - 36px);text-align:left;color:var(--text)
 .account-photo .profile-avatar{width:82px;height:82px;border-radius:23px;margin-bottom:5px;overflow:hidden}
 .account-photo img{border-radius:23px}.account-photo .profile-avatar svg{width:40px;height:40px}
 .account-photo .text-button{font-size:13px;padding:5px;min-height:32px}
-.account-photo #remove-avatar{color:var(--red)}
 .account-info-form{padding:4px 18px 18px;background:var(--surface);border:1px solid var(--line);border-radius:17px}
 .account-info-form input{padding:13px;border-radius:10px;min-height:47px}
 .account-info-form .primary{width:100%;margin-top:4px}
