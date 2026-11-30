@@ -71,3 +71,29 @@ return [
 Có thể dùng biến môi trường `CHI_TIEU_DB_HOST`, `CHI_TIEU_DB_PORT`, `CHI_TIEU_DB_NAME`, `CHI_TIEU_DB_USER`, `CHI_TIEU_DB_PASSWORD` thay thế. Import database thu chi hiện tại để giữ dữ liệu và tài khoản, rồi chạy migration bằng CLI PHP trên server nếu cần. Với database tên khác, không chạy nguyên schema chứa `CREATE DATABASE/USE chi_tieu`; hãy import vào database đã được hosting cấp.
 
 Truy cập `api/finance/index.php?resource=health` để kiểm tra PHP/MySQL. Giao diện phân biệt lỗi thiếu API, dữ liệu trả về không hợp lệ, lỗi database và kết nối quá chậm. Trang đăng nhập vẫn mở được khi database gặp lỗi, nhưng cần sửa kết nối database để đăng nhập.
+
+## Rà soát bảo mật 30/11/2026
+
+Đã sửa trong source:
+
+- Chặn tải schema, tài liệu, test, file cấu hình và bản sao lưu qua `.htaccess`; tắt directory listing. Thư mục avatar chỉ phục vụ tên JPEG ngẫu nhiên đúng định dạng.
+- Thêm CSP giới hạn script/kết nối cùng website, chặn iframe, nosniff và hạn chế referrer. Inline style vẫn được phép do giao diện đang dùng thuộc tính style cho màu/biểu đồ.
+- Chuyển cấu hình MySQL riêng sang `api/finance/config.local.php`, bỏ thông tin server khỏi file cấu hình phân phối; file riêng không được Git theo dõi. Biến môi trường ghi đè cấu hình riêng.
+- Chẩn đoán chi tiết `check-db.php` yêu cầu header `Authorization: Bearer TOKEN`, với `CHI_TIEU_DIAGNOSTIC_TOKEN` trên server dài ít nhất 32 ký tự. Không truyền token trên URL. CLI vẫn chạy được. Health thông thường chỉ báo trạng thái.
+- Giới hạn thử xác thực theo IP và theo tài khoản trên nhiều IP, không tin header X-Forwarded-For của client.
+- Chặn byte NUL trong mật khẩu; kiểm tra phiên bản/hash mới trước khi lập phiên đăng nhập và dùng cập nhật có điều kiện khi băm lại mật khẩu, tránh ghi đè mật khẩu vừa đổi.
+- Giới hạn độ sâu JSON và số byte thực đọc; tắt hiển thị lỗi PHP trong API.
+
+Kiểm chứng: 45 kiểm tra auth/cách ly tài khoản, 39 kiểm tra nghiệp vụ API, 23 kiểm tra bảo mật và kiểm tra giới hạn nhiều IP, trên database kiểm thử riêng. Apache tại máy phát triển đã chặn các file nhạy cảm và trả security headers. Không thực hiện dò mật khẩu hoặc thay đổi dữ liệu trên website thật.
+
+Cần áp dụng trên hosting:
+
+- Upload cả `.htaccess` ở gốc và `uploads/avatars/.htaccess`, các file API đã sửa; giữ `config.local.php` đúng thông tin server. Các file ẩn thường bị bỏ sót khi upload.
+- Kiểm tra quy tắc Apache/LiteSpeed có hiệu lực; Nginx cần quy tắc tương đương vì không đọc `.htaccess`.
+- Website đã trả header PHP 7.4.33 khi rà soát: chuyển sang PHP còn được hỗ trợ, ví dụ PHP 8.4/8.5 với bản vá mới nhất; kiểm thử trước khi chuyển.
+- Bật chuyển hướng HTTP sang HTTPS và HSTS ở hosting sau khi kiểm tra HTTPS đầy đủ.
+- Đổi mật khẩu MySQL từng ghi trong source, cập nhật file cấu hình riêng. Dùng MySQL user chỉ có quyền cần thiết trên database thu chi, không dùng root cho production.
+- Đăng ký chưa xác minh sở hữu số điện thoại qua OTP; không dùng số điện thoại làm bằng chứng định danh. Mật khẩu tài khoản hiện tại không tự thay đổi trong đợt rà soát.
+- Cache offline/localStorage chứa dữ liệu thu chi chưa mã hóa: người có quyền truy cập trình duyệt/thiết bị vẫn có thể đọc. Avatar là URL công khai ngẫu nhiên, không phải ảnh riêng tư có kiểm soát đăng nhập.
+
+Kiểm thử bổ sung trong môi trường/database riêng: `python3 -B api/finance/tests/security.py`, `php api/finance/tests/rate-limit.php`; đặt `CHI_TIEU_TEST_API` và các biến môi trường DB tương ứng. Bài kiểm tra giới hạn cố ý tạo nhiều lần đăng nhập sai, không chạy trên database production.
