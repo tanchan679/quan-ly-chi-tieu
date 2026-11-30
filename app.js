@@ -9,6 +9,7 @@ const auth={user:null,ready:false,csrf:'',busy:false,epoch:0};
 let initialDataEpoch=null;
 function showAppLoading(message){$('#app-loading-label').textContent=I18N.t(message);$('#app-loading').hidden=false;}
 function hideAppLoading(){$('#app-loading').hidden=true;}
+let periodPickerActive=false,periodNeedsApply=false;
 let state = {categories:[],months:{},queue:[]}, storageOK = true, syncing = false, connected = false, syncError = '', editing = null, view = 'overview';
 try { const raw = localStorage.getItem(key); if(raw) state = JSON.parse(raw); localStorage.setItem(key,JSON.stringify(state)); } catch { storageOK = false; }
 // Upgrade cached records and pending writes without dropping offline changes.
@@ -121,7 +122,27 @@ function grouping(rows,type,mode=prefs.analyticsGrouping){
 }
 function groupedCategory(id,name,type,fallback){return categoryData().find(c=>String(c.id)===String(id))||{name,color:fallback};}
 function groupingLabel(){return prefs.analyticsGrouping==='secondary'?'Theo danh mục phụ':'Theo danh mục chính';}
-function renderChart(rows){const groups=grouping(rows,chartType),total=groups.reduce((a,g)=>a+g[1],0);let offset=0;const stops=groups.map(([name,amount,categoryID],i)=>{const start=offset;offset+=amount/total*100;return `${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))} ${start}% ${offset}%`;});$('#chart-content').innerHTML=total?`<div class="chart-top"><div class="donut" style="background:conic-gradient(${stops.join(',')})"><div><strong>${money(total)}</strong><small>${chartType==='expense'?'Tổng chi tiêu':'Tổng thu nhập'}</small></div></div><div class="legend">${groups.map(([name,n,categoryID],i)=>`<div><i style="background:${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))}"></i><span data-user-text>${esc(name)}</span><b>${(n/total*100).toLocaleString(I18N.locale(),{maximumFractionDigits:1})}%</b></div>`).join('')}</div></div><div class="analytics-section-title">${groupingLabel()}</div><div class="chart-rows">${groups.map(([name,n,categoryID],i)=>`<button type="button" class="chart-row chart-category-button" data-chart-category="${esc(categoryID)}" aria-haspopup="dialog"><span class="transaction-icon" style="--category-color:${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))}">${icon(categorySymbol(groupedCategory(categoryID,name,chartType)))}</span><div><div class="bar-label"><span data-user-text>${esc(name)}</span><span>${money(n)}</span></div><div class="bar"><span style="width:${n/total*100}%;background:${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))}"></span></div><small>${(n/total*100).toLocaleString(I18N.locale(),{maximumFractionDigits:1})}%</small></div><span class="detail-chevron" aria-hidden="true">›</span></button>`).join('')}</div>`:'<div class="empty">Chưa có dữ liệu trong khoảng thời gian này.</div>';}
+function chartMoney(value){
+ if(hideMoney)return '••••••';
+ const amount=Number(value)||0,absolute=Math.abs(amount);
+ const unit=absolute>=1e9?1e9:absolute>=1e6?1e6:0;
+ if(!unit)return rawMoney(amount);
+ const labels={vi:['triệu','tỷ'],en:['million','billion'],zh:['百万','十亿']};
+ const label=(labels[prefs.language]||labels.vi)[unit===1e9?1:0];
+ const currencyUnit=prefs.currency;
+ const rounded=Math.round(absolute/unit*10)*(unit/10);
+ const approximate=Math.abs(absolute-rounded)>0.005;
+ return (approximate?'~':'')+new Intl.NumberFormat(I18N.locale(),{maximumFractionDigits:1}).format(amount/unit)+' '+label+' '+currencyUnit;
+}
+function fitChartAmount(){
+ const amount=document.querySelector('.donut strong');
+ if(!amount||!amount.parentElement)return;
+ amount.style.fontSize='13px';
+ const available=amount.clientWidth,needed=amount.scrollWidth;
+ if(available>0&&needed>available)amount.style.fontSize=(Math.floor(13*available/needed*100)/100)+'px';
+}
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitChartAmount).observe(document.querySelector('#chart-content'));
+function renderChart(rows){const groups=grouping(rows,chartType),total=groups.reduce((a,g)=>a+g[1],0);let offset=0;const stops=groups.map(([name,amount,categoryID],i)=>{const start=offset;offset+=amount/total*100;return `${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))} ${start}% ${offset}%`;});$('#chart-content').innerHTML=total?`<div class="chart-top"><div class="donut" style="background:conic-gradient(${stops.join(',')})"><div><small>${chartType==='expense'?'Tổng chi tiêu':'Tổng thu nhập'}</small><strong>${money(total)}</strong>${!hideMoney&&Math.abs(total)>=1e6?`<span class="donut-compact">${esc(chartMoney(total))}</span>`:''}</div></div><div class="legend">${groups.map(([name,n,categoryID],i)=>`<div><i style="background:${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))}"></i><span data-user-text>${esc(name)}</span><b>${(n/total*100).toLocaleString(I18N.locale(),{maximumFractionDigits:1})}%</b></div>`).join('')}</div></div><div class="analytics-section-title">${groupingLabel()}</div><div class="chart-rows">${groups.map(([name,n,categoryID],i)=>`<button type="button" class="chart-row chart-category-button" data-chart-category="${esc(categoryID)}" aria-haspopup="dialog"><span class="transaction-icon" style="--category-color:${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))}">${icon(categorySymbol(groupedCategory(categoryID,name,chartType)))}</span><div><div class="bar-label"><span data-user-text>${esc(name)}</span><span>${money(n)}</span></div><div class="bar"><span style="width:${n/total*100}%;background:${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))}"></span></div><small>${(n/total*100).toLocaleString(I18N.locale(),{maximumFractionDigits:1})}%</small></div><span class="detail-chevron" aria-hidden="true">›</span></button>`).join('')}</div>`:'<div class="empty">Chưa có dữ liệu trong khoảng thời gian này.</div>';fitChartAmount();}
 function chartDetailRows(detail=chartDetail){if(!detail)return [];return transactionData().filter(r=>r.type===detail.type&&String(effectiveCategoryID(r,detail.mode))===String(detail.categoryID));}
 function sortedChartDetailRows(detail=chartDetail){
  if(!detail)return [];
@@ -212,7 +233,7 @@ function remap(oldID,newID) {
  for(const q of state.queue){if(q.resource==='category_order')q.body.ids=q.body.ids.map(id=>String(id)===String(oldID)?newID:id);if(String(q.id)===String(oldID))q.id=newID;for(const f of ['category_id','secondary_category_id'])if(q.body&&String(q.body[f])===String(oldID))q.body[f]=newID;}
 }
 async function sync() {
- if(syncing||!auth.ready||!auth.user)return;const accountEpoch=auth.epoch;syncing=true;syncError='';let loadedPeriod=null;render();
+ if(syncing||periodPickerActive||!auth.ready||!auth.user)return;const accountEpoch=auth.epoch;syncing=true;syncError='';let loadedPeriod=null;render();
  try {
   await verifyAccountSession();if(accountEpoch!==auth.epoch)throw Object.assign(new Error('Tài khoản đã thay đổi.'),{code:'ACCOUNT_CHANGED'});
   while(state.queue.length) {
@@ -243,6 +264,16 @@ function enqueue(resource,method,body,id) {
  const previous=JSON.stringify(state);state.queue.push({key:uid(),resource,method,body,id:id||'local-'+uid()});if(!save()){state=JSON.parse(previous);render();return false;}render();sync();return true;
 }
 const field=(label,html)=>`<label class="field">${label}${html}</label>`;
+function transactionDateForMonth(month){
+ const now=today();
+ if(!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month)||month===now.slice(0,7))return now;
+ return month+'-01';
+}
+function newTransactionDate(){
+ if(timeMode==='day')return $('#date').value||today();
+ if(timeMode==='month')return transactionDateForMonth($('#month').value);
+ return today();
+}
 function originalEditor(kind,id=null) {
  $('#fields').after($('#form-error')); // Restore shared validation before rebuilding an editor.
  const cats=categoryData();const item=id?(kind==='category'?cats:transactionData()).find(r=>String(r.id)===String(id)):null;
@@ -251,7 +282,7 @@ function originalEditor(kind,id=null) {
  const f=$('#edit-form');f.elements.type.value=item?.type||'expense';
  if(kind==='category'){f.elements.name.value=item?.name||'';$('#fields').insertAdjacentHTML('beforeend',categoryIconPicker(item?.icon||'auto')+colorPicker(categoryColor(item||{name:'',color:'#1765DA'})));}
  else{
-  f.elements.amount.value=item?.amount||'';f.elements.occurred_on.value=item?.occurred_on||today();f.elements.note.value=item?.note||'';
+  f.elements.amount.value=item?.amount||'';f.elements.occurred_on.value=item?.occurred_on||newTransactionDate();f.elements.note.value=item?.note||'';
   const options=()=>categoryData().filter(c=>c.type===f.elements.type.value);
   const fillSecondary=selected=>{const choices=options().filter(c=>String(c.id)!==String($('#parent-select').value));$('#child-select').innerHTML='<option value="">Không chọn</option>'+choices.map(c=>`<option value="${esc(c.id)}" data-user-text>${esc(c.name)}</option>`).join('');$('#child-select').value=selected||'';};
   const fillMain=()=>{$('#parent-select').innerHTML='<option value="">Chọn danh mục</option>'+options().map(c=>`<option value="${esc(c.id)}" data-user-text>${esc(c.name)}</option>`).join('');fillSecondary();};
@@ -268,17 +299,57 @@ function openEditor(kind,id=null,parentID=null){
  $('#parent-select').required=false;
  quickType=$('#edit-form').elements.type.value;quickParent=$('#parent-select').value;quickChild=$('#child-select').value;quickAmount=$('#edit-form').elements.amount.value||'0';quickAddCents=0;
  const quick=document.createElement('div');quick.id='quick-entry';
- quick.innerHTML=`<div class="entry-tabs segmented"><button type="button" data-entry-type="expense">${icon('money-out')}Chi tiêu</button><button type="button" data-entry-type="income">${icon('money-in')}Thu nhập</button></div><div id="entry-categories" class="entry-categories"></div><div id="entry-children" class="entry-children"></div><div class="entry-bottom"><div class="amount-line"><span>${esc(prefs.currency)}</span><div class="amount-output"><output id="amount-display" aria-describedby="form-error">0</output><small id="quick-calculation" hidden></small></div></div><label class="entry-date-row"><span>${icon('calendar')} Ngày giao dịch</span><input id="quick-date" type="date" required min="1000-01-01" max="9999-12-31" aria-label="Ngày giao dịch"></label><input id="quick-note" maxlength="500" placeholder="Ghi chú: Nhập ghi chú…" aria-label="Ghi chú"><div class="keypad"><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="+" aria-label="Cộng số tiền">+</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="clear" class="key-small">Xóa hết</button><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="." aria-label="Dấu thập phân">,</button><button type="button" data-key="0">0</button><button type="button" data-key="000">000</button><button type="button" data-key="back" aria-label="Xóa chữ số">⌫</button><button type="submit" class="confirm-key" aria-label="Lưu giao dịch">✓</button></div></div>`;
+ quick.innerHTML=`<div class="entry-tabs segmented"><button type="button" data-entry-type="expense">${icon('money-out')}Chi tiêu</button><button type="button" data-entry-type="income">${icon('money-in')}Thu nhập</button></div><div id="entry-categories" class="entry-categories"></div><div id="entry-children" class="entry-children"></div><div class="entry-bottom"><div class="amount-line"><span>${esc(prefs.currency)}</span><div class="amount-output"><output id="amount-display" aria-describedby="form-error">0</output><small id="quick-calculation" hidden></small></div></div><button type="button" class="entry-date-row" id="quick-date-open" aria-haspopup="dialog" aria-controls="transaction-calendar"><span>${icon('calendar')} Ngày giao dịch</span><span id="quick-date-label"></span></button><input id="quick-date" type="date" required min="1000-01-01" max="9999-12-31" hidden aria-label="Ngày giao dịch"><input id="quick-note" maxlength="500" placeholder="Ghi chú: Nhập ghi chú…" aria-label="Ghi chú"><div class="keypad"><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="+" aria-label="Cộng số tiền">+</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="clear" class="key-small">Xóa hết</button><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="." aria-label="Dấu thập phân">,</button><button type="button" data-key="0">0</button><button type="button" data-key="000">000</button><button type="button" data-key="back" aria-label="Xóa chữ số">⌫</button><button type="submit" class="confirm-key" aria-label="Lưu giao dịch">✓</button></div></div>`;
  $('#fields').after(quick);$('.amount-line').after($('#form-error'));$('#quick-note').value=$('#edit-form').elements.note.value;$('#quick-date').value=$('#edit-form').elements.occurred_on.value;
  $('#quick-note').oninput=()=>$('#edit-form').elements.note.value=$('#quick-note').value;
- $('#quick-date').onchange=()=>$('#edit-form').elements.occurred_on.value=$('#quick-date').value;
+ $('#quick-date').onchange=()=>{$('#edit-form').elements.occurred_on.value=$('#quick-date').value;renderTransactionDateLabel();};
+ $('#quick-date-open').onclick=openTransactionCalendar;renderTransactionDateLabel();
  renderEntry();
 }
+let calendarDraft='';
+function renderTransactionDateLabel(){
+ $('#quick-date-label').textContent=new Date($('#quick-date').value+'T12:00:00').toLocaleDateString(I18N.locale(),{day:'2-digit',month:'2-digit',year:'numeric'});
+}
+function renderTransactionCalendar(){
+ const month=calendarDraft.slice(0,7),year=Number(month.slice(0,4)),index=Number(month.slice(5))-1;
+ const start=new Date(year,index,1,12),count=new Date(year,index+1,0,12).getDate(),now=today();
+ $('#calendar-period-label').textContent=start.toLocaleDateString(I18N.locale(),{month:'long',year:'numeric'});
+ $('#calendar-month').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">${esc(new Date(2026,i,1,12).toLocaleDateString(I18N.locale(),{month:'long'}))}</option>`).join('');
+ const firstYear=Math.min(1900,year),lastYear=Math.max(Number(now.slice(0,4))+100,year);
+ $('#calendar-year').innerHTML=Array.from({length:lastYear-firstYear+1},(_,i)=>`<option value="${firstYear+i}">${firstYear+i}</option>`).join('');
+ $('#calendar-month').value=String(index+1);$('#calendar-year').value=String(year);
+ $('#calendar-weekdays').innerHTML=Array.from({length:7},(_,i)=>`<span>${esc(new Date(2026,10,1+i,12).toLocaleDateString(I18N.locale(),{weekday:'narrow'}))}</span>`).join('');
+ $('#calendar-days').innerHTML='<span aria-hidden="true"></span>'.repeat(start.getDay())+Array.from({length:count},(_,i)=>{
+  const date=month+'-'+String(i+1).padStart(2,'0'),selected=date===calendarDraft;
+  return `<button type="button" data-calendar-day="${date}" class="${selected?'selected ':''}${date===now?'today':''}" aria-pressed="${selected}" aria-label="${esc(new Date(date+'T12:00:00').toLocaleDateString(I18N.locale()))}">${i+1}</button>`;
+ }).join('');
+ $('#calendar-selected-date').textContent=new Date(calendarDraft+'T12:00:00').toLocaleDateString(I18N.locale());
+ $('#calendar-prev').disabled=month==='1000-01';$('#calendar-next').disabled=month==='9999-12';
+}
+function openTransactionCalendar(){
+ calendarDraft=$('#quick-date').value||today();$('#calendar-period-options').hidden=true;$('#calendar-period').setAttribute('aria-expanded','false');renderTransactionCalendar();$('#transaction-calendar').showModal();$('#transaction-calendar').focus({preventScroll:true});
+}
+function chooseTransactionMonth(month){calendarDraft=transactionDateForMonth(month);renderTransactionCalendar();}
+function shiftTransactionMonth(delta){
+ const year=Number(calendarDraft.slice(0,4)),index=Number(calendarDraft.slice(5,7))-1,next=new Date(year,index+delta,1,12);
+ if(next.getFullYear()<1000||next.getFullYear()>9999)return;
+ chooseTransactionMonth(String(next.getFullYear())+'-'+String(next.getMonth()+1).padStart(2,'0'));
+}
+function applyTransactionCalendar(){
+ $('#quick-date').value=calendarDraft;$('#quick-date').onchange();$('#transaction-calendar').close();
+}
+$('#calendar-prev').onclick=()=>shiftTransactionMonth(-1);$('#calendar-next').onclick=()=>shiftTransactionMonth(1);
+$('#calendar-month').onchange=$('#calendar-year').onchange=()=>chooseTransactionMonth($('#calendar-year').value+'-'+$('#calendar-month').value.padStart(2,'0'));
+$('#calendar-period').onclick=()=>{const options=$('#calendar-period-options');options.hidden=!options.hidden;$('#calendar-period').setAttribute('aria-expanded',String(!options.hidden));};
+$('#calendar-confirm').onclick=applyTransactionCalendar;
+$('#calendar-cancel').onclick=()=>$('#transaction-calendar').close();
+$('#transaction-calendar').onclick=event=>{if(event.target!==event.currentTarget)return;const rect=event.currentTarget.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)applyTransactionCalendar();};
 function renderEntry(){
  const roots=categoryData().filter(c=>c.type===quickType);
  $('#entry-categories').innerHTML=roots.map(c=>`<button type="button" data-pick-parent="${esc(c.id)}" aria-pressed="${String(c.id)===String(quickParent)}" class="category-pick ${String(c.id)===String(quickParent)?'selected':''}" data-user-text><span style="--category-color:${categoryColor(c)};--selected-ink:${categoryInk(c)}">${icon(categorySymbol(c))}</span>${esc(c.name)}</button>`).join('')+`<button type="button" data-entry-settings="true" class="category-pick"><span>+</span>Cài đặt</button>`;
+ if(quickParent&&String(quickChild)===String(quickParent)){quickChild='';$('#child-select').value='';}
  const children=categoryData().filter(c=>c.type===quickType&&String(c.id)!==String(quickParent));
- $('#entry-children').innerHTML=quickParent&&children.length?`<span class="secondary-label">Danh mục phụ</span><button type="button" data-pick-child="" aria-pressed="${!quickChild}" class="${!quickChild?'selected':''}">Không chọn</button>`+children.map(c=>`<button type="button" data-pick-child="${esc(c.id)}" data-user-text aria-pressed="${String(c.id)===String(quickChild)}" class="${String(c.id)===String(quickChild)?'selected':''}">${esc(c.name)}</button>`).join(''):'';
+ $('#entry-children').innerHTML=quickParent&&children.length?`<span class="secondary-label">Danh mục phụ</span><button type="button" data-pick-child="" aria-pressed="${!quickChild}" class="${!quickChild?'selected':''}">Không chọn</button>`+children.map(c=>`<button type="button" data-pick-child="${esc(c.id)}" data-user-text aria-pressed="${String(c.id)===String(quickChild)}" class="${String(c.id)===String(quickChild)?'selected':''}"><span class="secondary-category-icon" aria-hidden="true">${icon(categorySymbol(c))}</span>${esc(c.name)}</button>`).join(''):'';
  document.querySelectorAll('[data-entry-type]').forEach(b=>{b.classList.toggle('active',b.dataset.entryType===quickType);b.setAttribute('aria-pressed',String(b.dataset.entryType===quickType));});
  const f=$('#edit-form'),totalCents=quickAddCents+Math.round(Number(quickAmount||0)*100);f.elements.amount.value=(totalCents/100).toFixed(2);$('#amount-display').textContent=(totalCents/100).toLocaleString(I18N.locale(),{maximumFractionDigits:2})+(!quickAddCents&&quickAmount.endsWith('.')?',':'');$('#quick-calculation').hidden=!quickAddCents;$('#quick-calculation').textContent=quickAddCents?(quickAddCents/100).toLocaleString(I18N.locale())+' + '+(Number(quickAmount)?Number(quickAmount).toLocaleString(I18N.locale()):'…'):'';
 }
@@ -306,6 +377,7 @@ $('#edit-form').onsubmit=e=>{
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.calendarDay){calendarDraft=b.dataset.calendarDay;renderTransactionCalendar();}
  if(b.dataset.chartCategory)openChartDetail(b.dataset.chartCategory);
  if(b.dataset.detailSubcategory&&chartDetail){chartDetail.subcategory=b.dataset.detailSubcategory;renderChartDetail();}
  if('detailReset' in b.dataset&&chartDetail){chartDetail.subcategory=null;renderChartDetail();}
@@ -406,9 +478,24 @@ $('#privacy').onclick=()=>{hideMoney=!hideMoney;prefs.hideMoney=hideMoney;savePr
 $('#currency').onchange=()=>{const code=$('#currency').value;if(!currencyChoices.some(([value])=>value===code))return;prefs.currency=code;savePreferences();render();toast('Đã đổi đơn vị hiển thị sang '+code+'.');};
 $('#language').onchange=()=>{const language=$('#language').value;if(!['vi','en','zh'].includes(language))return;prefs.language=language;savePreferences();I18N.setLanguage(language);const selectedYear=$('#year').value;$('#year').innerHTML=Array.from({length:Math.max(0,currentYear-2026+1)},(_,i)=>currentYear-i).map(y=>`<option value="${y}">${language==='zh'?y+'年':I18N.t('Năm')+' '+y}</option>`).join('');$('#year').value=selectedYear;render();I18N.localize();};
 $('#theme').onchange=()=>{prefs.theme=$('#theme').value;savePreferences();applyTheme();};
-$('#date').onchange=()=>{if(!/^\d{4}-\d{2}-\d{2}$/.test($('#date').value))$('#date').value=today();render();sync();};
-$('#year').onchange=()=>{if(!/^\d{4}$/.test($('#year').value)||Number($('#year').value)<2026||Number($('#year').value)>Number(today().slice(0,4)))$('#year').value=today().slice(0,4);render();sync();};
-$('#month').onchange=()=>{if(!/^\d{4}-(0[1-9]|1[0-2])$/.test($('#month').value))$('#month').value=today().slice(0,7);render();sync();};
+let periodUpdateTimer=null;
+function applyPeriodAfterPickerCloses(){
+ clearTimeout(periodUpdateTimer);
+ periodUpdateTimer=setTimeout(()=>{
+  if(periodPickerActive||!periodNeedsApply)return;
+  const apply=()=>{if(periodPickerActive)return;periodNeedsApply=false;periodUpdateTimer=null;render();sync();};
+  if(window.requestAnimationFrame)window.requestAnimationFrame(()=>window.requestAnimationFrame(apply));else apply();
+ },0);
+}
+function periodSelectionChanged(){periodNeedsApply=true;if(!periodPickerActive)applyPeriodAfterPickerCloses();}
+for(const id of ['date','month','year']){
+ const input=$('#'+id);
+ input.onfocus=()=>{periodPickerActive=true;};
+ input.onblur=()=>{periodPickerActive=false;applyPeriodAfterPickerCloses();};
+}
+$('#date').onchange=()=>{if(!/^\d{4}-\d{2}-\d{2}$/.test($('#date').value))$('#date').value=today();periodSelectionChanged();};
+$('#year').onchange=()=>{if(!/^\d{4}$/.test($('#year').value)||Number($('#year').value)<2026||Number($('#year').value)>Number(today().slice(0,4)))$('#year').value=today().slice(0,4);periodSelectionChanged();};
+$('#month').onchange=()=>{if(!/^\d{4}-(0[1-9]|1[0-2])$/.test($('#month').value))$('#month').value=today().slice(0,7);periodSelectionChanged();};
 window.addEventListener('online',sync);window.addEventListener('offline',()=>{connected=false;render();});
 window.addEventListener('focus',sync);setInterval(()=>{if(navigator.onLine)sync();},60000);
 if('serviceWorker'in navigator&&window.isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Chưa thể lưu app offline. Hãy tải lại khi có mạng.'));
