@@ -417,9 +417,9 @@ button.entry-date-row#quick-date-open{width:100%;text-align:left;cursor:pointer;
 .budget-progress-label strong{font-size:17px;font-weight:700;letter-spacing:-.7px;color:var(--blue);font-variant-numeric:tabular-nums}
 .budget-progress-track{height:6px;border-radius:12px;background:var(--surface2);overflow:hidden;margin:6px 0}
 .budget-progress-track>span{display:block;height:100%;border-radius:inherit;background:var(--blue);transition:width .3s ease}
-.budget-amounts{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;font-size:11px;font-weight:550;line-height:1.6;font-variant-numeric:tabular-nums}
+.budget-amounts{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11px;font-weight:550;line-height:1.6;font-variant-numeric:tabular-nums}
 .budget-amounts small{font-size:11px;font-weight:400;color:var(--muted)}
-.budget-amounts>span:last-child{font-size:11px;font-weight:400;color:var(--secondary)}
+
 .budget-card.is-over .budget-progress-label strong{color:var(--red)}
 .budget-card.is-over .budget-progress-track>span{background:var(--red)}
 .budget-tease{display:flex;align-items:center;gap:8px;border-radius:10px;background:var(--red-soft);padding:6px 10px 6px 4px;margin-top:10px}
@@ -446,7 +446,81 @@ button.entry-date-row#quick-date-open{width:100%;text-align:left;cursor:pointer;
 
 .budget-progress-label strong{min-width:0;max-width:65%;overflow-wrap:anywhere;text-align:right}.budget-amounts>span{min-width:0;overflow-wrap:anywhere}
 
-.budget-title{display:grid;gap:4px;min-width:0;flex:1}.budget-card-head.budget-progress-label{align-items:center;margin-bottom:0}.budget-card .budget-progress-track{height:5px}
+.budget-title{display:flex;align-items:baseline;gap:4px 10px;min-width:0;flex:1}.budget-title h2{min-width:0}.budget-title .budget-month{flex-shrink:0;white-space:nowrap}.budget-card-head.budget-progress-label{align-items:center;margin-bottom:0}.budget-card .budget-progress-track{height:5px}
 
 .budget-card.is-over .budget-title h2{color:var(--red)}.budget-card-head h2{line-height:1.5}.budget-card .budget-progress-track{margin:9px 0}.budget-card-head.budget-progress-label>strong{flex-shrink:0;max-width:40%}
 @media(min-width:650px){.budget-card{padding:16px 20px}.budget-title{display:flex;align-items:baseline;gap:12px}}
+
+/* Analytics use a slim status strip so the charts and report stay prominent. */
+.budget-inline{margin:12px 18px;padding:0 0 10px;border-bottom:1px solid var(--line)}
+.budget-inline-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;color:var(--secondary);font-size:12px;line-height:1.6}
+.budget-inline-heading>span{min-width:0}
+.budget-inline-heading small{display:inline-block;margin-left:6px;font-size:10px;color:var(--muted)}
+.budget-inline .budget-progress-label strong{font-size:14px;letter-spacing:0;flex-shrink:0}
+.budget-inline .budget-progress-track{height:5px;margin:7px 0 0}
+.budget-inline.is-over .budget-progress-label strong{color:var(--red)}
+.budget-inline.is-over .budget-progress-track>span{background:var(--red)}
+.budget-inline-warning{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--red)}
+.budget-inline-warning .budget-wallet{width:30px;height:30px}
+
+.report-budget-placement .budget-inline{margin:0 18px;padding:12px 0 14px;border-top:1px solid var(--line);border-bottom:0}
+
+.budget-spent-limit{overflow-wrap:anywhere}
+
+.budget-amount-footer{display:flex;align-items:baseline;flex-shrink:0}.budget-remaining{white-space:nowrap;overflow-wrap:normal;flex-shrink:0;margin-left:auto;color:var(--secondary);font-size:11px;font-weight:500;font-variant-numeric:tabular-nums}.budget-card.is-over .budget-remaining{color:var(--red)}
+
+.budget-category-heading{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+.budget-category-heading h3{font-size:14px;margin:0 0 6px}
+.budget-category-heading p{font-size:11px;line-height:1.7;color:var(--muted);margin:0 0 12px}
+.budget-category-input{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.budget-category-input .transaction-icon{width:34px;height:34px;border-radius:10px;flex-shrink:0}
+.budget-category-input .transaction-icon svg{width:19px;height:19px}
+.budget-category-name{flex:1;min-width:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.budget-category-input input{width:43%;min-width:90px;min-height:42px;font-size:15px;text-align:right;padding:10px;font-weight:550}
+#transactions .category-budget-report .panel-heading{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.category-budget-note{font-size:11px;line-height:1.7;color:var(--muted);margin:0;padding:8px 18px}
+.category-budget-rows{padding:0 18px}
+.category-budget-row{display:flex;align-items:center;gap:11px;padding:15px 0;border-bottom:1px solid var(--line)}
+.category-budget-row:last-child{border-bottom:0}
+.category-budget-row .transaction-icon{width:36px;height:36px;flex-shrink:0}
+.category-budget-info{min-width:0;flex:1}
+.category-budget-title{display:flex;justify-content:space-between;gap:12px;font-size:13px;line-height:1.5}
+.category-budget-title>span{min-width:0;overflow-wrap:anywhere}
+.category-budget-title strong{font-size:12px;color:var(--blue);font-variant-numeric:tabular-nums;text-align:right}
+.category-budget-row .budget-progress-track{height:5px;margin:8px 0}
+.category-budget-amounts{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:10px;color:var(--muted);line-height:1.6}
+.category-budget-amounts>span:last-child{white-space:nowrap;margin-left:auto}
+.category-budget-row.is-over .budget-progress-track>span{background:var(--red)}
+.category-budget-row.is-over .category-budget-title strong{color:var(--red)}
+
+.budget-inline-heading .budget-title h2{font-size:13px;font-weight:650;line-height:1.5;margin:0;color:var(--text)}
+.budget-inline-heading [data-budget-report-jump]{display:inline-flex;align-items:center;font:inherit;text-align:left;min-height:32px;padding:0;color:inherit;text-decoration:none}
+.budget-inline-heading [data-budget-report-jump]:hover{color:var(--blue)}
+#category-budget-report:focus{outline:none}
+
+.budget-keypad-dialog{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:450px;border-radius:22px 22px 0 0;padding:6px 16px calc(16px + env(safe-area-inset-bottom));max-height:90dvh;overscroll-behavior:contain}
+.budget-keypad-dialog .dialog-head{margin-bottom:14px}
+.budget-keypad-dialog .dialog-head h2{font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.budget-keypad-dialog .icon-button{font-size:26px}
+.budget-keypad-dialog .amount-line{padding:5px 4px 18px}
+#budget-keypad-amount{font-size:28px;line-height:1.4;font-weight:600;overflow-wrap:anywhere;min-width:0;text-align:right;font-variant-numeric:tabular-nums}
+.budget-keypad-dialog .keypad .confirm-key{grid-column:span 2}
+#budget-amount[readonly],.budget-category-input input[readonly]{cursor:pointer}
+@media(min-width:650px){.budget-keypad-dialog{inset:0;margin:auto;height:fit-content;border-radius:22px}}
+
+.report-budget-placement .budget-inline{cursor:pointer}#category-budget-report{scroll-margin-top:160px}
+
+.budget-save-status{min-height:20px;margin:10px 2px;font-size:12px;color:var(--muted);text-align:right;line-height:1.6}
+
+#transactions button.report-summary-link{width:100%;text-align:left;color:inherit;border-radius:0}#transactions button.report-summary-link:hover{background:var(--surface2)}#income-allocation:focus,#expense-allocation:focus{outline:none}
+
+.editor-error-dialog{width:min(360px,calc(100% - 32px));padding:24px;text-align:center;max-height:80dvh}
+.editor-error-symbol{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 14px;border-radius:50%;background:var(--red-soft);color:var(--red);font-size:27px;font-weight:700}
+.editor-error-dialog h2{font-size:17px;margin:0 0 12px;line-height:1.5}
+#editor-error-message{font-size:14px;line-height:1.7;color:var(--secondary);overflow-wrap:anywhere;margin:0 0 20px}
+.editor-error-dialog .primary{width:100%;min-height:46px}
+.editor-error-dialog::backdrop{background:#101c367a}
+
+#editor-error-title:focus{outline:none}
+
+.transaction-amount-unlock{margin-left:auto;min-width:36px}.transaction-amount-unlock svg{width:19px;height:19px}

@@ -6,13 +6,14 @@ function migrateAccounts(PDO $p): void {
   avatar_url VARCHAR(255) NULL, session_version INT UNSIGNED NOT NULL DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
- foreach(['app_pin_hash'=>'VARCHAR(255) NULL','app_pin_eye'=>'TINYINT(1) NOT NULL DEFAULT 0','monthly_budget'=>'DECIMAL(14,2) NULL'] as $column=>$definition)if(!$p->query("SHOW COLUMNS FROM ct_users LIKE '$column'")->fetch())$p->exec("ALTER TABLE ct_users ADD $column $definition");
+ foreach(['app_pin_hash'=>'VARCHAR(255) NULL','app_pin_eye'=>'TINYINT(1) NOT NULL DEFAULT 0','monthly_budget'=>'DECIMAL(14,2) NULL','category_budgets'=>'TEXT NULL'] as $column=>$definition)if(!$p->query("SHOW COLUMNS FROM ct_users LIKE '$column'")->fetch())$p->exec("ALTER TABLE ct_users ADD $column $definition");
  $p->exec(file_get_contents(__DIR__.'/persistent-login.sql'));
  $p->exec('CREATE TABLE IF NOT EXISTS ct_auth_attempts (bucket CHAR(64) PRIMARY KEY, hits INT NOT NULL, window_start BIGINT NOT NULL) ENGINE=InnoDB');
  $p->exec('CREATE TABLE IF NOT EXISTS ct_legacy_owner (id INT PRIMARY KEY, phone VARCHAR(32) NOT NULL, claimed_user_id INT UNSIGNED NULL) ENGINE=InnoDB');
  foreach(['ct_categories','ct_transactions'] as $table) {
   if(!$p->query("SHOW COLUMNS FROM $table LIKE 'user_id'")->fetch()) $p->exec("ALTER TABLE $table ADD user_id INT UNSIGNED NULL, ADD INDEX ct_{$table}_user(user_id), ADD CONSTRAINT ct_{$table}_owner FOREIGN KEY (user_id) REFERENCES ct_users(id) ON DELETE RESTRICT");
  }
+ $p->exec(file_get_contents(__DIR__.'/category-pair-usage.sql'));
  if(!$p->query("SHOW COLUMNS FROM ct_requests LIKE 'user_id'")->fetch()) $p->exec('ALTER TABLE ct_requests MODIFY request_key VARCHAR(128) NOT NULL, ADD user_id INT UNSIGNED NULL, ADD INDEX ct_request_user(user_id)');
  require_once __DIR__.'/avatar-storage.php';
  if(!$p->query("SHOW COLUMNS FROM ct_users LIKE 'avatar_url'")->fetch())$p->exec('ALTER TABLE ct_users ADD avatar_url VARCHAR(255) NULL');

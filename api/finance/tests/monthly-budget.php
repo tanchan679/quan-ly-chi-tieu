@@ -6,6 +6,8 @@ $user=['id'=>44,'session_version'=>1,'phone'=>'test','display_name'=>'TEST Budge
 function run(string $sql,array $args=[]): BudgetStatement {
  global $user,$writes;
  if(strpos($sql,'SELECT * FROM ct_users')===0)return new BudgetStatement($user);
+ if(strpos($sql,'SELECT id FROM ct_categories')===0)return new BudgetStatement(in_array($args[0],[1,2],true)&&$args[1]===$user['id']&&$args[2]==='expense'?['id'=>$args[0]]:false);
+ if(strpos($sql,'UPDATE ct_users SET monthly_budget=?,category_budgets=')===0){if($args[2]!==$user['id'])throw new RuntimeException('Incorrect owner');$writes++;$user['monthly_budget']=$args[0];$user['category_budgets']=$args[1];return new BudgetStatement(true);}
  if(strpos($sql,'SELECT id FROM ct_legacy_owner')===0)return new BudgetStatement(false);
  if(strpos($sql,'UPDATE ct_users SET monthly_budget')===0){if($args[1]!==$user['id'])throw new RuntimeException('Incorrect owner');$writes++;$user['monthly_budget']=$args[0];return new BudgetStatement(true);}
  throw new RuntimeException('Unexpected budget test query');
@@ -22,13 +24,19 @@ checkBudget(budgetCall('PUT',['monthly_budget'=>'0.01'])->status===200,'Small de
 checkBudget(budgetCall('PUT',['monthly_budget'=>'999999999999.99'])->status===200,'Maximum supported budget must work');
 checkBudget(budgetCall('PUT',['monthly_budget'=>null])->payload['user']['monthly_budget']===null,'Disable must clear the budget');
 checkBudget(budgetCall('PUT',[])->status===422,'Missing amount must be rejected');
+$allocated=budgetCall('PUT',['monthly_budget'=>'100','category_budgets'=>['1'=>'30.00','2'=>'70.00']]);
+checkBudget($allocated->status===200&&$allocated->payload['user']['category_budgets']->{'1'}==='30.00','Category allocations must persist');
+checkBudget(budgetCall('PUT',['monthly_budget'=>'100','category_budgets'=>['1'=>'30','2'=>'60']])->status===422,'Wrong allocation total must fail');
+checkBudget(budgetCall('PUT',['monthly_budget'=>'100','category_budgets'=>['999'=>'100']])->status===422,'Other or income category must fail');
+checkBudget(budgetCall('PUT',['monthly_budget'=>'100','category_budgets'=>['1'=>'-1','2'=>'101']])->status===422,'Negative category budget must fail');
+checkBudget(budgetCall('PUT',['monthly_budget'=>null,'category_budgets'=>['1'=>'30','2'=>'70']])->status===200,'Disabling must preserve allocation ratios');
 $user['app_pin_hash']=password_hash('123456',PASSWORD_DEFAULT);$user['password_hash']='account-hash';
 checkBudget(budgetCall('PUT',['monthly_budget'=>'100'])->status===403,'Configured PIN must protect saving a budget');
 checkBudget(budgetCall('PUT',['monthly_budget'=>'100','session_authorization'=>issuePinSession($user)])->status===403,'General remembered app session must not authorize budget settings');
 $_SESSION['budget_authorization']=['token'=>'fresh-grant','user_id'=>44,'password_hash'=>$user['password_hash'],'pin_hash'=>$user['app_pin_hash'],'expires'=>time()+300];
 checkBudget(budgetCall('PUT',['monthly_budget'=>'100','budget_authorization'=>'wrong'])->status===403,'Forged grant must fail');
 checkBudget(budgetCall('PUT',['monthly_budget'=>'100','budget_authorization'=>'fresh-grant'])->status===200,'Fresh scoped authorization must permit saving');
-checkBudget(budgetCall('PUT',['monthly_budget'=>'200','budget_authorization'=>'fresh-grant'])->status===403,'Budget grant can only be used once');
+checkBudget(budgetCall('PUT',['monthly_budget'=>'200','budget_authorization'=>'fresh-grant'])->status===200,'Budget editor grant supports consecutive autosaves');
 $_SESSION['budget_authorization']=['token'=>'expired','user_id'=>44,'password_hash'=>$user['password_hash'],'pin_hash'=>$user['app_pin_hash'],'expires'=>time()-1];
 checkBudget(budgetCall('PUT',['monthly_budget'=>'200','budget_authorization'=>'expired'])->status===403,'Expired grant must fail');
 

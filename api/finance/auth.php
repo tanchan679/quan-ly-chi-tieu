@@ -3,6 +3,7 @@ require_once __DIR__.'/avatar-storage.php';
 require_once __DIR__.'/transaction-policy.php';
 require_once __DIR__.'/persistent-login.php';
 require_once __DIR__.'/pin-session.php';
+require_once __DIR__.'/category-budget.php';
 function startAuth(): void {
  ini_set('session.use_strict_mode','1');ini_set('session.use_only_cookies','1');ini_set('session.gc_maxlifetime','604800');
  session_name('SO_THU_CHI_SESSION');
@@ -24,7 +25,7 @@ function currentUser() {
  if(!$u||(int)$u['session_version']!==(int)($_SESSION['version']??0)){unset($_SESSION['user_id']);revokeRememberedLogin();return null;}
  $_SESSION['last_seen']=time();return $u;
 }
-function publicUser(array $u): array {return ['id'=>(int)$u['id'],'phone'=>$u['phone'],'display_name'=>$u['display_name'],'avatar'=>$u['avatar_url']??null,'monthly_budget'=>$u['monthly_budget']??null,'app_pin_set'=>!empty($u['app_pin_hash']),'app_pin_eye'=>!empty($u['app_pin_hash'])&&!empty($u['app_pin_eye']),'legacy_owner'=>(bool)run('SELECT id FROM ct_legacy_owner WHERE claimed_user_id=?',[$u['id']])->fetchColumn()];}
+function publicUser(array $u): array {return ['id'=>(int)$u['id'],'phone'=>$u['phone'],'display_name'=>$u['display_name'],'avatar'=>$u['avatar_url']??null,'monthly_budget'=>$u['monthly_budget']??null,'category_budgets'=>json_decode($u['category_budgets']??'{}')??(object)[],'app_pin_set'=>!empty($u['app_pin_hash']),'app_pin_eye'=>!empty($u['app_pin_hash'])&&!empty($u['app_pin_eye']),'legacy_owner'=>(bool)run('SELECT id FROM ct_legacy_owner WHERE claimed_user_id=?',[$u['id']])->fetchColumn()];}
 function authResponse(array $u,int $status=200): void {out(['user'=>publicUser($u),'csrf_token'=>$_SESSION['csrf']],$status);}
 function loginSession(array $u,bool $remember=true): void {session_regenerate_id(true);$_SESSION=['user_id'=>(int)$u['id'],'version'=>(int)$u['session_version'],'last_seen'=>time(),'csrf'=>bin2hex(random_bytes(32))];if($remember)issueRememberedLogin($u);}
 function normalizePhone($input): string {
@@ -162,7 +163,7 @@ function handleAuth(string $resource,string $method,array $body): void {
     if(!is_string($requestID)||!preg_match('/^[a-zA-Z0-9-]{10,80}$/D',$requestID))fail('Mã yêu cầu không hợp lệ.');
     $transaction=run('SELECT *,UNIX_TIMESTAMP(created_at) created_at_epoch FROM ct_transactions WHERE id=? AND user_id=?',[$id,$u['id']])->fetch();
     if(!$transaction)fail('Không tìm thấy dữ liệu.',404);
-    if(transactionAge($transaction)>15*86400)fail('Giao dịch đã quá 15 ngày, không thể sửa.',403,'TRANSACTION_EDIT_EXPIRED');
+    if(transactionAge($transaction)>5*86400)fail('Giao dịch đã quá 5 ngày, không thể sửa.',403,'TRANSACTION_EDIT_EXPIRED');
     $response['edit_authorization']=transactionEditToken($fresh,$transaction,$requestID);
    }
    authLimitReset('app-pin',(string)$u['id']);$db->commit();out($response);
@@ -185,7 +186,10 @@ function handleAuth(string $resource,string $method,array $body): void {
    $grant=$_SESSION['budget_authorization']??[];$token=$body['budget_authorization']??null;
    if(!is_string($token)||empty($grant['token'])||!hash_equals($grant['token'],$token)||($grant['user_id']??0)!==(int)$u['id']||($grant['expires']??0)<=time()||($grant['password_hash']??'')!==$u['password_hash']||($grant['pin_hash']??'')!==$u['app_pin_hash'])fail('Vui lòng nhập mật khẩu ứng dụng để cài đặt hạn mức.',403,'APP_PIN_BUDGET_REQUIRED');
   }
-  run('UPDATE ct_users SET monthly_budget=? WHERE id=?',[$budget,$u['id']]);unset($_SESSION['budget_authorization']);
+  if(array_key_exists('category_budgets',$body)){
+   $allocations=validateCategoryBudgets($body['category_budgets'],$budget,(int)$u['id']);
+   run('UPDATE ct_users SET monthly_budget=?,category_budgets=? WHERE id=?',[$budget,$allocations,$u['id']]);
+  }else run('UPDATE ct_users SET monthly_budget=? WHERE id=?',[$budget,$u['id']]);
  }
  if($resource==='auth_profile') {$name=textField($body['display_name']??null,80);if($name==='')fail('Vui lòng nhập tên người dùng.');run('UPDATE ct_users SET display_name=? WHERE id=?',[$name,$u['id']]);}
  if($resource==='auth_password') {

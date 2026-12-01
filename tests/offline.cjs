@@ -26,14 +26,14 @@ vm.runInContext(source,context);vm.runInContext("auth.user={id:42,display_name:'
  assert.equal(JSON.parse(stored).queue.length,0);
  node('#filter').value='income';node('#sort').value='newest';node('#category-filter').value='';node('#search').value='';
  node('#filter-form').onsubmit({preventDefault(){}});
- assert.match(node('#result-count').textContent,/^0 giao dịch/);
+ assert(node('#transaction-list').innerHTML.includes('Chưa có giao dịch'));
  node('#filter').value='expense';assert.equal(vm.runInContext('appliedFilters.type',context),'income');
  node('#filter-reset').onclick();assert.equal(vm.runInContext('appliedFilters.type',context),'income');
- node('#filter-form').onsubmit({preventDefault(){}});assert.equal(vm.runInContext('appliedFilters.type',context),'');assert.match(node('#result-count').textContent,/^1 giao dịch/);assert.match(node('#home-totals').innerHTML,/12\.500/);
+ node('#filter-form').onsubmit({preventDefault(){}});assert.equal(vm.runInContext('appliedFilters.type',context),'');assert(node('#transaction-list').innerHTML.includes('transaction-row'));
  console.log('PASS: filter sheet applies on submit; draft changes/reset do not affect the list until applied.');
  vm.runInContext("hideMoney=true;render();",context);
  assert(!node('#transactions').innerHTML.includes('12.500'));
- assert(node('#transactions').innerHTML.includes('******'));assert(!node('#home-totals').innerHTML.includes('12.500'));assert(node('#home-totals').innerHTML.includes('******'));
+ assert(node('#transactions').innerHTML.includes('******'));assert(node('#transaction-list').innerHTML.includes('******'));
  vm.runInContext("hideMoney=false;timeMode='day';$('#date').value='2026-11-29';",context);assert.equal(vm.runInContext('transactionData().length',context),0);
  vm.runInContext("$('#date').value='2026-11-30';",context);assert.equal(vm.runInContext('transactionData().length',context),1);
  vm.runInContext("timeMode='year';$('#year').value='2026';",context);assert.equal(vm.runInContext('transactionData().length',context),1);

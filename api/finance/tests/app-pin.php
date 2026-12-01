@@ -78,7 +78,7 @@ $invalidSession=callPIN('auth_app_pin_verify','POST',['session_authorization'=>$
 checkPIN($invalidSession->status===403&&$invalidSession->payload['code']==='APP_PIN_SESSION_EXPIRED','Changing the PIN must invalidate remembered app unlock');
 $user['app_pin_hash']=$oldHash;
 
-$testTransaction['created_at_epoch']=time()-15*86400-1;
+$testTransaction['created_at_epoch']=time()-5*86400-1;
 checkPIN(callPIN('auth_app_pin_verify','POST',['current_pin'=>'654321','transaction_id'=>31,'request_id'=>'edit-request-000002'])->status===403,'Expired transaction must not receive an edit grant');
 checkPIN(callPIN('auth_app_pin_verify','POST',['current_pin'=>'654321','transaction_id'=>32,'request_id'=>'edit-request-000003'])->status===404,'Other or missing transaction must not receive an edit grant');
 echo "PASS: PIN handler issues scoped edit authorization and denies expired/missing transactions.\n";

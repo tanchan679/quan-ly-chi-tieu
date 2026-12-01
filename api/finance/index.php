@@ -3,6 +3,7 @@ ini_set('display_errors','0');
 header_remove('X-Powered-By');
 require __DIR__.'/db.php';
 require __DIR__.'/auth.php';
+require __DIR__.'/category-pair-usage.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');
 function out($data, int $status=200): void { http_response_code($status); echo json_encode(['data'=>$data],JSON_UNESCAPED_UNICODE); exit; }
@@ -21,8 +22,8 @@ function textField($v,int $max): string { if(!is_string($v)||mb_strlen(trim($v))
 function positiveID($v): int { if(filter_var($v,FILTER_VALIDATE_INT)===false||(int)$v<1) fail('ID không hợp lệ.'); return (int)$v; }
 try {
  $method=$_SERVER['REQUEST_METHOD']; $r=$_GET['resource']??'health';
- if(!in_array($r,['health','categories','transactions','summary','balance','category_order','auth_session','auth_login','auth_register','auth_logout','auth_profile','auth_password','auth_avatar','auth_app_pin','auth_app_pin_verify','auth_app_pin_account','auth_budget'],true)) fail('Không tìm thấy API.',404);
- if(!in_array($method,['GET','POST','PUT','DELETE'],true)||in_array($r,['health','summary','balance'],true)&&$method!=='GET') fail('Phương thức không hỗ trợ.',405);
+ if(!in_array($r,['health','category_usage','categories','transactions','summary','balance','category_order','auth_session','auth_login','auth_register','auth_logout','auth_profile','auth_password','auth_avatar','auth_app_pin','auth_app_pin_verify','auth_app_pin_account','auth_budget'],true)) fail('Không tìm thấy API.',404);
+ if(!in_array($method,['GET','POST','PUT','DELETE'],true)||in_array($r,['health','summary','balance','category_usage'],true)&&$method!=='GET') fail('Phương thức không hỗ trợ.',405);
  if($r==='category_order'&&$method!=='POST') fail('Phương thức không hỗ trợ.',405);
  if((int)($_SERVER['CONTENT_LENGTH']??0)>2200000)fail('Nội dung gửi lên quá lớn.',413);
  $body=[];
@@ -39,12 +40,13 @@ try {
  if(strpos($r,'auth_')===0)handleAuth($r,$method,$body);
  $account=currentUser();if(!$account)fail('Vui lòng đăng nhập để tiếp tục.',401,'AUTH_REQUIRED');
  $uid=(int)$account['id'];assertAccount($account);if($method!=='GET')csrfCheck();session_write_close();
+ if($r==='category_usage')out(run('SELECT primary_category_id,secondary_category_id,usage_count FROM ct_category_pair_usage WHERE user_id=?',[$uid])->fetchAll());
  if($r==='balance') out(['balance'=>(string)run("SELECT COALESCE(SUM(CASE WHEN type='income' THEN amount ELSE -amount END),0) FROM ct_transactions WHERE user_id=?",[$uid])->fetchColumn()]);
  if($r==='summary') {
    [$start,$end]=monthRange();
-   $v=run("SELECT COALESCE(SUM(CASE WHEN type='income' THEN amount ELSE 0 END),0) income, COALESCE(SUM(CASE WHEN type='expense' THEN amount ELSE 0 END),0) expense FROM ct_transactions WHERE user_id=? AND occurred_on>=? AND occurred_on<?",[$uid,$start,$end])->fetch();
+   $v=run("SELECT COALESCE(SUM(CASE WHEN type='expense' THEN 1 ELSE 0 END),0) expense_count, COALESCE(SUM(CASE WHEN type='income' THEN amount ELSE 0 END),0) income, COALESCE(SUM(CASE WHEN type='expense' THEN amount ELSE 0 END),0) expense FROM ct_transactions WHERE user_id=? AND occurred_on>=? AND occurred_on<?",[$uid,$start,$end])->fetch();
    $v['balance']=number_format((float)$v['income']-(float)$v['expense'],2,'.','');
-   $v['breakdown']=run("SELECT c.name name,SUM(t.amount) total FROM ct_transactions t JOIN ct_categories c ON c.id=t.category_id WHERE t.user_id=? AND t.type='expense' AND t.occurred_on>=? AND t.occurred_on<? GROUP BY c.id,c.name ORDER BY total DESC",[$uid,$start,$end])->fetchAll(); out($v);
+   $v['breakdown']=run("SELECT c.id category_id,c.name name,SUM(t.amount) total FROM ct_transactions t JOIN ct_categories c ON c.id=t.category_id WHERE t.user_id=? AND t.type='expense' AND t.occurred_on>=? AND t.occurred_on<? GROUP BY c.id,c.name ORDER BY total DESC",[$uid,$start,$end])->fetchAll(); out($v);
  }
  $table=$r==='categories'?'ct_categories':'ct_transactions';
  $select="SELECT t.*,UNIX_TIMESTAMP(t.created_at) created_at_epoch,c.name category_name,c.color category_color,c.icon category_icon,s.name secondary_category_name FROM ct_transactions t JOIN ct_categories c ON c.id=t.category_id AND c.user_id=t.user_id LEFT JOIN ct_categories s ON s.id=t.secondary_category_id AND s.user_id=t.user_id";
@@ -111,6 +113,7 @@ try {
    $note=textField($body['note']??'',500); $args=[$type,$amount,$category,$secondary,$date,$note];
    if($id) { $args[]=$id;$args[]=$uid;run('UPDATE ct_transactions SET type=?,amount=?,category_id=?,secondary_category_id=?,occurred_on=?,note=? WHERE id=? AND user_id=?',$args); }
    else { $args[]=$uid;run('INSERT INTO ct_transactions(type,amount,category_id,secondary_category_id,occurred_on,note,user_id) VALUES(?,?,?,?,?,?,?)',$args); $id=(int)$db->lastInsertId(); }
+   recordCategoryPairUsage($uid,$category,$secondary,$method==='PUT'?$old:null);
    $result=run($select.' WHERE t.id=? AND t.user_id=?',[$id,$uid])->fetch();
  }
  if($key!=='') run('INSERT INTO ct_requests(request_key,response,status,user_id) VALUES(?,?,?,?)',[$key,json_encode($result),$method==='POST'?201:200,$uid]);
