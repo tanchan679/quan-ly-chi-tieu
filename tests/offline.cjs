@@ -33,7 +33,7 @@ vm.runInContext(source,context);vm.runInContext("auth.user={id:42,display_name:'
  console.log('PASS: filter sheet applies on submit; draft changes/reset do not affect the list until applied.');
  vm.runInContext("hideMoney=true;render();",context);
  assert(!node('#transactions').innerHTML.includes('12.500'));
- assert(node('#transactions').innerHTML.includes('••••••'));assert(!node('#home-totals').innerHTML.includes('12.500'));assert(node('#home-totals').innerHTML.includes('••••••'));
+ assert(node('#transactions').innerHTML.includes('******'));assert(!node('#home-totals').innerHTML.includes('12.500'));assert(node('#home-totals').innerHTML.includes('******'));
  vm.runInContext("hideMoney=false;timeMode='day';$('#date').value='2026-11-29';",context);assert.equal(vm.runInContext('transactionData().length',context),0);
  vm.runInContext("$('#date').value='2026-11-30';",context);assert.equal(vm.runInContext('transactionData().length',context),1);
  vm.runInContext("timeMode='year';$('#year').value='2026';",context);assert.equal(vm.runInContext('transactionData().length',context),1);
@@ -42,14 +42,14 @@ vm.runInContext(source,context);vm.runInContext("auth.user={id:42,display_name:'
  vm.runInContext("state.queue=[];prefs.theme='dark';applyTheme();",context);assert.equal(context.document.documentElement.dataset.theme,'dark');
  vm.runInContext("prefs.theme='light';applyTheme();",context);assert.equal(context.document.documentElement.dataset.theme,'light');
  vm.runInContext("timeMode='day';$('#date').value='2026-10-15';$('#month').value='2026-10';$('#year').value='2026';persistTimeFilter();timeMode='month';$('#date').value='2026-11-30';$('#month').value='2026-11';restoreTimeFilter();",context);
- assert.equal(vm.runInContext('timeMode',context),'day');assert.equal(node('#date').value,vm.runInContext('today()',context));assert.equal(node('#month').value,vm.runInContext('today().slice(0,7)',context));
+ assert.equal(vm.runInContext('timeMode',context),'month');assert.equal(node('#date').value,vm.runInContext('today()',context));assert.equal(node('#month').value,vm.runInContext('today().slice(0,7)',context));
  assert.match(context.document.cookie,/Max-Age=31536000/);assert.match(context.document.cookie,/Path=\/quan-ly-chi-tieu\//);
  vm.runInContext("document.cookie='so_thu_chi_time_filter=broken';restoreTimeFilter();timeMode='month';$('#month').value='2026-11';",context);
   const timeCookie=JSON.parse(decodeURIComponent(context.document.cookie.split(';')[0].split('=')[1]));assert.deepEqual(Object.keys(timeCookie),['mode']);
  vm.runInContext("document.cookie='so_thu_chi_time_filter='+encodeURIComponent(JSON.stringify({mode:'year',year:'2026',month:'2026-01',date:'2026-01-01'}));restoreTimeFilter();",context);
- assert.equal(vm.runInContext('timeMode',context),'year');assert.equal(node('#date').value,vm.runInContext('today()',context));
+ assert.equal(vm.runInContext('timeMode',context),'month');assert.equal(node('#date').value,vm.runInContext('today()',context));
  vm.runInContext("timeMode='month';$('#month').value='2026-11';",context);
- console.log('PASS: cookie stores only period mode; dates reset to current time, including legacy cookies.');
+ console.log('PASS: app always opens on the current month, ignoring saved day/year modes and legacy date cookies.');
  console.log('PASS: privacy masks chart and dashboard amounts; day/year filtering, projected balance and theme switching.');
  node('#edit-form').elements={amount:{value:''}};
  vm.runInContext("quickAmount='0';keypad('7');keypad('000');keypad('.');keypad('5');keypad('0');keypad('9');",context);
@@ -89,7 +89,7 @@ vm.runInContext(source,context);vm.runInContext("auth.user={id:42,display_name:'
  const ledgerBeforeCurrency=vm.runInContext('JSON.stringify(state)',context);
  node('#currency').value='USD';node('#currency').onchange();assert(vm.runInContext('rawMoney(12.5)',context).includes('$'));assert.equal(vm.runInContext('JSON.stringify(state)',context),ledgerBeforeCurrency);
  assert.equal(JSON.parse(stored).currency,'USD');
- vm.runInContext('hideMoney=true',context);assert.equal(vm.runInContext('money(12.5)',context),'••••••');vm.runInContext('hideMoney=false',context);
+ vm.runInContext('hideMoney=true',context);assert.equal(vm.runInContext('money(12.5)',context),'******');vm.runInContext('hideMoney=false',context);
  node('#currency').value='VND';node('#currency').onchange();assert(vm.runInContext('rawMoney(12.5)',context).includes('₫'));
  vm.runInContext("timeMode='all';lastPeriodMode='month';",context);assert.equal(vm.runInContext("inPeriod('2025-01-01')",context),true);assert.equal(vm.runInContext('periodName()',context),'Tất cả thời gian');
  const allTrend=vm.runInContext("trendChart([{type:'income',amount:'100',occurred_on:'2025-01-01'},{type:'expense',amount:'50',occurred_on:'2026-11-30'}])",context);assert(allTrend.includes('2025'));assert(allTrend.includes('2026'));assert(!allTrend.includes('NaN'));

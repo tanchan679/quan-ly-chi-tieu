@@ -24,6 +24,8 @@ function run(string $sql,array $args=[]): TestStatement {
  global $user,$testTransaction;
  if(strpos($sql,'SELECT *,UNIX_TIMESTAMP(created_at) created_at_epoch FROM ct_transactions')===0)return new TestStatement(($testTransaction['id']??0)===$args[0]&&$args[1]===$user['id']?$testTransaction:false);
  if(strpos($sql,'SELECT * FROM ct_users')===0)return new TestStatement($user);
+ if(strpos($sql,'SELECT hits AS attempts')===0)return new TestStatement(false);
+ if(strpos($sql,'DELETE FROM ct_auth_attempts WHERE bucket IN')===0)return new TestStatement(true);
  if(strpos($sql,'SELECT hits')===0)return new TestStatement(1);
  if(strpos($sql,'SELECT id FROM ct_legacy_owner')===0)return new TestStatement(false);
  if(strpos($sql,'INSERT INTO ct_auth_attempts')===0)return new TestStatement(true);
@@ -65,6 +67,10 @@ $response=callPIN('auth_app_pin_verify','POST',['current_pin'=>'654321','transac
 checkPIN($response->status===200&&!empty($response->payload['edit_authorization']),'Verification must issue a transaction-scoped edit grant');
 assertTransactionEditable($user,$testTransaction,'edit-request-000001',$response->payload['edit_authorization']);
 $pinSession=$response->payload['session_authorization'];
+checkPIN(callPIN('auth_app_pin_verify','POST',['session_authorization'=>$pinSession,'purpose'=>'budget-settings'])->status===422,'Budget verification must require the actual PIN even with a remembered session');
+$budgetVerified=callPIN('auth_app_pin_verify','POST',['current_pin'=>'654321','purpose'=>'budget-settings']);
+checkPIN($budgetVerified->status===200&&!empty($budgetVerified->payload['budget_authorization']),'Entering PIN must issue a fresh budget grant');
+
 $cached=callPIN('auth_app_pin_verify','POST',['session_authorization'=>$pinSession,'transaction_id'=>31,'request_id'=>'edit-request-cached']);
 checkPIN($cached->status===200&&!empty($cached->payload['edit_authorization']),'A remembered app PIN session must issue edit grants without reentering PIN');
 $oldHash=$user['app_pin_hash'];$user['app_pin_hash']=password_hash('111111',PASSWORD_DEFAULT);

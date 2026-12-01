@@ -48,11 +48,13 @@ node tests/app-pin.cjs
 php api/finance/tests/app-pin.php
 php api/finance/tests/transaction-policy.php
 php api/finance/tests/persistent-login.php
+php api/finance/tests/auth-limit-reset.php
+php api/finance/tests/monthly-budget.php
 python3 -B api/finance/tests/auth_integration.py
 python3 -B api/finance/tests/smoke.py
 ```
 
-Kiểm thử API cần Apache/MySQL đang chạy, tạo tài khoản thử và tự dọn dữ liệu của chúng. Kiểm thử DOM `tests/auth-ui-dom.cjs`, `tests/i18n-dom.cjs`, `tests/passcode-dom.cjs`, `tests/transaction-security-dom.cjs`, `tests/pin-session-dom.cjs` cần LinkeDOM qua `NODE_PATH`; đây chỉ là phụ thuộc kiểm thử.
+Kiểm thử API cần Apache/MySQL đang chạy, tạo tài khoản thử và tự dọn dữ liệu của chúng. Kiểm thử DOM `tests/auth-ui-dom.cjs`, `tests/i18n-dom.cjs`, `tests/passcode-dom.cjs`, `tests/transaction-security-dom.cjs`, `tests/pin-session-dom.cjs`, `tests/monthly-budget-dom.cjs` cần LinkeDOM qua `NODE_PATH`; đây chỉ là phụ thuộc kiểm thử.
 # quan-ly-chi-tieu
 
 ## Đưa lên server
@@ -117,3 +119,13 @@ Thời hạn tính từ lúc tạo (`created_at`), không theo `occurred_on`: d�
 Import `api/finance/persistent-login.sql` vào database hiện tại (hoặc chạy migration) để tạo `ct_login_tokens`. Token đăng nhập không có hạn hết ở database; cookie HttpOnly/SameSite được gia hạn mỗi lần dùng, thời hạn cookie là 400 ngày theo giới hạn trình duyệt. Token tự khôi phục đăng nhập khi phiên PHP bị dọn. Đăng xuất thu hồi token của thiết bị; đổi mật khẩu tài khoản thu hồi các token cũ. Cookie bị xóa thì không thể tự khôi phục đăng nhập.
 
 Sau lần nhập mã ứng dụng đúng, API trả `session_authorization`; frontend giữ duy nhất trong RAM để xác thực các thao tác tiếp theo mà không hỏi lại mã. Không lưu PIN hoặc token này vào localStorage/sessionStorage/cookie. Đóng/mở app, tải lại trang, rời trang, đổi tài khoản hoặc đổi mật khẩu sẽ yêu cầu mã lại. Chuyển nền rồi quay lại khi app còn chạy vẫn giữ trạng thái trong phiên. Token bị vô hiệu phía máy chủ khi đổi mã hoặc mật khẩu tài khoản. Xác thực mật khẩu tài khoản trước khi cài/đổi mã vẫn bắt buộc. Giới hạn sửa quá 15 ngày vẫn giữ nguyên.
+
+Sau khi xác thực mật khẩu/mã thành công, bộ đếm thử của tài khoản và thao tác đó được xóa về 0. Lượt sai tiếp theo bắt đầu từ 1; giới hạn chung theo IP vẫn giữ phần đóng góp của các tài khoản khác.
+
+### Hạn mức chi tiêu hàng tháng
+
+Import `api/finance/monthly-budget.sql` một lần để thêm `ct_users.monthly_budget` (hoặc chạy migration). Trong Tôi → Hạn mức chi tiêu, bật và nhập số tiền áp dụng lặp lại mỗi tháng; tắt để bỏ hạn mức. `auth_budget` PUT nhận `monthly_budget` dạng chuỗi số thập phân dương, tối đa 999999999999.99, hoặc `null` để tắt; trả hồ sơ cập nhật, yêu cầu đăng nhập/CSRF/đúng tài khoản.
+
+Thẻ tiến độ xuất hiện trên Trang chủ, Biểu đồ và Báo cáo; tính tổng chi cả tháng, bao gồm thay đổi đang chờ đồng bộ, bỏ qua bộ lọc tìm kiếm/danh mục/thu nhập. Chế độ ngày/tháng dùng tháng được chọn; chế độ năm/tất cả hiển thị hạn mức tháng hiện tại, ghi rõ tháng trên thẻ. Chưa đủ dữ liệu thì hiện trạng thái chờ, không tự coi chi tiêu là 0. Vượt mức mới có ví hoạt hình trêu nhẹ; đúng 100% chưa tính là vượt. Khi ẩn tiền, chỉ che số tiền; phần trăm và thanh tiến độ hạn mức vẫn hiển thị. Hoạt hình dừng theo thiết lập giảm chuyển động của thiết bị.
+
+Nếu đã cài mã ứng dụng, mỗi lần vào Hạn mức chi tiêu phải nhập lại mã, kể cả phiên app đã xác thực. `auth_app_pin_verify` với `purpose: "budget-settings"` yêu cầu mã thật, không chấp nhận token ghi nhớ phiên; trả `budget_authorization` dùng một lần trong 5 phút. `auth_budget` yêu cầu token này khi tài khoản đã có mã. Chưa cài mã thì không bắt buộc. Không thêm cột database.

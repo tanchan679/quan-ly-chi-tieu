@@ -6,8 +6,8 @@ const currencyChoices=[['VND','Việt Nam đồng'],['USD','Đô la Mỹ'],['EUR
 const rawMoney = n => new Intl.NumberFormat(I18N.locale(),{style:'currency',currency:prefs.currency,maximumFractionDigits:2}).format(Number(n)||0);
 const legacyKey='chi-tieu-ledger-v1';let key='chi-tieu-ledger-guest';
 const auth={user:null,ready:false,csrf:'',busy:false,epoch:0};
-let pinSessionAuthorization='',pinSessionGeneration=0;
-function clearPinSession(){pinSessionAuthorization='';pinSessionGeneration++;}
+let pinSessionAuthorization='',pinSessionGeneration=0,budgetAuthorization='';
+function clearPinSession(){pinSessionAuthorization='';pinSessionGeneration++;budgetAuthorization='';}
 let initialDataEpoch=null;
 function showAppLoading(message){$('#app-loading-label').textContent=I18N.t(message);$('#app-loading').hidden=false;}
 function hideAppLoading(){$('#app-loading').hidden=true;}
@@ -33,7 +33,7 @@ if(!currencyChoices.some(([code])=>code===prefs.currency))prefs.currency='VND';
 $('#currency').innerHTML=currencyChoices.map(([code,name])=>`<option value="${code}">${code} · ${name}</option>`).join('');$('#currency').value=prefs.currency;
 if(!['primary','secondary'].includes(prefs.analyticsGrouping))prefs.analyticsGrouping='primary';
 hideMoney=!!prefs.hideMoney;
-const money=n=>hideMoney?'••••••':rawMoney(n);
+const money=n=>hideMoney?'******':rawMoney(n);
 function savePreferences(){try{localStorage.setItem('chi-tieu-preferences',JSON.stringify(prefs));}catch{}}
 function applyTheme(){const dark=prefs.theme==='dark'||(prefs.theme==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=dark?'#10131a':'#f4f6fa';}
 const timeCookieName='so_thu_chi_time_filter';
@@ -42,7 +42,7 @@ function requestedPeriod(){return timeMode==='all'?'all':timeMode==='year'?$('#y
 function persistTimeFilter(){try{const value=encodeURIComponent(JSON.stringify({mode:timeMode==='all'?lastPeriodMode:timeMode}));const url=new URL(location.href);document.cookie=`${timeCookieName}=${value}; Max-Age=31536000; Path=${new URL('./',url).pathname}; SameSite=Lax${url.protocol==='https:'?'; Secure':''}`;}catch{}}
 function restoreTimeFilter(){
  const now=today();timeMode='month';$('#date').value=now;$('#month').value=now.slice(0,7);$('#year').value=now.slice(0,4);
- try{const raw=(document.cookie||'').split(';').map(c=>c.trim()).find(c=>c.startsWith(timeCookieName+'='));if(raw){const saved=JSON.parse(decodeURIComponent(raw.slice(timeCookieName.length+1)));if(['day','month','year'].includes(saved?.mode))timeMode=saved.mode;}}catch{}
+ analyticsAll=false;
  lastPeriodMode=timeMode;updateTimeControls();persistTimeFilter();
 }
 function selectedYear(){return timeMode==='year'?$('#year').value:(timeMode==='day'?$('#date').value:$('#month').value).slice(0,4);}
@@ -66,13 +66,16 @@ function categoryData() {
  }
  return rows.sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0)||String(a.id).localeCompare(String(b.id)));
 }
-function transactionData() {
+function projectedTransactions() {
  let rows=Object.values(state.months).flat();
  for(const q of state.queue.filter(q=>q.resource==='transactions')) {
   const old=rows.find(r=>String(r.id)===String(q.id));rows=rows.filter(r=>String(r.id)!==String(q.id));
   if(q.method!=='DELETE') rows.push({...old,...q.body,created_at_epoch:old?.created_at_epoch??q.created_at_epoch,id:q.id});
  }
- const cats=categoryData();
+ return rows;
+}
+function transactionData() {
+ const rows=projectedTransactions(),cats=categoryData();
  return rows.filter(r=>inPeriod(r.occurred_on)).map(r=>{
   const c=cats.find(c=>String(c.id)===String(r.category_id)); const p=cats.find(p=>String(p.id)===String(r.secondary_category_id));
   return {...r,category_name:c?.name||r.category_name||'Danh mục',secondary_category_name:p?.name||r.secondary_category_name||null};
@@ -125,7 +128,7 @@ function grouping(rows,type,mode=prefs.analyticsGrouping){
 function groupedCategory(id,name,type,fallback){return categoryData().find(c=>String(c.id)===String(id))||{name,color:fallback};}
 function groupingLabel(){return prefs.analyticsGrouping==='secondary'?'Theo danh mục phụ':'Theo danh mục chính';}
 function chartMoney(value){
- if(hideMoney)return '••••••';
+ if(hideMoney)return '******';
  const amount=Number(value)||0,absolute=Math.abs(amount);
  const unit=absolute>=1e9?1e9:absolute>=1e6?1e6:0;
  if(!unit)return rawMoney(amount);
@@ -180,9 +183,57 @@ function trendChart(rows){
  if(!rows.length)return '<div class="empty compact">Biểu đồ sẽ xuất hiện khi có giao dịch trong kỳ.</div>';
  const count=labels.length,w=320,h=108,bar=252/count;
  const marks=buckets.map((b,i)=>{const x=48+i*bar,hi=b.income/max*80,he=b.expense/max*80;return `<g><title>${labels[i]}: thu ${money(b.income)}, chi ${money(b.expense)}</title><rect x="${x}" y="${h-hi}" width="${Math.max(2,bar*.3)}" height="${hi}" rx="2" class="trend-income"/><rect x="${x+bar*.35}" y="${h-he}" width="${Math.max(2,bar*.3)}" height="${he}" rx="2" class="trend-expense"/></g>`;}).join('');
- return `<div class="chart-key"><span><i class="income-dot"></i>Thu nhập</span><span><i class="expense-dot"></i>Chi tiêu</span></div><svg class="trend-chart" viewBox="0 0 ${w} 138" role="img" aria-label="Biến động thu và chi theo ${timeMode==='all'?'năm':timeMode==='year'?'tháng':timeMode==='month'?'ngày':'ngày đã chọn'}"><text x="0" y="27">${hideMoney?'•••':new Intl.NumberFormat(I18N.locale(),{notation:'compact',maximumFractionDigits:1}).format(max)}</text><text x="25" y="111">0</text><path d="M45 27H315M45 67H315M45 108H315" class="chart-grid"/>${marks}<text x="48" y="130">${labels[0]}</text>${count>1?`<text x="285" y="130">${labels[count-1]}</text>`:''}</svg><details class="chart-data"><summary>Xem số liệu</summary><div class="chart-table">${buckets.map((b,i)=>`<div><span>${timeMode==='all'?'Năm ':timeMode==='year'?'Tháng ':timeMode==='month'?'Ngày ':''}${labels[i]}</span><span class="income">+${money(b.income)}</span><span class="expense">−${money(b.expense)}</span></div>`).join('')}</div></details>`;
+ return `<div class="chart-key"><span><i class="income-dot"></i>Thu nhập</span><span><i class="expense-dot"></i>Chi tiêu</span></div><svg class="trend-chart" viewBox="0 0 ${w} 138" role="img" aria-label="Biến động thu và chi theo ${timeMode==='all'?'năm':timeMode==='year'?'tháng':timeMode==='month'?'ngày':'ngày đã chọn'}"><text x="0" y="27">${hideMoney?'***':new Intl.NumberFormat(I18N.locale(),{notation:'compact',maximumFractionDigits:1}).format(max)}</text><text x="25" y="111">0</text><path d="M45 27H315M45 67H315M45 108H315" class="chart-grid"/>${marks}<text x="48" y="130">${labels[0]}</text>${count>1?`<text x="285" y="130">${labels[count-1]}</text>`:''}</svg><details class="chart-data"><summary>Xem số liệu</summary><div class="chart-table">${buckets.map((b,i)=>`<div><span>${timeMode==='all'?'Năm ':timeMode==='year'?'Tháng ':timeMode==='month'?'Ngày ':''}${labels[i]}</span><span class="income">+${money(b.income)}</span><span class="expense">−${money(b.expense)}</span></div>`).join('')}</div></details>`;
 }
 function allocationPreview(rows){const groups=grouping(rows,'expense'),total=groups.reduce((n,g)=>n+g[1],0);if(!total)return '<div class="empty compact">Chưa có khoản chi trong kỳ.</div>';return groups.slice(0,4).map(([name,n,categoryID],i)=>{const color=categoryColor(groupedCategory(categoryID,name,'expense',colors[i%colors.length])),category=groupedCategory(categoryID,name,'expense');return `<div class="allocation-row"><span class="transaction-icon" style="--category-color:${color}">${icon(categorySymbol(category))}</span><div class="allocation-info"><div class="bar-label"><span data-user-text>${esc(name)}</span><strong>${money(n)}</strong></div><div class="bar"><span style="width:${n/total*100}%;background:${color}"></span></div><small>${(n/total*100).toLocaleString(I18N.locale(),{maximumFractionDigits:1})}% tổng chi</small></div></div>`;}).join('');}
+function budgetMonth(){return timeMode==='day'?$('#date').value.slice(0,7):timeMode==='month'?$('#month').value:today().slice(0,7);}
+function monthlyBudgetProgress(month=budgetMonth()){
+ const limit=Number(auth.user?.monthly_budget);
+ if(!Number.isFinite(limit)||limit<=0)return null;
+ let cents;
+ if(Array.isArray(state.months[month])&&!state.budgetPartialMonths?.[month])cents=projectedTransactions().filter(row=>row.type==='expense'&&row.occurred_on.startsWith(month)).reduce((sum,row)=>sum+Math.round(Number(row.amount)*100),0);
+ else if(state.budgetMonths?.[month]!==undefined){
+  cents=Math.round(Number(state.budgetMonths[month])*100);
+  const records=new Map(Object.values(state.months).flat().map(row=>[String(row.id),row]));
+  for(const pending of state.queue.filter(item=>item.resource==='transactions')){
+   const old=records.get(String(pending.id));
+   if(old?.type==='expense'&&old.occurred_on.startsWith(month))cents-=Math.round(Number(old.amount)*100);
+   if(pending.method!=='DELETE'){
+    if(pending.body.type==='expense'&&pending.body.occurred_on.startsWith(month))cents+=Math.round(Number(pending.body.amount)*100);
+    records.set(String(pending.id),pending.body);
+   }else records.delete(String(pending.id));
+  }
+ }else return {month,limit,loaded:false};
+ const limitCents=Math.round(limit*100);return {month,limit,loaded:true,spent:cents/100,percent:cents/limitCents*100,over:cents>limitCents};
+}
+function cheekyWallet(){return `<svg class="budget-wallet" viewBox="0 0 100 100" fill="none" aria-hidden="true"><g class="budget-coin"><circle cx="76" cy="18" r="9" fill="#FFD36A" stroke="#B8761B" stroke-width="2"/><path d="M76 13v10m-3-8h5m-5 6h5" stroke="#B8761B" stroke-width="2" stroke-linecap="round"/></g><g class="budget-wallet-body"><path d="m21 61-9 7m65-10 10 7M35 82l-4 9m28-9 6 9" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M24 31h45a7 7 0 0 1 7 7v38a7 7 0 0 1-7 7H27a8 8 0 0 1-8-8V37a9 9 0 0 1 9-9h35" fill="#E9AC75" stroke="currentColor" stroke-width="2.5"/><path d="M22 37h46" stroke="#AB6B47" stroke-width="2"/><rect x="65" y="46" width="15" height="18" rx="5" fill="#FFCFA2" stroke="currentColor" stroke-width="2.5"/><circle cx="72" cy="55" r="2" fill="currentColor"/><g class="budget-wallet-eyes"><path d="m32 51 6 3-6 3m23-6-6 3 6 3" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M38 67q6-7 12 0" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="m29 47-3-5m32 5 3-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></g></svg>`;}
+function budgetCardMarkup(){
+ const progress=monthlyBudgetProgress();if(!progress)return '';
+ const monthLabel=new Date(progress.month+'-01T12:00:00').toLocaleDateString(I18N.locale(),{month:'long',year:'numeric'});
+ if(!progress.loaded)return `<article class="budget-card"><div class="budget-card-head"><h2>Hạn mức chi tiêu</h2><span class="budget-month">${esc(monthLabel)}</span></div><p class="budget-loading">Chưa tải dữ liệu chi tiêu của tháng này.</p></article>`;
+ const percent=progress.percent.toLocaleString(I18N.locale(),{maximumFractionDigits:1});
+ return `<article class="budget-card ${progress.over?'is-over':''}"><div class="budget-card-head budget-progress-label"><div class="budget-title"><h2>${progress.over?'Đã vượt hạn mức chi tiêu':'Hạn mức chi tiêu'}</h2><span class="budget-month">${esc(monthLabel)}</span></div><strong>${percent}%</strong></div><div class="budget-progress-track" role="progressbar" aria-label="${I18N.t('Hạn mức đã dùng')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,Math.max(0,progress.percent)).toFixed(1)}" aria-valuetext="${percent}%"><span style="width:${Math.min(100,Math.max(0,progress.percent))}%"></span></div><div class="budget-amounts"><span>${money(progress.spent)} <small>/ ${money(progress.limit)}</small></span><span>${progress.over?'Vượt':'Còn'} ${money(Math.abs(progress.limit-progress.spent))}</span></div>${progress.over?`<div class="budget-tease">${cheekyWallet()}<div><h3>Ví xin nghỉ phép rồi!</h3><p>Tiêu nhanh thế, ví chưa kịp thở luôn á. Chậm lại một nhịp nhé!</p></div></div>`:''}</article>`;
+}
+function requestBudgetAuthorization(onVerified){
+ return showAppPasscode({forceFresh:true,body:{purpose:'budget-settings'},onVerified:response=>{
+  if(!response.budget_authorization){toast('Vui lòng nhập mật khẩu ứng dụng để cài đặt hạn mức.');return;}
+  budgetAuthorization=response.budget_authorization;onVerified();
+ }});
+}
+function prepareBudgetSettings(){
+ const limit=Number(auth.user?.monthly_budget);$('#budget-enabled').checked=Number.isFinite(limit)&&limit>0;
+ $('#budget-amount').value=limit>0?String(limit):'';$('#budget-currency').textContent='('+prefs.currency+')';$('#budget-error').textContent='';updateBudgetEnabled();
+}
+function updateBudgetEnabled(){const enabled=$('#budget-enabled').checked;$('#budget-amount-fields').hidden=!enabled;$('#budget-amount').disabled=!enabled;$('#budget-amount').required=enabled;}
+$('#budget-enabled').onchange=updateBudgetEnabled;
+$('#budget-form').onsubmit=async event=>{
+ event.preventDefault();if($('#budget-save').disabled)return;
+ const enabled=$('#budget-enabled').checked,amount=$('#budget-amount').value.trim().replace(',','.');$('#budget-error').textContent='';
+ if(enabled&&(!/^[0-9]{1,12}(\.[0-9]{1,2})?$/.test(amount)||Number(amount)<=0)){$('#budget-error').textContent='Hạn mức phải lớn hơn 0 và tối đa 999.999.999.999,99.';return;}
+ $('#budget-save').disabled=true;const epoch=auth.epoch;
+ try{const response=await authFetch('auth_budget','PUT',{monthly_budget:enabled?amount:null,...(budgetAuthorization?{budget_authorization:budgetAuthorization}:{})});if(epoch!==auth.epoch)return;updateAccountProfile(response);render();if(view==='budget-settings'){switchView('profile');toast('Đã lưu hạn mức chi tiêu.');}sync();}
+ catch(error){if(error.code==='APP_PIN_BUDGET_REQUIRED'){budgetAuthorization='';requestBudgetAuthorization(()=>$('#budget-form').onsubmit({preventDefault(){}}));}else $('#budget-error').textContent=accountError(error)||error.message;}finally{$('#budget-save').disabled=false;}
+};
 function render() {
  renderProfile();
  const cats=categoryData(), rows=transactionData();
@@ -191,7 +242,8 @@ function render() {
  const income=rows.filter(r=>r.type==='income').reduce((n,r)=>n+Math.round(Number(r.amount)*100),0)/100;
  const expense=rows.filter(r=>r.type==='expense').reduce((n,r)=>n+Math.round(Number(r.amount)*100),0)/100;
  const balance=totalBalance();
- $('#transactions').innerHTML=`<article class="dashboard-panel"><div class="panel-heading"><h2>Thu chi · ${esc(periodName())}</h2></div><div class="report-totals"><div class="report-summary-row"><span class="summary-icon income">${icon('money-in')}</span><div class="report-summary-label"><small>Tổng thu</small><span class="transaction-count">${rows.filter(r=>r.type==='income').length} giao dịch</span></div><strong class="income">${money(income)}</strong></div><div class="report-summary-row"><span class="summary-icon expense">${icon('money-out')}</span><div class="report-summary-label"><small>Tổng chi</small><span class="transaction-count">${rows.filter(r=>r.type==='expense').length} giao dịch</span></div><strong class="expense">${money(expense)}</strong></div><div class="report-summary-row"><span class="summary-icon">${icon('chart')}</span><div class="report-summary-label"><small>Chênh lệch</small><span class="transaction-count">${rows.length} giao dịch trong kỳ</span></div><strong class="${income-expense>=0?'income':'expense'}">${money(income-expense)}</strong></div></div></article><article class="dashboard-panel"><div class="panel-heading"><h2>Biến động thu chi</h2></div>${trendChart(rows)}</article><article class="dashboard-panel"><div class="panel-heading"><h2>Phân bổ chi tiêu</h2><span>${groupingLabel()}</span></div>${allocationPreview(rows)}</article>`;
+ const budgetMarkup=budgetCardMarkup();$('#overview-budget').innerHTML=budgetMarkup;$('#charts-budget').innerHTML=budgetMarkup;
+ $('#transactions').innerHTML=budgetMarkup+`<article class="dashboard-panel"><div class="panel-heading"><h2>Thu chi · ${esc(periodName())}</h2></div><div class="report-totals"><div class="report-summary-row"><span class="summary-icon income">${icon('money-in')}</span><div class="report-summary-label"><small>Tổng thu</small><span class="transaction-count">${rows.filter(r=>r.type==='income').length} giao dịch</span></div><strong class="income">${money(income)}</strong></div><div class="report-summary-row"><span class="summary-icon expense">${icon('money-out')}</span><div class="report-summary-label"><small>Tổng chi</small><span class="transaction-count">${rows.filter(r=>r.type==='expense').length} giao dịch</span></div><strong class="expense">${money(expense)}</strong></div><div class="report-summary-row"><span class="summary-icon">${icon('chart')}</span><div class="report-summary-label"><small>Chênh lệch</small><span class="transaction-count">${rows.length} giao dịch trong kỳ</span></div><strong class="${income-expense>=0?'income':'expense'}">${money(income-expense)}</strong></div></div></article><article class="dashboard-panel"><div class="panel-heading"><h2>Biến động thu chi</h2></div>${trendChart(rows)}</article><article class="dashboard-panel"><div class="panel-heading"><h2>Phân bổ chi tiêu</h2><span>${groupingLabel()}</span></div>${allocationPreview(rows)}</article>`;
  const search=appliedFilters.search.trim().toLocaleLowerCase('vi');const type=appliedFilters.type;const categoryFilter=appliedFilters.category;const draftCategory=$('#category-filter').value;
  $('#category-filter').innerHTML='<option value="">Mọi danh mục</option>'+cats.map(c=>`<option value="${esc(c.id)}" data-user-text>${esc(c.name)}</option>`).join('');$('#category-filter').value=draftCategory;
  const filtered=rows.filter(r=>(!type||r.type===type)&&(!categoryFilter||String(r.category_id)===categoryFilter||String(r.secondary_category_id)===categoryFilter)&&`${r.note} ${r.category_name} ${r.secondary_category_name||''}`.toLocaleLowerCase('vi').includes(search));
@@ -227,7 +279,7 @@ function categoryInUse(id){
  return Object.values(state.months).flat().some(referenced)||state.queue.some(q=>q.resource==='transactions'&&q.method!=='DELETE'&&referenced(q.body));
 }
 function catLine(c) {const used=categoryInUse(c.id);return `<div class="category-line"><span class="category-list-icon" style="--category-color:${categoryColor(c)}">${icon(categorySymbol(c))}</span><span class="category-name"><span data-user-text>${esc(c.name)}</span>${used?'<small class="category-used">Đã có giao dịch</small>':''}</span><div class="row-actions"><button data-edit="category" data-id="${esc(c.id)}" data-user-attrs aria-label="${I18N.t('Sửa')} ${esc(c.name)}" title="Sửa danh mục">${icon('edit')}</button><button data-delete="categories" data-id="${esc(c.id)}" data-user-attrs aria-label="${I18N.t('Xóa')} ${esc(c.name)}" ${used?'disabled title="Không thể xóa danh mục đã có giao dịch"':'title="Xóa danh mục"'}>${icon('trash')}</button></div></div>`;}
-function switchView(v){const previousMode=timeMode;if(view==='app-security'&&v!==view)resetAppPinPage();view=v;$('header').hidden=['profile','categories','app-security'].includes(v);$('.bottom-nav').hidden=['categories','app-security'].includes(v);const analytical=['charts','transactions'].includes(v);if(!analytical&&timeMode==='all')timeMode=lastPeriodMode;else if(analytical&&analyticsAll)timeMode='all';updateTimeControls();$('#search-toggle').hidden=v!=='overview';$('#grouping-toggle').hidden=!analytical;$('.period-controls').hidden=['profile','categories','app-security'].includes(v);for(const id of ['overview','transactions','categories','charts','profile','app-security'])$('#'+id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);if(b.dataset.view)b.setAttribute('aria-current',b.dataset.view===v?'page':'false');});$('#title').textContent={overview:'Trang chủ',transactions:'Báo cáo',categories:'Danh mục',charts:'Biểu đồ',profile:'Tôi','app-security':'Mật khẩu ứng dụng'}[v];render();if(previousMode!==timeMode)sync();}
+function switchView(v){if(v==='budget-settings'&&view!==v&&auth.user?.app_pin_set&&!budgetAuthorization){requestBudgetAuthorization(()=>switchView(v));return;}if(view==='budget-settings'&&v!==view)budgetAuthorization='';const previousMode=timeMode;if(view==='app-security'&&v!==view)resetAppPinPage();if(v==='budget-settings'&&view!==v)prepareBudgetSettings();view=v;$('header').hidden=['profile','categories','app-security','budget-settings'].includes(v);$('.bottom-nav').hidden=['categories','app-security','budget-settings'].includes(v);const analytical=['charts','transactions'].includes(v);if(!analytical&&timeMode==='all')timeMode=lastPeriodMode;else if(analytical&&analyticsAll)timeMode='all';updateTimeControls();$('#search-toggle').hidden=v!=='overview';$('#grouping-toggle').hidden=!analytical;$('.period-controls').hidden=['profile','categories','app-security','budget-settings'].includes(v);for(const id of ['overview','transactions','categories','charts','profile','app-security','budget-settings'])$('#'+id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);if(b.dataset.view)b.setAttribute('aria-current',b.dataset.view===v?'page':'false');});$('#title').textContent={overview:'Trang chủ',transactions:'Báo cáo',categories:'Danh mục',charts:'Biểu đồ',profile:'Tôi','app-security':'Mật khẩu ứng dụng','budget-settings':'Hạn mức chi tiêu'}[v];render();if(previousMode!==timeMode)sync();}
 async function api(resource,method='GET',body=null,id=null,requestID=null,month=null) {
  const accountID=auth.user?.id;if(!accountID){const e=new Error('Vui lòng đăng nhập để tiếp tục.');e.code='AUTH_REQUIRED';throw e;}
  const url=new URL(apiEndpoint.href);url.searchParams.set('resource',resource);if(id&&!String(id).startsWith('local-'))url.searchParams.set('id',id);if(month)url.searchParams.set(month==='all'?'all':/^\d{4}$/.test(month)?'year':'month',month==='all'?'1':month);
@@ -244,6 +296,17 @@ async function sync() {
   await verifyAccountSession();if(accountEpoch!==auth.epoch)throw Object.assign(new Error('Tài khoản đã thay đổi.'),{code:'ACCOUNT_CHANGED'});
   while(state.queue.length) {
    const q=state.queue[0];const result=await api(q.resource,q.method,q.body,q.id,q.key);if(accountEpoch!==auth.epoch)throw new Error('STALE_REQUEST');
+   if(q.resource==='transactions'){
+    const old=Object.values(state.months).flat().find(row=>String(row.id)===String(q.id));
+    if(state.budgetMonths){
+     if(q.method!=='POST'&&!old)state.budgetMonths={};
+     else{
+      if(old?.type==='expense'&&state.budgetMonths[old.occurred_on.slice(0,7)]!==undefined){const month=old.occurred_on.slice(0,7);state.budgetMonths[month]=(Math.round(Number(state.budgetMonths[month])*100)-Math.round(Number(old.amount)*100))/100;}
+      if(q.method!=='DELETE'&&result.type==='expense'&&state.budgetMonths[result.occurred_on.slice(0,7)]!==undefined){const month=result.occurred_on.slice(0,7);state.budgetMonths[month]=(Math.round(Number(state.budgetMonths[month])*100)+Math.round(Number(result.amount)*100))/100;}
+     }
+    }
+    if(q.method!=='DELETE'&&!Array.isArray(state.months[result.occurred_on.slice(0,7)]))(state.budgetPartialMonths??={})[result.occurred_on.slice(0,7)]=true;
+   }
    if(q.resource==='transactions'&&state.totalBalance!==undefined){const old=Object.values(state.months).flat().find(r=>String(r.id)===String(q.id));state.totalBalance=Number(state.totalBalance)-(old?(old.type==='income'?1:-1)*Number(old.amount):0)+(q.method==='DELETE'?0:(result.type==='income'?1:-1)*Number(result.amount));}
    if(q.resource==='category_order'){const updates=new Map(result.map(c=>[String(c.id),c]));state.categories=state.categories.map(c=>updates.has(String(c.id))?{...c,...updates.get(String(c.id))}:c);}
    else if(q.resource==='categories') {state.categories=state.categories.filter(r=>String(r.id)!==String(q.id));if(q.method!=='DELETE')state.categories.push(result);}
@@ -253,11 +316,12 @@ async function sync() {
   }
   const period=requestedPeriod();
   loadedPeriod=period;
-  const [categories,transactions,balance]=await Promise.all([api('categories'),api('transactions','GET',null,null,null,period),api('balance')]);
+  const budgetPeriod=budgetMonth();
+  const [categories,transactions,balance,budgetSummary]=await Promise.all([api('categories'),api('transactions','GET',null,null,null,period),api('balance'),Number(auth.user?.monthly_budget)>0?api('summary','GET',null,null,null,budgetPeriod):Promise.resolve(null)]);
   if(accountEpoch!==auth.epoch)throw new Error('STALE_REQUEST');
-  state.categories=categories;state.totalBalance=balance.balance;
+  state.categories=categories;state.totalBalance=balance.balance;if(budgetSummary)(state.budgetMonths??={})[budgetPeriod]=budgetSummary.expense;
   const months=period==='all'?[...new Set([...Object.keys(state.months),today().slice(0,7),...transactions.map(r=>r.occurred_on.slice(0,7))])]:period.length===4?Array.from({length:12},(_,i)=>period+'-'+String(i+1).padStart(2,'0')):[period];
-  for(const month of months)state.months[month]=transactions.filter(r=>r.occurred_on.startsWith(month));
+  for(const month of months){state.months[month]=transactions.filter(r=>r.occurred_on.startsWith(month));if(state.budgetPartialMonths)delete state.budgetPartialMonths[month];}
   if(period==='all')state.allLoaded=true;
   save();connected=true;
  }catch(e){if(accountEpoch!==auth.epoch)return;if(['AUTH_REQUIRED','ACCOUNT_CHANGED'].includes(e.code))lockAccount(e.message);connected=false;syncFailureCode=e.code||'';syncError=e.status?`Chưa đồng bộ: ${e.message}`:'Không kết nối được máy chủ. Dữ liệu trên thiết bị vẫn được giữ, sẽ thử lại khi có mạng.';}
@@ -298,7 +362,7 @@ function originalEditor(kind,id=null) {
  }
  $('#form-error').textContent='';$('#editor').showModal();$('#editor-title').tabIndex=-1;$('#editor-title').focus({preventScroll:true});
 }
-let quickType='expense',quickParent='',quickChild='',quickAmount='0',quickAddCents=0;
+let quickType='expense',quickParent='',quickChild='',quickAmount='0',quickAddCents=0,quickReplaceAmount=false;
 function transactionEditAge(item,now=Date.now()){
  const stamp=Number(item?.created_at_epoch);
  return Number.isFinite(stamp)&&stamp>0?Math.max(0,now/1000-stamp):Infinity;
@@ -346,9 +410,9 @@ function openEditor(kind,id=null,parentID=null){
  if(kind!=='transaction')return;
  editing.amountRevealed=!id||!hideMoney;editing.requestID=uid();editing.editAuthorization=null;editing.locked=!!id&&transactionEditRule(editing.item)!=='free';
  $('#parent-select').required=false;
- quickType=$('#edit-form').elements.type.value;quickParent=$('#parent-select').value;quickChild=$('#child-select').value;quickAmount=$('#edit-form').elements.amount.value||'0';quickAddCents=0;
+ quickType=$('#edit-form').elements.type.value;quickParent=$('#parent-select').value;quickChild=$('#child-select').value;quickAmount=String(Number($('#edit-form').elements.amount.value)||0);quickAddCents=0;quickReplaceAmount=!!id;
  const quick=document.createElement('div');quick.id='quick-entry';
- quick.innerHTML=`<div id="transaction-edit-guard" class="transaction-edit-guard" hidden><p id="transaction-edit-message"></p><button type="button" id="transaction-edit-unlock"></button></div><div class="entry-tabs segmented"><button type="button" data-entry-type="expense">${icon('money-out')}Chi tiêu</button><button type="button" data-entry-type="income">${icon('money-in')}Thu nhập</button></div><div id="entry-categories" class="entry-categories"></div><div id="entry-children" class="entry-children"></div><div class="entry-bottom"><div class="amount-line"><span>${esc(prefs.currency)}</span><div class="amount-output"><output id="amount-display" aria-describedby="form-error">••••••</output><button type="button" id="transaction-amount-unlock" class="transaction-amount-unlock" hidden></button><small id="quick-calculation" hidden></small></div></div><button type="button" class="entry-date-row" id="quick-date-open" aria-haspopup="dialog" aria-controls="transaction-calendar"><span>${icon('calendar')} Ngày giao dịch</span><span id="quick-date-label"></span></button><input id="quick-date" type="date" required min="1000-01-01" max="9999-12-31" hidden aria-label="Ngày giao dịch"><input id="quick-note" maxlength="500" placeholder="Ghi chú: Nhập ghi chú…" aria-label="Ghi chú"><div class="keypad"><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="+" aria-label="Cộng số tiền">+</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="clear" class="key-small">Xóa hết</button><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="." aria-label="Dấu thập phân">,</button><button type="button" data-key="0">0</button><button type="button" data-key="000">000</button><button type="button" data-key="back" aria-label="Xóa chữ số">⌫</button><button type="submit" class="confirm-key" aria-label="Lưu giao dịch">✓</button></div></div>`;
+ quick.innerHTML=`<div id="transaction-edit-guard" class="transaction-edit-guard" hidden><p id="transaction-edit-message"></p><button type="button" id="transaction-edit-unlock"></button></div><div class="entry-tabs segmented"><button type="button" data-entry-type="expense">${icon('money-out')}Chi tiêu</button><button type="button" data-entry-type="income">${icon('money-in')}Thu nhập</button></div><div id="entry-categories" class="entry-categories"></div><div id="entry-children" class="entry-children"></div><div class="entry-bottom"><div class="amount-line"><span>${esc(prefs.currency)}</span><div class="amount-output"><output id="amount-display" aria-describedby="form-error">******</output><button type="button" id="transaction-amount-unlock" class="transaction-amount-unlock" hidden></button><small id="quick-calculation" hidden></small></div></div><button type="button" class="entry-date-row" id="quick-date-open" aria-haspopup="dialog" aria-controls="transaction-calendar"><span>${icon('calendar')} Ngày giao dịch</span><span id="quick-date-label"></span></button><input id="quick-date" type="date" required min="1000-01-01" max="9999-12-31" hidden aria-label="Ngày giao dịch"><input id="quick-note" maxlength="500" placeholder="Ghi chú: Nhập ghi chú…" aria-label="Ghi chú"><div class="keypad"><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="+" aria-label="Cộng số tiền">+</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="clear" class="key-small">Xóa hết</button><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="." aria-label="Dấu thập phân">,</button><button type="button" data-key="0">0</button><button type="button" data-key="000">000</button><button type="button" data-key="back" aria-label="Xóa chữ số">⌫</button><button type="submit" class="confirm-key" aria-label="Lưu giao dịch">✓</button></div></div>`;
  $('#fields').after(quick);$('.amount-line').after($('#form-error'));$('#quick-note').value=$('#edit-form').elements.note.value;$('#quick-date').value=$('#edit-form').elements.occurred_on.value;
  $('#quick-note').oninput=()=>$('#edit-form').elements.note.value=$('#quick-note').value;
  $('#quick-date').onchange=()=>{$('#edit-form').elements.occurred_on.value=$('#quick-date').value;renderTransactionDateLabel();};
@@ -402,10 +466,12 @@ function renderEntry(){
  const children=categoryData().filter(c=>c.type===quickType&&String(c.id)!==String(quickParent));
  $('#entry-children').innerHTML=quickParent&&children.length?`<span class="secondary-label">Danh mục phụ</span><button type="button" data-pick-child="" aria-pressed="${!quickChild}" class="${!quickChild?'selected':''}">Không chọn</button>`+children.map(c=>`<button type="button" data-pick-child="${esc(c.id)}" data-user-text aria-pressed="${String(c.id)===String(quickChild)}" class="${String(c.id)===String(quickChild)?'selected':''}"><span class="secondary-category-icon" aria-hidden="true">${icon(categorySymbol(c))}</span>${esc(c.name)}</button>`).join(''):'';
  document.querySelectorAll('[data-entry-type]').forEach(b=>{b.classList.toggle('active',b.dataset.entryType===quickType);b.setAttribute('aria-pressed',String(b.dataset.entryType===quickType));});
- const f=$('#edit-form'),totalCents=quickAddCents+Math.round(Number(quickAmount||0)*100);const concealed=editing?.kind==='transaction'&&editing.id&&!editing.amountRevealed;f.elements.amount.required=!concealed;f.elements.amount.value=concealed?'':(totalCents/100).toFixed(2);$('#amount-display').textContent=concealed?'••••••':(totalCents/100).toLocaleString(I18N.locale(),{maximumFractionDigits:2})+(!quickAddCents&&quickAmount.endsWith('.')?',':'');$('#quick-calculation').hidden=concealed||!quickAddCents;$('#quick-calculation').textContent=quickAddCents?(quickAddCents/100).toLocaleString(I18N.locale())+' + '+(Number(quickAmount)?Number(quickAmount).toLocaleString(I18N.locale()):'…'):'';
+ const f=$('#edit-form'),totalCents=quickAddCents+Math.round(Number(quickAmount||0)*100);const concealed=editing?.kind==='transaction'&&editing.id&&!editing.amountRevealed;f.elements.amount.required=!concealed;f.elements.amount.value=concealed?'':(totalCents/100).toFixed(2);$('#amount-display').textContent=concealed?'******':(totalCents/100).toLocaleString(I18N.locale(),{maximumFractionDigits:2})+(!quickAddCents&&quickAmount.endsWith('.')?',':'');$('#quick-calculation').hidden=concealed||!quickAddCents;$('#quick-calculation').textContent=quickAddCents?(quickAddCents/100).toLocaleString(I18N.locale())+' + '+(Number(quickAmount)?Number(quickAmount).toLocaleString(I18N.locale()):'…'):'';
 }
 function keypad(key){
  if(editing?.kind==='transaction'&&editing.id){if(editing.locked)return unlockTransactionEditor();if(!editing.amountRevealed)return unlockTransactionEditor();}
+ // Treat the stored amount as selected when an existing transaction first opens.
+ if(quickReplaceAmount){if(/^[0-9]+$/.test(key)||key==='.'){quickAmount='0';quickAddCents=0;}quickReplaceAmount=false;}
  if(key==='clear'){quickAmount='0';quickAddCents=0;}
  else if(key==='+'){quickAddCents+=Math.round(Number(quickAmount||0)*100);quickAmount='0';}
  else if(key==='back'){if(quickAmount==='0'&&quickAddCents){quickAmount=String(quickAddCents/100);quickAddCents=0;}else quickAmount=quickAmount.slice(0,-1)||'0';}
@@ -586,7 +652,7 @@ function completeAppPasscode(response,context){
  if(context?.onVerified)context.onVerified(response);else setMoneyHidden(false);
 }
 async function showAppPasscode(context=null){
- if(pinSessionAuthorization){
+ if(pinSessionAuthorization&&!context?.forceFresh){
   const epoch=auth.epoch,generation=pinSessionGeneration;
   try{
    const response=await authFetch('auth_app_pin_verify','POST',{session_authorization:pinSessionAuthorization,...(context?.body||{})});
@@ -758,7 +824,7 @@ async function bootstrapAuth(){
  finally{$('#auth-loading').hidden=true;if(initialDataEpoch===null)hideAppLoading();}
 }
 function updateAccountProfile(response){if(!auth.user||response.user.id!==auth.user.id)return;auth.user=response.user;if(response.csrf_token)auth.csrf=response.csrf_token;cacheProfile(auth.user);renderProfile();}
-window.addEventListener('storage',event=>{if(event.key!==activeAccountKey||!auth.user)return;let active=null;try{active=JSON.parse(event.newValue||'null');}catch{}if(!active||active.id!==auth.user.id)lockAccount('Tài khoản đã thay đổi ở tab khác. Vui lòng đăng nhập lại.');else if(active.app_pin_eye!==auth.user.app_pin_eye||active.app_pin_set!==auth.user.app_pin_set){auth.user={...auth.user,app_pin_eye:active.app_pin_eye,app_pin_set:active.app_pin_set};if(active.app_pin_eye)setMoneyHidden(true);}});
+window.addEventListener('storage',event=>{if(event.key!==activeAccountKey||!auth.user)return;let active=null;try{active=JSON.parse(event.newValue||'null');}catch{}if(!active||active.id!==auth.user.id)lockAccount('Tài khoản đã thay đổi ở tab khác. Vui lòng đăng nhập lại.');else if(active.app_pin_eye!==auth.user.app_pin_eye||active.app_pin_set!==auth.user.app_pin_set||active.monthly_budget!==auth.user.monthly_budget){const newlyProtected=active.app_pin_eye&&!auth.user.app_pin_eye;auth.user={...auth.user,app_pin_eye:active.app_pin_eye,app_pin_set:active.app_pin_set,monthly_budget:active.monthly_budget};if(newlyProtected)setMoneyHidden(true);render();}});
 $('#auth-retry').onclick=bootstrapAuth;
 $('#auth-form').onsubmit=async event=>{
  event.preventDefault();if(auth.busy)return;const password=$('#auth-password').value;
@@ -813,4 +879,4 @@ window.addEventListener('pagehide',()=>{
  clearPinSession();document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
  if(auth.user?.app_pin_eye)setMoneyHidden(true);
 });
-window.addEventListener('pageshow',event=>{if(event.persisted){clearPinSession();if(auth.user?.app_pin_eye)setMoneyHidden(true);}});
+window.addEventListener('pageshow',event=>{if(event.persisted){clearPinSession();restoreTimeFilter();render();if(auth.user?.app_pin_eye)setMoneyHidden(true);if(auth.ready)sync();}});

@@ -28,7 +28,7 @@ vm.createContext(ctx);for(const file of ['translations.js','i18n.js','app.js'])v
  ctx.sessionRequest=async(resource,method,body)=>{
   calls.push(body);
   if(expired&&body.session_authorization){const error=new Error('Reenter PIN');error.code='APP_PIN_SESSION_EXPIRED';throw error;}
-  return {verified:true,session_authorization:'opaque-memory-only-grant',edit_authorization:body.transaction_id?'transaction-proof':undefined};
+  return {verified:true,session_authorization:'opaque-memory-only-grant',edit_authorization:body.transaction_id?'transaction-proof':undefined,budget_authorization:body.purpose==='budget-settings'&&body.current_pin?'fresh-budget-grant':undefined};
  };
  vm.runInContext('authFetch=sessionRequest',ctx);
  const dialog=document.querySelector('#app-pin-unlock-dialog'),input=document.querySelector('#app-pin-unlock');
@@ -44,6 +44,11 @@ vm.createContext(ctx);for(const file of ['translations.js','i18n.js','app.js'])v
  assert(granted,'The same app session must authorize transaction edits without prompting');
  assert.equal(dialog.open,false);
  assert.equal([...values.values()].some(value=>value.includes('opaque-memory-only-grant')||value.includes('012345')),false,'Neither PIN nor app unlock grant is persisted');
+ const beforeBudget=calls.length;vm.runInContext("switchView('budget-settings')",ctx);
+ assert.equal(dialog.open,true,'Budget settings always prompt even when this app session was unlocked');assert.equal(calls.length,beforeBudget,'Cached authorization must not be submitted for mandatory budget PIN');
+ assert.notEqual(vm.runInContext('view',ctx),'budget-settings');input.value='012345';await input.oninput();
+ assert.equal(calls.at(-1).purpose,'budget-settings');assert.equal(calls.at(-1).current_pin,'012345');assert.equal(vm.runInContext('view',ctx),'budget-settings');
+ vm.runInContext("switchView('profile');switchView('budget-settings')",ctx);assert.equal(dialog.open,true,'Reentering budget settings requires PIN again');dialog.close();assert.equal(vm.runInContext('view',ctx),'profile');
  window.dispatchEvent(new window.Event('visibilitychange'));
  assert.equal(vm.runInContext('pinSessionAuthorization',ctx),'opaque-memory-only-grant','Simply backgrounding an open app does not clear the app session');
  window.dispatchEvent(new window.Event('pagehide'));
