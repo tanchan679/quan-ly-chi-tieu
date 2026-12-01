@@ -43,7 +43,10 @@ vm.createContext(ctx);for(const file of ['translations.js','i18n.js','app.js'])v
  const press=key=>document.querySelector('#budget-keypad').onclick({target:document.querySelector('[data-budget-key="'+key+'"]')});
  press('5');assert.equal(total.value,'1.005','existing amount is preserved when appending');
  press('clear');press('1');press('2');press('.');press('5');press('0');press('9');assert.equal(total.value,'12,50','keep two decimal digits');
- press('back');assert.equal(total.value,'12,5');press('clear');press('5');press('000');assert.equal(total.value,'5.000');press('done');assert.equal(document.querySelector('#budget-keypad-dialog').hasAttribute('open'),false);
+ press('back');assert.equal(total.value,'12,5');press('clear');
+ assert.equal(vm.runInContext('Object.values(budgetDraft).every(value=>value===0)',ctx),true);
+ press('5');press('000');
+ assert.equal(vm.runInContext('JSON.stringify(budgetDraft)===JSON.stringify(allocateBudgetCents(500000,budgetKeypadWeights))',ctx),true,'clearing and retyping must preserve proportions captured before opening the total keypad');assert.equal(total.value,'5.000');press('done');assert.equal(document.querySelector('#budget-keypad-dialog').hasAttribute('open'),false);
  const categoryInput=inputs()[0];document.querySelector('#budget-category-inputs').onclick({target:categoryInput});press('clear');press('7');press('5');press('done');assert.equal(categoryInput.value,'75');assert.equal(vm.runInContext("budgetAmountCents($('#budget-amount').value)",ctx),257500,'category keypad updates total');
  vm.runInContext("switchView('profile')",ctx);
  vm.runInContext('render()',ctx);const rows=[...document.querySelectorAll('#transactions .category-budget-row')];assert.equal(rows.length,2);assert.equal(rows[0].querySelector('strong').textContent,'30%');assert.equal(rows[1].querySelector('strong').textContent,'70%','secondary category must not be counted twice');

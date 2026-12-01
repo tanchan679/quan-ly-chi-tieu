@@ -324,7 +324,7 @@ button.entry-date-row#quick-date-open{width:100%;text-align:left;cursor:pointer;
 .security-card .field{font-size:13px;margin:16px 0;gap:8px}
 .security-card input:not([type=checkbox]){min-height:47px;padding:12px;border-radius:10px;background:var(--bg)}
 .security-card input:focus{outline:2px solid var(--blue);outline-offset:2px}
-.security-card .security-pin-input{font-size:23px;letter-spacing:12px;text-align:center;font-variant-numeric:tabular-nums}
+.security-card .security-pin-input{min-height:41px;padding-top:9px;padding-bottom:9px;font-size:23px;letter-spacing:12px;text-align:center;font-variant-numeric:tabular-nums}
 .security-pin-input::placeholder{color:var(--muted);opacity:.5}
 .security-submit{width:100%;min-height:46px;border-radius:10px}
 .security-note{font-size:12px;line-height:1.7;color:var(--muted);margin:12px 0 0}
@@ -393,13 +393,13 @@ button.entry-date-row#quick-date-open{width:100%;text-align:left;cursor:pointer;
 .passcode-keypad button[data-passcode-key=clear]{font-weight:600}
 .security-disclosure{padding:0;overflow:hidden}
 .security-disclosure>summary{padding:16px;gap:12px;min-height:72px;border-radius:16px}
-.security-disclosure>summary:hover{background:var(--surface2)}
+.security-disclosure>summary:hover,.security-disclosure>summary:active{background:transparent}
 .security-disclosure[open]>summary{margin-bottom:0;border-radius:16px 16px 0 0}
 .security-disclosure-arrow{display:grid;place-items:center;width:28px;height:28px;flex-shrink:0;border-radius:50%;background:var(--surface2)}
 .security-disclosure-arrow svg{width:16px;height:16px}
 .security-disclosure[open] .security-disclosure-arrow{transform:rotate(90deg);color:var(--blue);background:var(--blue-soft)}
 .security-disclosure-content{border-top:1px solid var(--line);padding:0 16px 16px}
-.security-disclosure-content>.security-summary-note{margin:14px 0 0}
+.security-disclosure-content>.security-summary-note{margin:14px 0 0;font-size:11px}
 .security-disclosure>summary:focus-visible{outline-offset:-3px}
 
 .transaction-edit-guard{flex-shrink:0;margin:12px 18px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--secondary);font-size:12px;line-height:1.6}
@@ -526,3 +526,22 @@ button.entry-date-row#quick-date-open{width:100%;text-align:left;cursor:pointer;
 .transaction-amount-unlock{margin-left:auto;min-width:36px}.transaction-amount-unlock svg{width:19px;height:19px}
 
 .entry-children button{height:34px;min-height:34px;flex-shrink:0;padding:6px 12px;font-weight:500;line-height:20px}.entry-children .secondary-category-icon{position:relative;width:17px;height:17px}.entry-children button.selected .secondary-category-icon svg{visibility:hidden}.entry-children button.selected .secondary-category-icon::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:600;line-height:17px}
+
+.budget-save-status.is-saved{color:var(--green);font-weight:550}
+
+#app-pin-save{white-space:normal;line-height:1.5}
+
+.app-pin-delete{width:100%;min-height:46px;margin-top:16px;border:1px solid var(--red);border-radius:10px;color:var(--red);font-size:13px;font-weight:550}
+
+#app-pin-save,#app-pin-cancel,.app-pin-delete{display:inline-flex;align-items:center;justify-content:center;gap:7px}#app-pin-save svg,.app-pin-delete svg{width:17px;height:17px}#app-pin-cancel>span:first-child{font-size:22px;line-height:1}#app-pin-save:disabled{opacity:.45;cursor:default}
+
+#app-pin-code-section .security-actions{display:block;margin-top:22px}#app-pin-code-status:empty{display:none}#app-pin-code-section .field:has(#app-pin-confirm){margin-bottom:12px}#app-pin-save{width:100%;min-height:46px}#app-pin-form .security-requirements:has(input:disabled){opacity:.5}#app-pin-form .app-pin-toggle:has(input:disabled){cursor:not-allowed}#app-pin-form .app-pin-toggle input:disabled{cursor:not-allowed}
+
+.security-disclosure>summary{transition:background-color .2s; -webkit-tap-highlight-color:transparent}
+.security-disclosure-arrow{transition:transform .28s cubic-bezier(.22,1,.36,1),color .2s,background-color .2s}
+.security-disclosure.is-closing .security-disclosure-arrow{transform:rotate(0);color:var(--muted);background:var(--surface2)}
+.security-disclosure[open]>summary .security-card-icon{color:var(--blue)}
+.security-disclosure.is-closing>summary .security-card-icon{color:inherit}
+@media(prefers-reduced-motion:reduce){.security-disclosure>summary,.security-disclosure-arrow{transition:none}}
+
+#faceid-settings .security-card-heading h3{font-size:15px;font-weight:600;line-height:1.5}

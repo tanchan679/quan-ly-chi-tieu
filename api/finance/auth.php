@@ -97,7 +97,7 @@ function handleAuth(string $resource,string $method,array $body): void {
  global $db;
  $u=in_array($resource,['auth_login','auth_register'],true)?null:currentUser();
  if($resource==='auth_session'&&$method==='GET'){if($u)refreshRememberedLogin($u);$token=$_SESSION['csrf'];session_write_close();out(['user'=>$u?publicUser($u):null,'csrf_token'=>$token]);}
- $methods=['auth_register'=>'POST','auth_login'=>'POST','auth_logout'=>'POST','auth_profile'=>'PUT','auth_password'=>'PUT','auth_avatar'=>'POST','auth_app_pin'=>'PUT','auth_app_pin_verify'=>'POST','auth_app_pin_account'=>'POST','auth_budget'=>'PUT','auth_faceid_register_options'=>'POST','auth_faceid_register'=>'POST','auth_faceid_options'=>'POST','auth_faceid_verify'=>'POST','auth_faceid_remove'=>'POST'];
+ $methods=['auth_register'=>'POST','auth_login'=>'POST','auth_logout'=>'POST','auth_profile'=>'PUT','auth_password'=>'PUT','auth_avatar'=>'POST','auth_app_pin'=>'PUT','auth_app_pin_verify'=>'POST','auth_app_pin_account'=>'POST','auth_app_pin_delete'=>'POST','auth_budget'=>'PUT','auth_faceid_register_options'=>'POST','auth_faceid_register'=>'POST','auth_faceid_options'=>'POST','auth_faceid_verify'=>'POST','auth_faceid_remove'=>'POST'];
  if(!isset($methods[$resource])||($methods[$resource]!==$method&&!($resource==='auth_avatar'&&$method==='DELETE')))fail('Phương thức không hỗ trợ.',405);
  csrfCheck();
  if($resource==='auth_register'||$resource==='auth_login') {
@@ -142,7 +142,7 @@ function handleAuth(string $resource,string $method,array $body): void {
   $_SESSION['app_pin_authorization']=['token'=>$token,'user_id'=>(int)$u['id'],'password_hash'=>$u['password_hash'],'expires'=>time()+300];
   out(['authorization'=>$token,'user'=>publicUser($u)]);
  }
- if(in_array($resource,['auth_app_pin','auth_app_pin_verify'],true)) {
+ if(in_array($resource,['auth_app_pin','auth_app_pin_verify','auth_app_pin_delete'],true)) {
   if($resource!=='auth_app_pin_verify'||($body['purpose']??null)==='budget-settings'||!validPinSession($u,$body['session_authorization']??null))authLimit('app-pin',(string)$u['id']);
   $db->beginTransaction();$fresh=run('SELECT * FROM ct_users WHERE id=? FOR UPDATE',[$u['id']])->fetch();
   $current=$body['current_pin']??'';
@@ -171,12 +171,17 @@ function handleAuth(string $resource,string $method,array $body): void {
   }
   $authorization=$_SESSION['app_pin_authorization']??[];$token=$body['authorization']??'';
   if(!is_string($token)||empty($authorization['token'])||!hash_equals($authorization['token'],$token)||($authorization['user_id']??0)!==(int)$u['id']||($authorization['expires']??0)<=time()||($authorization['password_hash']??'')!==$fresh['password_hash'])fail('Vui lòng xác thực lại mật khẩu tài khoản.',403,'APP_PIN_ACCOUNT_REQUIRED');
+  if($resource==='auth_app_pin_delete'){
+   run('UPDATE ct_users SET app_pin_hash=NULL,app_pin_eye=0 WHERE id=?',[$u['id']]);$db->commit();
+   authLimitReset('app-pin',(string)$u['id']);unset($_SESSION['app_pin_authorization'],$_SESSION['budget_authorization'],$_SESSION['faceid_challenge']);
+   authResponse(run('SELECT * FROM ct_users WHERE id=?',[$u['id']])->fetch());
+  }
   $pin=$body['new_pin']??'';$eye=$body['require_eye']??null;
   if(!is_string($pin)||($pin!==''&&!preg_match('/^[0-9]{6}$/D',$pin)))fail('Mật khẩu ứng dụng phải gồm đúng 6 chữ số.');
   if(!is_bool($eye))fail('Cài đặt mật khẩu ứng dụng không hợp lệ.');
   if(empty($fresh['app_pin_hash'])&&$pin==='')fail('Vui lòng cài đặt mật khẩu ứng dụng.');
   $hash=$pin!==''?password_hash($pin,PASSWORD_DEFAULT):$fresh['app_pin_hash'];
-  run('UPDATE ct_users SET app_pin_hash=?,app_pin_eye=? WHERE id=?',[$hash,$eye?1:0,$u['id']]);$db->commit();authLimitReset('app-pin',(string)$u['id']);unset($_SESSION['app_pin_authorization']);
+  run('UPDATE ct_users SET app_pin_hash=?,app_pin_eye=? WHERE id=?',[$hash,$eye?1:0,$u['id']]);$db->commit();authLimitReset('app-pin',(string)$u['id']);
   authResponse(run('SELECT * FROM ct_users WHERE id=?',[$u['id']])->fetch());
  }
  if($resource==='auth_logout') {revokeRememberedLogin();$_SESSION=[];session_regenerate_id(true);$_SESSION['csrf']=bin2hex(random_bytes(32));out(['user'=>null,'csrf_token'=>$_SESSION['csrf']]);}

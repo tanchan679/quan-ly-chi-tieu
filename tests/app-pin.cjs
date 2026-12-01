@@ -1,5 +1,5 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
-const nodes=new Map();const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',hidden:false,textContent:'',innerHTML:'',disabled:false,append(){},toggleAttribute(){},querySelectorAll(){return []},addEventListener(){},showModal(){},close(){},focus(){},removeAttribute(){},setAttribute(){},classList:{toggle(){}}});return nodes.get(id);};
+const nodes=new Map();const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',hidden:false,textContent:'',innerHTML:'',disabled:false,append(){},toggleAttribute(){},querySelectorAll(){return []},addEventListener(){},showModal(){},close(){},focus(){},removeAttribute(){},setAttribute(){},classList:{toggle(){},add(){},remove(){}}});return nodes.get(id);};
 let stored='',failNetwork=true;const storage=new Map();
 const context={console,URL,Intl,Date,Math,JSON,Number,String,Object,Array,Promise,Error,AbortController,structuredClone,setTimeout,clearTimeout,setInterval(){},confirm:()=>true,location:{href:'http://localhost/quan-ly-chi-tieu/'},navigator:{onLine:true},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>{stored=v;storage.set(k,v)},removeItem:k=>storage.delete(k)},document:{documentElement:{dataset:{}},querySelector:node,querySelectorAll:()=>[],addEventListener(){},createElement:()=>({style:{}})},window:{isSecureContext:false,addEventListener(){}},fetch:async(url,opts)=>{
  if(failNetwork)throw new Error('offline');
@@ -45,10 +45,10 @@ vm.runInContext('authFetch=pinRequest',context);
  node('#app-pin-new').value='999999';node('#app-pin-confirm').value='999998';
  const before=calls.length;await node('#app-pin-form').onsubmit({preventDefault(){}});assert.equal(calls.length,before,'confirmation mismatch must not save');
  node('#app-pin-new').value='';node('#app-pin-confirm').value='';node('#app-pin-eye').checked=false;
- rejectPIN=true;await node('#app-pin-form').onsubmit({preventDefault(){}});assert.equal(vm.runInContext('auth.user.app_pin_eye',context),true);
- rejectPIN=false;await node('#app-pin-form').onsubmit({preventDefault(){}});assert.equal(vm.runInContext('auth.user.app_pin_eye',context),false);
- assert.equal(calls.at(-1).body.authorization,'verified-account-token');assert.equal(vm.runInContext('view',context),'profile');
- assert.equal(vm.runInContext('appPinAuthorization',context),'','leaving page clears authorization');
+ rejectPIN=true;await vm.runInContext("saveAppPinSettings('toggle')",context);assert.equal(vm.runInContext('auth.user.app_pin_eye',context),true);
+ rejectPIN=false;node('#app-pin-eye').checked=false;await vm.runInContext("saveAppPinSettings('toggle')",context);assert.equal(vm.runInContext('auth.user.app_pin_eye',context),false);
+ assert.equal(calls.at(-1).body.authorization,'verified-account-token');assert.equal(vm.runInContext('view',context),'app-security');
+ vm.runInContext("switchView('profile')",context);assert.equal(vm.runInContext('appPinAuthorization',context),'','leaving page clears authorization');
  node('#privacy').onclick();assert.equal(vm.runInContext('hideMoney',context),false,'disabled protection preserves eye toggle');
  console.log('PASS: six digits including leading zero, incorrect PIN, cancellation, confirmation, account verification, page navigation and protected settings.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

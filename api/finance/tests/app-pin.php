@@ -29,6 +29,7 @@ function run(string $sql,array $args=[]): TestStatement {
  if(strpos($sql,'SELECT hits')===0)return new TestStatement(1);
  if(strpos($sql,'SELECT id FROM ct_legacy_owner')===0)return new TestStatement(false);
  if(strpos($sql,'INSERT INTO ct_auth_attempts')===0)return new TestStatement(true);
+ if(strpos($sql,'UPDATE ct_users SET app_pin_hash=NULL')===0){$user['app_pin_hash']=null;$user['app_pin_eye']=0;return new TestStatement(true);}
  if(strpos($sql,'UPDATE ct_users SET app_pin_hash')===0){$user['app_pin_hash']=$args[0];$user['app_pin_eye']=$args[1];return new TestStatement(true);}
  throw new RuntimeException('Unexpected query in PIN test');
 }
@@ -49,7 +50,7 @@ $invalid=$save;$invalid['authorization']='forged';checkPIN(callPIN('auth_app_pin
 $response=callPIN('auth_app_pin','PUT',$save);checkPIN($response->status===200&&$response->payload['user']['app_pin_eye'],'Initial setup must save');
 checkPIN(password_verify('012345',$user['app_pin_hash']),'Leading zero must be preserved in hashed PIN');
 checkPIN(!isset($response->payload['user']['app_pin_hash']),'Public response must not expose hash');
-checkPIN(callPIN('auth_app_pin','PUT',$save)->status===403,'Authorization cannot be reused');
+checkPIN(callPIN('auth_app_pin','PUT',$save)->status===200,'Account grant permits subsequent settings changes until expiry');
 checkPIN(callPIN('auth_app_pin_verify','POST',['current_pin'=>'999999'])->status===422,'Wrong reveal PIN must fail');
 checkPIN(callPIN('auth_app_pin_verify','POST',['current_pin'=>'012345'])->payload['verified'],'Correct reveal PIN must pass');
 $save['authorization']=authorizePIN();$_SESSION['app_pin_authorization']['expires']=time()-1;
@@ -82,3 +83,12 @@ $testTransaction['created_at_epoch']=time()-5*86400-1;
 checkPIN(callPIN('auth_app_pin_verify','POST',['current_pin'=>'654321','transaction_id'=>31,'request_id'=>'edit-request-000002'])->status===403,'Expired transaction must not receive an edit grant');
 checkPIN(callPIN('auth_app_pin_verify','POST',['current_pin'=>'654321','transaction_id'=>32,'request_id'=>'edit-request-000003'])->status===404,'Other or missing transaction must not receive an edit grant');
 echo "PASS: PIN handler issues scoped edit authorization and denies expired/missing transactions.\n";
+
+$previousSession=issuePinSession($user);unset($_SESSION['app_pin_authorization']);
+checkPIN(callPIN('auth_app_pin_delete','POST',['authorization'=>'fake'])->status===403,'Deleting PIN requires verified account password');
+$_SESSION['app_pin_authorization']=['token'=>'delete-grant','user_id'=>(int)$user['id'],'password_hash'=>$user['password_hash'],'expires'=>time()+300];
+$deleted=callPIN('auth_app_pin_delete','POST',['authorization'=>'delete-grant']);
+checkPIN($deleted->status===200&&!$deleted->payload['user']['app_pin_set']&&!$deleted->payload['user']['app_pin_eye'],'Delete clears PIN and eye protection');
+checkPIN(!validPinSession($user,$previousSession),'Previously issued PIN/Face ID grants must fail after deletion');
+checkPIN(!isset($_SESSION['app_pin_authorization'])&&!isset($_SESSION['budget_authorization']),'Deleting PIN clears sensitive authorizations');
+echo "PASS: PIN deletion requires account verification and revokes PIN protection and old session grants.\n";
