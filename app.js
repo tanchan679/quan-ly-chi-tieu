@@ -476,7 +476,7 @@ $('#filter-form').onsubmit=event=>{event.preventDefault();appliedFilters={search
 $('#sync').onclick=sync;
 function setMoneyHidden(hidden){hideMoney=hidden;prefs.hideMoney=hidden;savePreferences();render();}
 $('#privacy').onclick=()=>{
- if(hideMoney&&auth.user?.app_pin_eye){$('#app-pin-unlock').value='';$('#app-pin-unlock-error').textContent='';$('#app-pin-unlock-dialog').showModal();$('#app-pin-unlock').focus();return;}
+ if(hideMoney&&auth.user?.app_pin_eye){resetPasscodeEntry();$('#app-pin-unlock-dialog').showModal();$('#app-pin-unlock').focus();return;}
  setMoneyHidden(!hideMoney);
 };
 let appPinAuthorization='',appPinPageVersion=0;
@@ -485,7 +485,6 @@ function resetAppPinPage(){
  for(const id of ['app-pin-account-password','app-pin-new','app-pin-confirm'])$('#'+id).value='';
  $('#app-pin-account-form').hidden=false;$('#app-pin-form').hidden=true;
  $('#app-pin-account-error').textContent='';$('#app-pin-error').textContent='';
- $('#app-pin-step-account').setAttribute('aria-current','step');$('#app-pin-step-code').removeAttribute('aria-current');
 }
 function prepareAppPinFields(){
  const configured=!!auth.user?.app_pin_set;
@@ -507,7 +506,7 @@ $('#app-pin-account-form').onsubmit=async event=>{
   if(!response.authorization)throw new Error('Vui lòng xác thực lại mật khẩu tài khoản.');
   appPinAuthorization=response.authorization;updateAccountProfile(response);prepareAppPinFields();
   $('#app-pin-account-password').value='';$('#app-pin-account-form').hidden=true;$('#app-pin-form').hidden=false;
-  $('#app-pin-step-account').removeAttribute('aria-current');$('#app-pin-step-code').setAttribute('aria-current','step');$('#app-pin-new').focus();
+  $('#app-pin-new').focus();
  }catch(e){if(version===appPinPageVersion)error.textContent=accountError(e)||e.message;}finally{$('#app-pin-account-submit').disabled=false;}
 };
 $('#app-pin-form').onsubmit=async event=>{
@@ -522,15 +521,37 @@ $('#app-pin-form').onsubmit=async event=>{
   if(version===appPinPageVersion){switchView('profile');toast('Đã lưu mật khẩu ứng dụng.');}
  }catch(e){if(version!==appPinPageVersion)return;if(e.code==='APP_PIN_ACCOUNT_REQUIRED'){resetAppPinPage();$('#app-pin-account-error').textContent=e.message;$('#app-pin-account-password').focus();}else error.textContent=accountError(e)||e.message;}finally{$('#app-pin-save').disabled=false;}
 };
-$('#app-pin-unlock-form').onsubmit=async event=>{
- event.preventDefault();const pin=$('#app-pin-unlock').value,error=$('#app-pin-unlock-error');error.textContent='';
- if(!/^[0-9]{6}$/.test(pin)){error.textContent='Mật khẩu ứng dụng phải gồm đúng 6 chữ số.';return;}
- $('#app-pin-unlock-submit').disabled=true;const epoch=auth.epoch;
- try{const response=await authFetch('auth_app_pin_verify','POST',{current_pin:pin});if(epoch!==auth.epoch||!$('#app-pin-unlock-dialog').open)return;
+let passcodeVersion=0,passcodeBusy=false;
+function renderPasscodeSlots(){
+ const length=$('#app-pin-unlock').value.length;
+ $('#passcode-slots').querySelectorAll('span').forEach((slot,index)=>{slot.classList.toggle('filled',index<length);slot.classList.toggle('current',index===length);});
+}
+function resetPasscodeEntry(){
+ passcodeVersion++;passcodeBusy=false;$('#app-pin-unlock').disabled=false;$('#app-pin-unlock').value='';
+ $('#app-pin-unlock-form').setAttribute('aria-busy','false');$('#app-pin-unlock-error').textContent='';
+ $('#app-pin-unlock-status').textContent='Nhập đủ 6 số để tự động xác nhận.';renderPasscodeSlots();
+}
+async function verifyPasscode(){
+ if(passcodeBusy)return;
+ const input=$('#app-pin-unlock'),pin=input.value,error=$('#app-pin-unlock-error');
+ if(!/^[0-9]{6}$/.test(pin))return;
+ passcodeBusy=true;input.disabled=true;error.textContent='';
+ $('#app-pin-unlock-form').setAttribute('aria-busy','true');$('#app-pin-unlock-status').textContent='Đang xác thực…';
+ const epoch=auth.epoch,version=passcodeVersion;
+ try{const response=await authFetch('auth_app_pin_verify','POST',{current_pin:pin});if(epoch!==auth.epoch||version!==passcodeVersion||!$('#app-pin-unlock-dialog').open)return;
   if(response.verified){setMoneyHidden(false);$('#app-pin-unlock-dialog').close();}
- }catch(e){error.textContent=accountError(e)||e.message;}finally{$('#app-pin-unlock-submit').disabled=false;}
+ }catch(e){
+  if(epoch!==auth.epoch||version!==passcodeVersion||!$('#app-pin-unlock-dialog').open)return;
+  const message=accountError(e)||e.message;if(version!==passcodeVersion)return;
+  error.textContent=message;input.value='';renderPasscodeSlots();
+ }finally{if(version===passcodeVersion){passcodeBusy=false;input.disabled=false;$('#app-pin-unlock-form').setAttribute('aria-busy','false');$('#app-pin-unlock-status').textContent='Nhập đủ 6 số để tự động xác nhận.';if($('#app-pin-unlock-dialog').open)input.focus();}}
+}
+$('#app-pin-unlock').oninput=()=>{
+ const input=$('#app-pin-unlock');input.value=input.value.replace(/[^0-9]/g,'').slice(0,6);
+ $('#app-pin-unlock-error').textContent='';renderPasscodeSlots();return verifyPasscode();
 };
-for(const id of ['app-pin-unlock-dialog'])$('#'+id).addEventListener('close',()=>{for(const input of $('#'+id).querySelectorAll('input[type="password"]'))input.value='';});
+$('#app-pin-unlock-form').onsubmit=event=>{event.preventDefault();return verifyPasscode();};
+$('#app-pin-unlock-dialog').addEventListener('close',resetPasscodeEntry);
 
 $('#currency').onchange=()=>{const code=$('#currency').value;if(!currencyChoices.some(([value])=>value===code))return;prefs.currency=code;savePreferences();render();toast('Đã đổi đơn vị hiển thị sang '+code+'.');};
 $('#language').onchange=()=>{const language=$('#language').value;if(!['vi','en','zh'].includes(language))return;prefs.language=language;savePreferences();I18N.setLanguage(language);const selectedYear=$('#year').value;$('#year').innerHTML=Array.from({length:Math.max(0,currentYear-2026+1)},(_,i)=>currentYear-i).map(y=>`<option value="${y}">${language==='zh'?y+'年':I18N.t('Năm')+' '+y}</option>`).join('');$('#year').value=selectedYear;render();I18N.localize();};

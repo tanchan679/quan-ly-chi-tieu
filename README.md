@@ -50,7 +50,7 @@ python3 -B api/finance/tests/auth_integration.py
 python3 -B api/finance/tests/smoke.py
 ```
 
-Kiểm thử API cần Apache/MySQL đang chạy, tạo tài khoản thử và tự dọn dữ liệu của chúng. Kiểm thử DOM `tests/auth-ui-dom.cjs`, `tests/i18n-dom.cjs` cần LinkeDOM qua `NODE_PATH`; đây chỉ là phụ thuộc kiểm thử.
+Kiểm thử API cần Apache/MySQL đang chạy, tạo tài khoản thử và tự dọn dữ liệu của chúng. Kiểm thử DOM `tests/auth-ui-dom.cjs`, `tests/i18n-dom.cjs`, `tests/passcode-dom.cjs` cần LinkeDOM qua `NODE_PATH`; đây chỉ là phụ thuộc kiểm thử.
 # quan-ly-chi-tieu
 
 ## Đưa lên server
@@ -102,6 +102,6 @@ Kiểm thử bổ sung trong môi trường/database riêng: `python3 -B api/fin
 
 ## Mật khẩu ứng dụng
 
-Trong **Tôi → Mật khẩu ứng dụng**, đặt mã gồm đúng 6 chữ số và bật/tắt **Mắt xem chi tiêu**. Trang cài đặt có hai bước: xác thực mật khẩu tài khoản trước, sau đó đặt/đổi mã hoặc bật/tắt yêu cầu. Xác thực có hiệu lực 5 phút, chỉ dùng cho một lần lưu và bị xóa khi rời trang. Khi bật, số tiền được ẩn khi mở ứng dụng; mỗi lần bấm mắt để hiện số tiền cần xác thực trực tuyến. Máy chủ chỉ lưu hash mật khẩu, có giới hạn số lần thử; đây là khóa hiển thị số tiền, không mã hóa dữ liệu ngoại tuyến.
+Trong **Tôi → Mật khẩu ứng dụng**, đặt mã gồm đúng 6 chữ số và bật/tắt **Mắt xem chi tiêu**. Trang cài đặt có hai bước: xác thực mật khẩu tài khoản trước, sau đó đặt/đổi mã hoặc bật/tắt yêu cầu. Xác thực có hiệu lực 5 phút, chỉ dùng cho một lần lưu và bị xóa khi rời trang. Khi bật, số tiền được ẩn khi mở ứng dụng; mỗi lần bấm mắt để hiện số tiền cần xác thực trực tuyến. Hộp nhập mã hiển thị 6 ô ẩn và tự kiểm tra khi nhập đủ 6 số. Máy chủ chỉ lưu hash mật khẩu, có giới hạn số lần thử; đây là khóa hiển thị số tiền, không mã hóa dữ liệu ngoại tuyến.
 
 Sau khi cập nhật mã nguồn, chạy lại `api/finance/install.php` bằng PHP CLI như hướng dẫn cài đặt để thêm `ct_users.app_pin_hash` và `ct_users.app_pin_eye`. Cần cấu hình MySQL hợp lệ trước khi chạy.

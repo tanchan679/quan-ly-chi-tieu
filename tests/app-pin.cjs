@@ -1,5 +1,5 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
-const nodes=new Map();const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',hidden:false,textContent:'',innerHTML:'',disabled:false,append(){},addEventListener(){},showModal(){},close(){},focus(){},removeAttribute(){},setAttribute(){},classList:{toggle(){}}});return nodes.get(id);};
+const nodes=new Map();const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',hidden:false,textContent:'',innerHTML:'',disabled:false,append(){},querySelectorAll(){return []},addEventListener(){},showModal(){},close(){},focus(){},removeAttribute(){},setAttribute(){},classList:{toggle(){}}});return nodes.get(id);};
 let stored='',failNetwork=true;const storage=new Map();
 const context={console,URL,Intl,Date,Math,JSON,Number,String,Object,Array,Promise,Error,AbortController,structuredClone,setTimeout,clearTimeout,setInterval(){},confirm:()=>true,location:{href:'http://localhost/quan-ly-chi-tieu/'},navigator:{onLine:true},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>{stored=v;storage.set(k,v)},removeItem:k=>storage.delete(k)},document:{documentElement:{dataset:{}},querySelector:node,querySelectorAll:()=>[],addEventListener(){},createElement:()=>({style:{}})},window:{isSecureContext:false,addEventListener(){}},fetch:async(url,opts)=>{
  if(failNetwork)throw new Error('offline');
@@ -28,12 +28,12 @@ vm.runInContext('authFetch=pinRequest',context);
 (async()=>{
  node('#privacy').onclick();assert.equal(vm.runInContext('hideMoney',context),true);assert.equal(calls.length,0);
  node('#app-pin-unlock-dialog').open=true;node('#app-pin-unlock').value='12345';
- await node('#app-pin-unlock-form').onsubmit({preventDefault(){}});assert.equal(calls.length,0);
+ await node('#app-pin-unlock').oninput();assert.equal(calls.length,0);
  node('#app-pin-unlock').value='012345';rejectPIN=true;
- await node('#app-pin-unlock-form').onsubmit({preventDefault(){}});assert.equal(vm.runInContext('hideMoney',context),true);
- rejectPIN=false;await node('#app-pin-unlock-form').onsubmit({preventDefault(){}});assert.equal(vm.runInContext('hideMoney',context),false);assert.equal(calls.at(-1).body.current_pin,'012345');
+ await node('#app-pin-unlock').oninput();assert.equal(vm.runInContext('hideMoney',context),true);
+ rejectPIN=false;node('#app-pin-unlock').value='012345';await node('#app-pin-unlock').oninput();assert.equal(vm.runInContext('hideMoney',context),false);assert.equal(calls.at(-1).body.current_pin,'012345');
  node('#privacy').onclick();assert.equal(vm.runInContext('hideMoney',context),true);
- node('#app-pin-unlock-dialog').open=false;await node('#app-pin-unlock-form').onsubmit({preventDefault(){}});assert.equal(vm.runInContext('hideMoney',context),true,'cancelled verification cannot reveal amounts');
+ node('#app-pin-unlock-dialog').open=false;await node('#app-pin-unlock').oninput();assert.equal(vm.runInContext('hideMoney',context),true,'cancelled verification cannot reveal amounts');
  node('#app-pin-settings').onclick();assert.equal(vm.runInContext('view',context),'app-security');
  assert.equal(node('#app-pin-account-form').hidden,false);assert.equal(node('#app-pin-form').hidden,true);
  const unverifiedCalls=calls.length;await node('#app-pin-form').onsubmit({preventDefault(){}});assert.equal(calls.length,unverifiedCalls,'cannot save before account verification');
