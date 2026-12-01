@@ -221,7 +221,7 @@ function categoryInUse(id){
  return Object.values(state.months).flat().some(referenced)||state.queue.some(q=>q.resource==='transactions'&&q.method!=='DELETE'&&referenced(q.body));
 }
 function catLine(c) {const used=categoryInUse(c.id);return `<div class="category-line"><span class="category-list-icon" style="--category-color:${categoryColor(c)}">${icon(categorySymbol(c))}</span><span class="category-name"><span data-user-text>${esc(c.name)}</span>${used?'<small class="category-used">Đã có giao dịch</small>':''}</span><div class="row-actions"><button data-edit="category" data-id="${esc(c.id)}" data-user-attrs aria-label="${I18N.t('Sửa')} ${esc(c.name)}" title="Sửa danh mục">${icon('edit')}</button><button data-delete="categories" data-id="${esc(c.id)}" data-user-attrs aria-label="${I18N.t('Xóa')} ${esc(c.name)}" ${used?'disabled title="Không thể xóa danh mục đã có giao dịch"':'title="Xóa danh mục"'}>${icon('trash')}</button></div></div>`;}
-function switchView(v){const previousMode=timeMode;view=v;$('header').hidden=['profile','categories'].includes(v);$('.bottom-nav').hidden=v==='categories';const analytical=['charts','transactions'].includes(v);if(!analytical&&timeMode==='all')timeMode=lastPeriodMode;else if(analytical&&analyticsAll)timeMode='all';updateTimeControls();$('#search-toggle').hidden=v!=='overview';$('#grouping-toggle').hidden=!analytical;$('.period-controls').hidden=['profile','categories'].includes(v);for(const id of ['overview','transactions','categories','charts','profile'])$('#'+id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);if(b.dataset.view)b.setAttribute('aria-current',b.dataset.view===v?'page':'false');});$('#title').textContent={overview:'Trang chủ',transactions:'Báo cáo',categories:'Danh mục',charts:'Biểu đồ',profile:'Tôi'}[v];render();if(previousMode!==timeMode)sync();}
+function switchView(v){const previousMode=timeMode;if(view==='app-security'&&v!==view)resetAppPinPage();view=v;$('header').hidden=['profile','categories','app-security'].includes(v);$('.bottom-nav').hidden=['categories','app-security'].includes(v);const analytical=['charts','transactions'].includes(v);if(!analytical&&timeMode==='all')timeMode=lastPeriodMode;else if(analytical&&analyticsAll)timeMode='all';updateTimeControls();$('#search-toggle').hidden=v!=='overview';$('#grouping-toggle').hidden=!analytical;$('.period-controls').hidden=['profile','categories','app-security'].includes(v);for(const id of ['overview','transactions','categories','charts','profile','app-security'])$('#'+id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);if(b.dataset.view)b.setAttribute('aria-current',b.dataset.view===v?'page':'false');});$('#title').textContent={overview:'Trang chủ',transactions:'Báo cáo',categories:'Danh mục',charts:'Biểu đồ',profile:'Tôi','app-security':'Mật khẩu ứng dụng'}[v];render();if(previousMode!==timeMode)sync();}
 async function api(resource,method='GET',body=null,id=null,requestID=null,month=null) {
  const accountID=auth.user?.id;if(!accountID){const e=new Error('Vui lòng đăng nhập để tiếp tục.');e.code='AUTH_REQUIRED';throw e;}
  const url=new URL(apiEndpoint.href);url.searchParams.set('resource',resource);if(id&&!String(id).startsWith('local-'))url.searchParams.set('id',id);if(month)url.searchParams.set(month==='all'?'all':/^\d{4}$/.test(month)?'year':'month',month==='all'?'1':month);
@@ -479,25 +479,48 @@ $('#privacy').onclick=()=>{
  if(hideMoney&&auth.user?.app_pin_eye){$('#app-pin-unlock').value='';$('#app-pin-unlock-error').textContent='';$('#app-pin-unlock-dialog').showModal();$('#app-pin-unlock').focus();return;}
  setMoneyHidden(!hideMoney);
 };
-$('#app-pin-settings').onclick=()=>{
- if(!auth.user)return;const configured=!!auth.user.app_pin_set;
- for(const id of ['app-pin-current','app-pin-new','app-pin-confirm'])$('#'+id).value='';
- $('#app-pin-current-field').hidden=!configured;$('#app-pin-current').required=configured;
+let appPinAuthorization='',appPinPageVersion=0;
+function resetAppPinPage(){
+ appPinAuthorization='';appPinPageVersion++;
+ for(const id of ['app-pin-account-password','app-pin-new','app-pin-confirm'])$('#'+id).value='';
+ $('#app-pin-account-form').hidden=false;$('#app-pin-form').hidden=true;
+ $('#app-pin-account-error').textContent='';$('#app-pin-error').textContent='';
+ $('#app-pin-step-account').setAttribute('aria-current','step');$('#app-pin-step-code').removeAttribute('aria-current');
+}
+function prepareAppPinFields(){
+ const configured=!!auth.user?.app_pin_set;
+ $('#app-pin-status').textContent=configured?'Đã cài đặt':'Chưa cài đặt';
+ $('#app-pin-status').classList.toggle('is-configured',configured);
+ $('#app-pin-code-title').textContent=configured?'Đổi mật khẩu ứng dụng':'Cài đặt mật khẩu';
  $('#app-pin-new').required=!configured;$('#app-pin-confirm').required=!configured;$('#app-pin-hint').hidden=!configured;
- $('#app-pin-eye').checked=!!auth.user.app_pin_eye;$('#app-pin-error').textContent='';
- $('#app-pin-dialog').showModal();$('#app-pin-title').focus();
+ $('#app-pin-eye').checked=!!auth.user?.app_pin_eye;
+}
+$('#app-pin-settings').onclick=()=>{
+ if(!auth.user)return;resetAppPinPage();prepareAppPinFields();switchView('app-security');$('#app-pin-title').focus({preventScroll:true});
+};
+$('#app-pin-account-form').onsubmit=async event=>{
+ event.preventDefault();if($('#app-pin-account-submit').disabled)return;
+ const error=$('#app-pin-account-error');error.textContent='';const password=$('#app-pin-account-password').value;
+ if(!password)return;$('#app-pin-account-submit').disabled=true;const epoch=auth.epoch,version=appPinPageVersion;
+ try{const response=await authFetch('auth_app_pin_account','POST',{password});
+  if(epoch!==auth.epoch||version!==appPinPageVersion||view!=='app-security')return;
+  if(!response.authorization)throw new Error('Vui lòng xác thực lại mật khẩu tài khoản.');
+  appPinAuthorization=response.authorization;updateAccountProfile(response);prepareAppPinFields();
+  $('#app-pin-account-password').value='';$('#app-pin-account-form').hidden=true;$('#app-pin-form').hidden=false;
+  $('#app-pin-step-account').removeAttribute('aria-current');$('#app-pin-step-code').setAttribute('aria-current','step');$('#app-pin-new').focus();
+ }catch(e){if(version===appPinPageVersion)error.textContent=accountError(e)||e.message;}finally{$('#app-pin-account-submit').disabled=false;}
 };
 $('#app-pin-form').onsubmit=async event=>{
- event.preventDefault();const pin=$('#app-pin-new').value,current=$('#app-pin-current').value;
+ event.preventDefault();if($('#app-pin-save').disabled)return;const pin=$('#app-pin-new').value;
  const error=$('#app-pin-error');error.textContent='';
+ if(!appPinAuthorization){resetAppPinPage();$('#app-pin-account-error').textContent='Vui lòng xác thực lại mật khẩu tài khoản.';return;}
  if((!auth.user?.app_pin_set||pin)&&!/^[0-9]{6}$/.test(pin)){error.textContent='Mật khẩu ứng dụng phải gồm đúng 6 chữ số.';return;}
  if(pin!==$('#app-pin-confirm').value){error.textContent='Mật khẩu nhập lại không khớp.';return;}
- if(auth.user?.app_pin_set&&!/^[0-9]{6}$/.test(current)){error.textContent='Mật khẩu ứng dụng phải gồm đúng 6 chữ số.';return;}
- $('#app-pin-save').disabled=true;const epoch=auth.epoch;
- try{const response=await authFetch('auth_app_pin','PUT',{current_pin:current,new_pin:pin,require_eye:$('#app-pin-eye').checked});
+ $('#app-pin-save').disabled=true;const epoch=auth.epoch,version=appPinPageVersion;
+ try{const response=await authFetch('auth_app_pin','PUT',{authorization:appPinAuthorization,new_pin:pin,require_eye:$('#app-pin-eye').checked});
   if(epoch!==auth.epoch)return;updateAccountProfile(response);if(auth.user.app_pin_eye)setMoneyHidden(true);
-  $('#app-pin-dialog').close();toast('Đã lưu mật khẩu ứng dụng.');
- }catch(e){error.textContent=accountError(e)||e.message;}finally{$('#app-pin-save').disabled=false;}
+  if(version===appPinPageVersion){switchView('profile');toast('Đã lưu mật khẩu ứng dụng.');}
+ }catch(e){if(version!==appPinPageVersion)return;if(e.code==='APP_PIN_ACCOUNT_REQUIRED'){resetAppPinPage();$('#app-pin-account-error').textContent=e.message;$('#app-pin-account-password').focus();}else error.textContent=accountError(e)||e.message;}finally{$('#app-pin-save').disabled=false;}
 };
 $('#app-pin-unlock-form').onsubmit=async event=>{
  event.preventDefault();const pin=$('#app-pin-unlock').value,error=$('#app-pin-unlock-error');error.textContent='';
@@ -507,7 +530,7 @@ $('#app-pin-unlock-form').onsubmit=async event=>{
   if(response.verified){setMoneyHidden(false);$('#app-pin-unlock-dialog').close();}
  }catch(e){error.textContent=accountError(e)||e.message;}finally{$('#app-pin-unlock-submit').disabled=false;}
 };
-for(const id of ['app-pin-dialog','app-pin-unlock-dialog'])$('#'+id).addEventListener('close',()=>{for(const input of $('#'+id).querySelectorAll('input[type="password"]'))input.value='';});
+for(const id of ['app-pin-unlock-dialog'])$('#'+id).addEventListener('close',()=>{for(const input of $('#'+id).querySelectorAll('input[type="password"]'))input.value='';});
 
 $('#currency').onchange=()=>{const code=$('#currency').value;if(!currencyChoices.some(([value])=>value===code))return;prefs.currency=code;savePreferences();render();toast('Đã đổi đơn vị hiển thị sang '+code+'.');};
 $('#language').onchange=()=>{const language=$('#language').value;if(!['vi','en','zh'].includes(language))return;prefs.language=language;savePreferences();I18N.setLanguage(language);const selectedYear=$('#year').value;$('#year').innerHTML=Array.from({length:Math.max(0,currentYear-2026+1)},(_,i)=>currentYear-i).map(y=>`<option value="${y}">${language==='zh'?y+'年':I18N.t('Năm')+' '+y}</option>`).join('');$('#year').value=selectedYear;render();I18N.localize();};
@@ -555,6 +578,7 @@ function setAuthMode(mode){
  document.querySelectorAll('[data-auth-mode]').forEach(b=>{const selected=b.dataset.authMode===authMode;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});
 }
 function lockAccount(message=''){
+ resetAppPinPage();
  initialDataEpoch=null;hideAppLoading();const lockedID=auth.user?.id;if(auth.user)save();auth.user=null;auth.ready=false;auth.csrf='';auth.epoch++;
  setAuthMode('login');for(const id of ['auth-password','auth-confirm','current-password','new-password','confirm-password'])$('#'+id).value='';
  $('#main-app').hidden=true;$('#auth-screen').hidden=false;$('#auth-loading').hidden=true;$('#auth-form').hidden=false;$('#auth-error').textContent=message;

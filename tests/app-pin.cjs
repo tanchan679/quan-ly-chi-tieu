@@ -13,9 +13,17 @@ vm.runInContext(fs.readFileSync('translations.js','utf8'),context);
 vm.runInContext(fs.readFileSync('i18n.js','utf8'),context);
 vm.runInContext(source,context);vm.runInContext("auth.user={id:42,display_name:'Test',phone:'+99912345678',avatar:null};auth.ready=true;auth.csrf='test-csrf';key='chi-tieu-ledger-v2-user-42';",context);
 
-let calls=[],rejectPIN=false;
+let calls=[],rejectPIN=false,rejectAccount=false;
 vm.runInContext("auth.user.app_pin_set=true;auth.user.app_pin_eye=true;hideMoney=true",context);
-context.pinRequest=async(resource,method,body)=>{calls.push({resource,method,body});if(rejectPIN)throw new Error('Mật khẩu ứng dụng không đúng.');return resource==='auth_app_pin_verify'?{verified:true}:{user:{id:42,app_pin_set:true,app_pin_eye:body.require_eye},csrf_token:'test-csrf'};};
+context.pinRequest=async(resource,method,body)=>{
+ calls.push({resource,method,body});
+ if(resource==='auth_app_pin_account'){
+  if(rejectAccount)throw new Error('Mật khẩu tài khoản không đúng.');
+  return {authorization:'verified-account-token',user:{id:42,app_pin_set:true,app_pin_eye:true}};
+ }
+ if(rejectPIN)throw new Error('Mật khẩu ứng dụng không đúng.');
+ return resource==='auth_app_pin_verify'?{verified:true}:{user:{id:42,app_pin_set:true,app_pin_eye:body.require_eye},csrf_token:'test-csrf'};
+};
 vm.runInContext('authFetch=pinRequest',context);
 (async()=>{
  node('#privacy').onclick();assert.equal(vm.runInContext('hideMoney',context),true);assert.equal(calls.length,0);
@@ -26,12 +34,21 @@ vm.runInContext('authFetch=pinRequest',context);
  rejectPIN=false;await node('#app-pin-unlock-form').onsubmit({preventDefault(){}});assert.equal(vm.runInContext('hideMoney',context),false);assert.equal(calls.at(-1).body.current_pin,'012345');
  node('#privacy').onclick();assert.equal(vm.runInContext('hideMoney',context),true);
  node('#app-pin-unlock-dialog').open=false;await node('#app-pin-unlock-form').onsubmit({preventDefault(){}});assert.equal(vm.runInContext('hideMoney',context),true,'cancelled verification cannot reveal amounts');
- node('#app-pin-settings').onclick();assert.equal(node('#app-pin-current').required,true);assert.equal(node('#app-pin-eye').checked,true);
- node('#app-pin-current').value='012345';node('#app-pin-new').value='999999';node('#app-pin-confirm').value='999998';
+ node('#app-pin-settings').onclick();assert.equal(vm.runInContext('view',context),'app-security');
+ assert.equal(node('#app-pin-account-form').hidden,false);assert.equal(node('#app-pin-form').hidden,true);
+ const unverifiedCalls=calls.length;await node('#app-pin-form').onsubmit({preventDefault(){}});assert.equal(calls.length,unverifiedCalls,'cannot save before account verification');
+ node('#app-pin-account-password').value='account-password';rejectAccount=true;
+ await node('#app-pin-account-form').onsubmit({preventDefault(){}});assert.equal(node('#app-pin-form').hidden,true,'wrong account password keeps settings locked');
+ rejectAccount=false;await node('#app-pin-account-form').onsubmit({preventDefault(){}});
+ assert.equal(node('#app-pin-form').hidden,false);assert.equal(node('#app-pin-account-password').value,'','account password is cleared after verification');
+ assert.equal(node('#app-pin-eye').checked,true);
+ node('#app-pin-new').value='999999';node('#app-pin-confirm').value='999998';
  const before=calls.length;await node('#app-pin-form').onsubmit({preventDefault(){}});assert.equal(calls.length,before,'confirmation mismatch must not save');
  node('#app-pin-new').value='';node('#app-pin-confirm').value='';node('#app-pin-eye').checked=false;
  rejectPIN=true;await node('#app-pin-form').onsubmit({preventDefault(){}});assert.equal(vm.runInContext('auth.user.app_pin_eye',context),true);
  rejectPIN=false;await node('#app-pin-form').onsubmit({preventDefault(){}});assert.equal(vm.runInContext('auth.user.app_pin_eye',context),false);
+ assert.equal(calls.at(-1).body.authorization,'verified-account-token');assert.equal(vm.runInContext('view',context),'profile');
+ assert.equal(vm.runInContext('appPinAuthorization',context),'','leaving page clears authorization');
  node('#privacy').onclick();assert.equal(vm.runInContext('hideMoney',context),false,'disabled protection preserves eye toggle');
- console.log('PASS: six digits including leading zero, incorrect PIN, cancellation, confirmation, protected settings and eye toggle.');
+ console.log('PASS: six digits including leading zero, incorrect PIN, cancellation, confirmation, account verification, page navigation and protected settings.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
