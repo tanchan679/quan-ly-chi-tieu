@@ -19,7 +19,7 @@ function currentUser() {
  if(!$u||(int)$u['session_version']!==(int)($_SESSION['version']??0)){unset($_SESSION['user_id']);return null;}
  $_SESSION['last_seen']=time();return $u;
 }
-function publicUser(array $u): array {return ['id'=>(int)$u['id'],'phone'=>$u['phone'],'display_name'=>$u['display_name'],'avatar'=>$u['avatar_url']??null,'legacy_owner'=>(bool)run('SELECT id FROM ct_legacy_owner WHERE claimed_user_id=?',[$u['id']])->fetchColumn()];}
+function publicUser(array $u): array {return ['id'=>(int)$u['id'],'phone'=>$u['phone'],'display_name'=>$u['display_name'],'avatar'=>$u['avatar_url']??null,'app_pin_set'=>!empty($u['app_pin_hash']),'app_pin_eye'=>!empty($u['app_pin_hash'])&&!empty($u['app_pin_eye']),'legacy_owner'=>(bool)run('SELECT id FROM ct_legacy_owner WHERE claimed_user_id=?',[$u['id']])->fetchColumn()];}
 function authResponse(array $u,int $status=200): void {out(['user'=>publicUser($u),'csrf_token'=>$_SESSION['csrf']],$status);}
 function loginSession(array $u): void {session_regenerate_id(true);$_SESSION=['user_id'=>(int)$u['id'],'version'=>(int)$u['session_version'],'last_seen'=>time(),'csrf'=>bin2hex(random_bytes(32))];}
 function normalizePhone($input): string {
@@ -65,7 +65,7 @@ function handleAuth(string $resource,string $method,array $body): void {
  global $db;
  $u=in_array($resource,['auth_login','auth_register'],true)?null:currentUser();
  if($resource==='auth_session'&&$method==='GET'){$token=$_SESSION['csrf'];session_write_close();out(['user'=>$u?publicUser($u):null,'csrf_token'=>$token]);}
- $methods=['auth_register'=>'POST','auth_login'=>'POST','auth_logout'=>'POST','auth_profile'=>'PUT','auth_password'=>'PUT','auth_avatar'=>'POST'];
+ $methods=['auth_register'=>'POST','auth_login'=>'POST','auth_logout'=>'POST','auth_profile'=>'PUT','auth_password'=>'PUT','auth_avatar'=>'POST','auth_app_pin'=>'PUT','auth_app_pin_verify'=>'POST'];
  if(!isset($methods[$resource])||($methods[$resource]!==$method&&!($resource==='auth_avatar'&&$method==='DELETE')))fail('Phương thức không hỗ trợ.',405);
  csrfCheck();
  if($resource==='auth_register'||$resource==='auth_login') {
@@ -100,6 +100,23 @@ function handleAuth(string $resource,string $method,array $body): void {
   $created=run('SELECT * FROM ct_users WHERE id=?',[$id])->fetch();loginSession($created);authResponse($created,201);
  }
  if(!$u)fail('Vui lòng đăng nhập để tiếp tục.',401,'AUTH_REQUIRED');assertAccount($u);
+ if(in_array($resource,['auth_app_pin','auth_app_pin_verify'],true)) {
+  authLimit('app-pin',(string)$u['id']);
+  $db->beginTransaction();$fresh=run('SELECT * FROM ct_users WHERE id=? FOR UPDATE',[$u['id']])->fetch();
+  $current=$body['current_pin']??'';
+  if(!empty($fresh['app_pin_hash'])&&(!is_string($current)||!preg_match('/^[0-9]{6}$/D',$current)||!password_verify($current,$fresh['app_pin_hash'])))fail('Mật khẩu ứng dụng không đúng.');
+  if($resource==='auth_app_pin_verify') {
+   if(empty($fresh['app_pin_hash']))fail('Chưa cài đặt mật khẩu ứng dụng.');
+   $db->commit();out(['verified'=>true]);
+  }
+  $pin=$body['new_pin']??'';$eye=$body['require_eye']??null;
+  if(!is_string($pin)||($pin!==''&&!preg_match('/^[0-9]{6}$/D',$pin)))fail('Mật khẩu ứng dụng phải gồm đúng 6 chữ số.');
+  if(!is_bool($eye))fail('Cài đặt mật khẩu ứng dụng không hợp lệ.');
+  if(empty($fresh['app_pin_hash'])&&$pin==='')fail('Vui lòng cài đặt mật khẩu ứng dụng.');
+  $hash=$pin!==''?password_hash($pin,PASSWORD_DEFAULT):$fresh['app_pin_hash'];
+  run('UPDATE ct_users SET app_pin_hash=?,app_pin_eye=? WHERE id=?',[$hash,$eye?1:0,$u['id']]);$db->commit();
+  authResponse(run('SELECT * FROM ct_users WHERE id=?',[$u['id']])->fetch());
+ }
  if($resource==='auth_logout') {$_SESSION=[];session_regenerate_id(true);$_SESSION['csrf']=bin2hex(random_bytes(32));out(['user'=>null,'csrf_token'=>$_SESSION['csrf']]);}
  if($resource==='auth_profile') {$name=textField($body['display_name']??null,80);if($name==='')fail('Vui lòng nhập tên người dùng.');run('UPDATE ct_users SET display_name=? WHERE id=?',[$name,$u['id']]);}
  if($resource==='auth_password') {
