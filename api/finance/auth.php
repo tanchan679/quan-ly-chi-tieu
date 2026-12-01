@@ -97,7 +97,7 @@ function handleAuth(string $resource,string $method,array $body): void {
  global $db;
  $u=in_array($resource,['auth_login','auth_register'],true)?null:currentUser();
  if($resource==='auth_session'&&$method==='GET'){if($u)refreshRememberedLogin($u);$token=$_SESSION['csrf'];session_write_close();out(['user'=>$u?publicUser($u):null,'csrf_token'=>$token]);}
- $methods=['auth_register'=>'POST','auth_login'=>'POST','auth_logout'=>'POST','auth_profile'=>'PUT','auth_password'=>'PUT','auth_avatar'=>'POST','auth_app_pin'=>'PUT','auth_app_pin_verify'=>'POST','auth_app_pin_account'=>'POST','auth_budget'=>'PUT'];
+ $methods=['auth_register'=>'POST','auth_login'=>'POST','auth_logout'=>'POST','auth_profile'=>'PUT','auth_password'=>'PUT','auth_avatar'=>'POST','auth_app_pin'=>'PUT','auth_app_pin_verify'=>'POST','auth_app_pin_account'=>'POST','auth_budget'=>'PUT','auth_faceid_register_options'=>'POST','auth_faceid_register'=>'POST','auth_faceid_options'=>'POST','auth_faceid_verify'=>'POST','auth_faceid_remove'=>'POST'];
  if(!isset($methods[$resource])||($methods[$resource]!==$method&&!($resource==='auth_avatar'&&$method==='DELETE')))fail('Phương thức không hỗ trợ.',405);
  csrfCheck();
  if($resource==='auth_register'||$resource==='auth_login') {
@@ -132,6 +132,7 @@ function handleAuth(string $resource,string $method,array $body): void {
   $created=run('SELECT * FROM ct_users WHERE id=?',[$id])->fetch();authLimitReset('auth_register',$phone);loginSession($created);authResponse($created,201);
  }
  if(!$u)fail('Vui lòng đăng nhập để tiếp tục.',401,'AUTH_REQUIRED');assertAccount($u);
+ if(strpos($resource,'auth_faceid_')===0){require_once __DIR__.'/faceid.php';handleFaceID($resource,$u,$body);}
  if($resource==='auth_app_pin_account') {
   unset($_SESSION['app_pin_authorization']);authLimit('app-pin-account',(string)$u['id']);
   $password=$body['password']??'';

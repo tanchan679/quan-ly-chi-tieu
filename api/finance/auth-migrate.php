@@ -14,6 +14,7 @@ function migrateAccounts(PDO $p): void {
   if(!$p->query("SHOW COLUMNS FROM $table LIKE 'user_id'")->fetch()) $p->exec("ALTER TABLE $table ADD user_id INT UNSIGNED NULL, ADD INDEX ct_{$table}_user(user_id), ADD CONSTRAINT ct_{$table}_owner FOREIGN KEY (user_id) REFERENCES ct_users(id) ON DELETE RESTRICT");
  }
  $p->exec(file_get_contents(__DIR__.'/category-pair-usage.sql'));
+ $p->exec(file_get_contents(__DIR__.'/faceid.sql'));
  if(!$p->query("SHOW COLUMNS FROM ct_requests LIKE 'user_id'")->fetch()) $p->exec('ALTER TABLE ct_requests MODIFY request_key VARCHAR(128) NOT NULL, ADD user_id INT UNSIGNED NULL, ADD INDEX ct_request_user(user_id)');
  require_once __DIR__.'/avatar-storage.php';
  if(!$p->query("SHOW COLUMNS FROM ct_users LIKE 'avatar_url'")->fetch())$p->exec('ALTER TABLE ct_users ADD avatar_url VARCHAR(255) NULL');

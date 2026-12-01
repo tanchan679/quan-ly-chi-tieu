@@ -6,7 +6,7 @@ require __DIR__.'/auth.php';
 require __DIR__.'/category-pair-usage.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');
-function out($data, int $status=200): void { http_response_code($status); echo json_encode(['data'=>$data],JSON_UNESCAPED_UNICODE); exit; }
+function out($data, int $status=200): void { http_response_code($status); echo json_encode(['data'=>$data],JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR); exit; }
 function fail(string $message,int $status=422,string $code=''): void {global $db;if(isset($db)&&$db->inTransaction())$db->rollBack();http_response_code($status);echo json_encode(['error'=>$message,'code'=>$code],JSON_UNESCAPED_UNICODE);exit;}
 function run(string $sql,array $args=[]): PDOStatement { global $db; $s=$db->prepare($sql); $s->execute($args); return $s; }
 function record(string $table,int $id): array { global $uid;$v=run("SELECT * FROM $table WHERE id=? AND user_id=?",[$id,$uid])->fetch(); if(!$v) fail('Không tìm thấy dữ liệu.',404); return $v; }
@@ -22,7 +22,7 @@ function textField($v,int $max): string { if(!is_string($v)||mb_strlen(trim($v))
 function positiveID($v): int { if(filter_var($v,FILTER_VALIDATE_INT)===false||(int)$v<1) fail('ID không hợp lệ.'); return (int)$v; }
 try {
  $method=$_SERVER['REQUEST_METHOD']; $r=$_GET['resource']??'health';
- if(!in_array($r,['health','category_usage','categories','transactions','summary','balance','category_order','auth_session','auth_login','auth_register','auth_logout','auth_profile','auth_password','auth_avatar','auth_app_pin','auth_app_pin_verify','auth_app_pin_account','auth_budget'],true)) fail('Không tìm thấy API.',404);
+ if(!in_array($r,['health','category_usage','categories','transactions','summary','balance','category_order','auth_session','auth_login','auth_register','auth_logout','auth_profile','auth_password','auth_avatar','auth_app_pin','auth_app_pin_verify','auth_app_pin_account','auth_budget','auth_faceid_register_options','auth_faceid_register','auth_faceid_options','auth_faceid_verify','auth_faceid_remove'],true)) fail('Không tìm thấy API.',404);
  if(!in_array($method,['GET','POST','PUT','DELETE'],true)||in_array($r,['health','summary','balance','category_usage'],true)&&$method!=='GET') fail('Phương thức không hỗ trợ.',405);
  if($r==='category_order'&&$method!=='POST') fail('Phương thức không hỗ trợ.',405);
  if((int)($_SERVER['CONTENT_LENGTH']??0)>2200000)fail('Nội dung gửi lên quá lớn.',413);
@@ -123,5 +123,6 @@ try {
  error_log('ChiTieu API: '.$e->getMessage());
  if(!isset($db))fail('Server chưa kết nối được MySQL. Kiểm tra cấu hình database của server.',503,'DATABASE_CONNECTION');
  if($e instanceof PDOException&&in_array((string)$e->getCode(),['42S02','42S22'],true))fail('Database trên server chưa được nâng cấp. Vui lòng chạy install.php.',503,'DATABASE_SCHEMA');
+ if(isset($r)&&strpos($r,'auth_faceid_')===0)fail('Server chưa xử lý được Face ID. Kiểm tra thư mục vendor, PHP 8.0 trở lên và bảng ct_webauthn_credentials.',503,'FACEID_SERVER');
  fail('Máy chủ không thể xử lý yêu cầu. Vui lòng kiểm tra log PHP.',500,'SERVER_ERROR');
 }

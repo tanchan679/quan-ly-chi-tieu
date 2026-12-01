@@ -7,8 +7,19 @@ const rawMoney = n => new Intl.NumberFormat(I18N.locale(),{style:'currency',curr
 const legacyKey='chi-tieu-ledger-v1';let key='chi-tieu-ledger-guest';
 const auth={user:null,ready:false,csrf:'',busy:false,epoch:0};
 let pinSessionAuthorization='',pinSessionGeneration=0,budgetAuthorization='';
-function clearPinSession(){pinSessionAuthorization='';pinSessionGeneration++;budgetAuthorization='';}
+function clearPinSession(){cancelAutomaticFaceID();pinSessionAuthorization='';pinSessionGeneration++;budgetAuthorization='';}
 let initialDataEpoch=null;
+const recentTransactionAmounts=new Map();let recentTransactionTimer=null;
+function clearRecentTransactionAmounts(){recentTransactionAmounts.clear();clearTimeout(recentTransactionTimer);recentTransactionTimer=null;}
+function scheduleRecentTransactionExpiry(){
+ clearTimeout(recentTransactionTimer);recentTransactionTimer=null;
+ const now=Date.now();for(const [id,expires] of recentTransactionAmounts)if(expires<=now)recentTransactionAmounts.delete(id);
+ if(recentTransactionAmounts.size){recentTransactionTimer=setTimeout(()=>{scheduleRecentTransactionExpiry();render();},Math.max(1,Math.min(...recentTransactionAmounts.values())-now));recentTransactionTimer?.unref?.();}
+}
+function transactionRowMoney(row){
+ const expires=recentTransactionAmounts.get(String(row.id))||0;
+ return expires>Date.now()?rawMoney(row.amount):money(row.amount);
+}
 function showAppLoading(message){$('#app-loading-label').textContent=I18N.t(message);$('#app-loading').hidden=false;}
 function hideAppLoading(){$('#app-loading').hidden=true;}
 let periodPickerActive=false,periodNeedsApply=false;
@@ -111,7 +122,7 @@ function categoryColor(c){return /^#[0-9a-f]{6}$/i.test(c?.color||'')?c.color:ca
 function categoryInk(c){const hex=categoryColor(c).slice(1);const rgb=[0,2,4].map(offset=>parseInt(hex.slice(offset,offset+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);const luminance=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];return luminance>.179?'#142033':'#FFFFFF';}
 function categoryColorByName(name,type,fallback){return categoryColor(categoryData().find(c=>c.name===name&&c.type===type)||{name,color:fallback});}
 function colorPicker(selected){return `<div class="field"><span>Màu danh mục</span><input type="hidden" name="color" id="category-color" value="${esc(selected)}"><div class="color-palette" role="group" aria-label="Màu danh mục">${categoryPalette.slice(0,19).map(([color,name])=>`<button type="button" data-color="${color}" class="color-swatch ${color.toUpperCase()===selected.toUpperCase()?'selected':''}" style="--swatch:${color};color:${['#9BAD12','#E2AF00','#EF8B17','#4EAB29'].includes(color)?'#182136':'#FFFFFF'}" aria-label="${name}" title="${name}" aria-pressed="${color.toUpperCase()===selected.toUpperCase()}"><span>✓</span></button>`).join('')}<label class="color-swatch custom-color ${categoryPalette.slice(0,19).some(([color])=>color.toUpperCase()===selected.toUpperCase())?'':'selected'}" style="--swatch:${esc(selected)}" title="Màu tùy chỉnh"><input type="color" id="custom-category-color" value="${esc(selected)}" aria-label="Màu tùy chỉnh"><b aria-hidden="true">+</b></label></div></div>`;}
-function row(r) {const style={icon:categorySymbol(categoryData().find(c=>String(c.id)===String(r.category_id))||{name:r.category_name,icon:r.category_icon})};return `<div class="transaction-row"><button class="transaction-main" data-edit="transaction" data-id="${esc(r.id)}"><span class="transaction-icon" style="--category-color:${categoryColor(categoryData().find(c=>String(c.id)===String(r.category_id))||{name:r.category_name,color:r.category_color})}">${icon(style.icon)}</span><span class="transaction-info"><strong data-user-text>${esc(r.category_name)}</strong>${r.secondary_category_name?`<small class="secondary-tag" data-user-text>${esc(r.secondary_category_name)}</small>`:''}${r.note?`<small data-user-text>${esc(r.note)}</small>`:''}${String(r.id).startsWith('local-')?'<small>Chờ đồng bộ</small>':''}</span><span class="transaction-amount ${r.type}">${r.type==='income'?'+':'−'}${money(r.amount)}</span></button></div>`;}
+function row(r) {const style={icon:categorySymbol(categoryData().find(c=>String(c.id)===String(r.category_id))||{name:r.category_name,icon:r.category_icon})};return `<div class="transaction-row"><button class="transaction-main" data-edit="transaction" data-id="${esc(r.id)}"><span class="transaction-icon" style="--category-color:${categoryColor(categoryData().find(c=>String(c.id)===String(r.category_id))||{name:r.category_name,color:r.category_color})}">${icon(style.icon)}</span><span class="transaction-info"><strong data-user-text>${esc(r.category_name)}</strong>${r.secondary_category_name?`<small class="secondary-tag" data-user-text>${esc(r.secondary_category_name)}</small>`:''}${r.note?`<small data-user-text>${esc(r.note)}</small>`:''}${String(r.id).startsWith('local-')?'<small>Chờ đồng bộ</small>':''}</span><span class="transaction-amount ${r.type}">${r.type==='income'?'+':'−'}${transactionRowMoney(r)}</span></button></div>`;}
 let chartType='expense',chartDetail=null;
 function effectiveCategoryID(r,mode=prefs.analyticsGrouping){const id=mode==='secondary'&&r.secondary_category_id?r.secondary_category_id:r.category_id;return state.aliases?.[id]??id;}
 function grouping(rows,type,mode=prefs.analyticsGrouping){
@@ -447,6 +458,7 @@ async function api(resource,method='GET',body=null,id=null,requestID=null,month=
  try {const res=await fetch(url,{method,credentials:'same-origin',headers:{'Content-Type':'application/json','X-Account-ID':String(accountID),...(method!=='GET'?{'X-CSRF-Token':auth.csrf}:{}),...(requestID?{'X-Request-ID':requestID}:{})},body:body?JSON.stringify(body):null,signal:controller.signal,cache:'no-store'});let json;try{json=await res.json();}catch{throw new Error('Máy chủ trả về dữ liệu không hợp lệ.');}if(!res.ok){const e=new Error(json.error||'Không thể kết nối máy chủ.');e.status=res.status;e.code=json.code;throw e;}if(auth.user?.id!==accountID){const e=new Error('Tài khoản đã thay đổi.');e.code='ACCOUNT_CHANGED';throw e;}return json.data;}finally{clearTimeout(timeout);}
 }
 function remap(oldID,newID) {
+ if(recentTransactionAmounts.has(String(oldID))){recentTransactionAmounts.set(String(newID),recentTransactionAmounts.get(String(oldID)));recentTransactionAmounts.delete(String(oldID));}
  (state.aliases??={})[oldID]=newID;
  for(const q of state.queue){if(q.resource==='category_order')q.body.ids=q.body.ids.map(id=>String(id)===String(oldID)?newID:id);if(String(q.id)===String(oldID))q.id=newID;for(const f of ['category_id','secondary_category_id'])if(q.body&&String(q.body[f])===String(oldID))q.body[f]=newID;}
 }
@@ -494,7 +506,7 @@ function enqueue(resource,method,body,id,requestID=null) {
  if(!auth.ready||!auth.user){toast('Vui lòng đăng nhập để tiếp tục.');return false;}
  const resolve=value=>state.aliases?.[value]??value;
  id=resolve(id); if(body){body={...body};for(const field of ['category_id','secondary_category_id'])if(body[field])body[field]=resolve(body[field]);}
- const previous=JSON.stringify(state);state.queue.push({key:requestID||uid(),resource,method,body,id:id||'local-'+uid(),created_at_epoch:resource==='transactions'?(transactionData().find(row=>String(row.id)===String(id))?.created_at_epoch??Date.now()/1000):undefined});if(!save()){state=JSON.parse(previous);render();return false;}render();sync();return true;
+ const previous=JSON.stringify(state);state.queue.push({key:requestID||uid(),resource,method,body,id:id||'local-'+uid(),created_at_epoch:resource==='transactions'?(transactionData().find(row=>String(row.id)===String(id))?.created_at_epoch??Date.now()/1000):undefined});if(!save()){state=JSON.parse(previous);render();return false;}if(resource==='transactions'&&method==='POST'){recentTransactionAmounts.set(String(state.queue[state.queue.length-1].id),Date.now()+120000);scheduleRecentTransactionExpiry();}render();sync();return true;
 }
 const field=(label,html)=>`<label class="field">${label}${html}</label>`;
 function transactionDateForMonth(month){
@@ -684,7 +696,8 @@ $('#edit-form').onsubmit=e=>{
   if(!/^([1-9][0-9]{3})-[0-9]{2}-[0-9]{2}$/.test(occurred_on)||Number.isNaN(Date.parse(occurred_on+'T12:00:00')))return showEditorError('Ngày giao dịch không hợp lệ.');
   body={type,amount,category_id,secondary_category_id,occurred_on,note:f.elements.note.value.trim()};if(editing.editAuthorization&&editing.editAuthorization!=='local')body.edit_authorization=editing.editAuthorization;
  }
- if(enqueue(editing.kind==='category'?'categories':'transactions',editing.id?'PUT':'POST',body,editing.id,editing.kind==='transaction'&&editing.id?editing.requestID:null)){$('#editor').close();toast('Đã lưu thay đổi.');}else showEditorError('Chưa lưu được giao dịch. Hãy kiểm tra kết nối và bộ nhớ thiết bị.');
+ const newlyAddedTransaction=editing.kind==='transaction'&&!editing.id;
+ if(enqueue(editing.kind==='category'?'categories':'transactions',editing.id?'PUT':'POST',body,editing.id,editing.kind==='transaction'&&editing.id?editing.requestID:null)){$('#editor').close();if(newlyAddedTransaction)switchView('overview');toast('Đã lưu thay đổi.');}else showEditorError('Chưa lưu được giao dịch. Hãy kiểm tra kết nối và bộ nhớ thiết bị.');
 };
 document.addEventListener('click',e=>{
  const budgetJump=e.target.closest('[data-budget-report-jump],.report-budget-placement .budget-inline');
@@ -806,11 +819,72 @@ $('#filter-dialog').addEventListener('click',event=>{if(event.target===$('#filte
 $('#filter-reset').onclick=()=>{ $('#search').value='';$('#filter').value='';$('#category-filter').value='';$('#sort').value='newest'; };
 $('#filter-form').onsubmit=event=>{event.preventDefault();appliedFilters={search:$('#search').value.trim(),type:$('#filter').value,category:$('#category-filter').value,sort:$('#sort').value||'newest'};render();$('#filter-dialog').close();};
 $('#sync').onclick=sync;
-function setMoneyHidden(hidden){hideMoney=hidden;prefs.hideMoney=hidden;savePreferences();render();}
+function moneyVisibilityPreference(){const saved=prefs.moneyVisibilityByUser?.[auth.user?.id];return typeof saved==='boolean'?saved:!!prefs.hideMoney;}
+function setMoneyHidden(hidden,remember=true){
+ hideMoney=hidden;
+ if(remember){prefs.hideMoney=hidden;if(auth.user)(prefs.moneyVisibilityByUser??={})[auth.user.id]=hidden;savePreferences();}
+ render();
+}
 $('#privacy').onclick=()=>{
  if(hideMoney&&auth.user?.app_pin_eye){showAppPasscode();return;}
  setMoneyHidden(!hideMoney);
 };
+let faceIDController=null,faceIDPromptVersion=0,faceIDSettingsVersion=0;
+const faceIDStorageKey=id=>'so-thu-chi-faceid-v1-'+id;
+function faceIDCredential(){try{return auth.user?localStorage.getItem(faceIDStorageKey(auth.user.id))||'':'';}catch{return '';}}
+function faceIDSupported(){return window.isSecureContext===true&&!!window.PublicKeyCredential&&!!navigator.credentials?.get&&!!navigator.credentials?.create;}
+function cancelAutomaticFaceID(){faceIDPromptVersion++;faceIDController?.abort();faceIDController=null;}
+function faceIDBuffer(value){const text=value.replace(/-/g,'+').replace(/_/g,'/'),binary=atob(text+'='.repeat((4-text.length%4)%4));return Uint8Array.from(binary,char=>char.charCodeAt(0)).buffer;}
+function faceIDBase64(value){let binary='';for(const byte of new Uint8Array(value))binary+=String.fromCharCode(byte);return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function faceIDPublicKey(options){
+ const key=options.publicKey;key.challenge=faceIDBuffer(key.challenge);
+ if(key.user)key.user.id=faceIDBuffer(key.user.id);
+ for(const name of ['allowCredentials','excludeCredentials'])if(key[name])key[name]=key[name].map(item=>({...item,id:faceIDBuffer(item.id)}));
+ return key;
+}
+async function refreshFaceIDSettings(){
+ const version=++faceIDSettingsVersion;$('#faceid-settings').hidden=true;
+ if(!faceIDSupported())return;
+ let available=false;try{available=await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();}catch{return;}
+ if(!available||version!==faceIDSettingsVersion||!auth.user)return;
+ $('#faceid-settings').hidden=false;const enabled=!!faceIDCredential();
+ $('#faceid-enable').hidden=enabled;$('#faceid-remove').hidden=!enabled;$('#faceid-enable').disabled=!auth.user.app_pin_set;
+ $('#faceid-status').textContent=enabled?'Đã bật cho thiết bị này':auth.user.app_pin_set?'Dùng Face ID hoặc khóa màn hình thay mã 6 số.':'Hãy lưu mật khẩu ứng dụng trước khi bật Face ID.';
+}
+async function enableFaceID(){
+ if(!auth.user?.app_pin_set||!faceIDSupported())return;
+ cancelAutomaticFaceID();const epoch=auth.epoch;$('#faceid-enable').disabled=true;$('#faceid-error').textContent='';
+ try{
+  const options=await authFetch('auth_faceid_register_options','POST',{authorization:appPinAuthorization});if(epoch!==auth.epoch)return;
+  const credential=await navigator.credentials.create({publicKey:faceIDPublicKey(options)});if(!credential||epoch!==auth.epoch)return;
+  const result=await authFetch('auth_faceid_register','POST',{authorization:appPinAuthorization,credential_id:faceIDBase64(credential.rawId),clientDataJSON:faceIDBase64(credential.response.clientDataJSON),attestationObject:faceIDBase64(credential.response.attestationObject)});
+  if(epoch!==auth.epoch)return;localStorage.setItem(faceIDStorageKey(auth.user.id),result.credential_id);await refreshFaceIDSettings();toast('Đã bật Face ID cho thiết bị này.');
+ }catch(error){if(epoch!==auth.epoch)return;if(!['NotAllowedError','AbortError'].includes(error.name))$('#faceid-error').textContent=accountError(error)||error.message;}
+ finally{if(epoch===auth.epoch)$('#faceid-enable').disabled=false;}
+}
+$('#faceid-enable').onclick=enableFaceID;
+$('#faceid-remove').onclick=async()=>{
+ if(!auth.user)return;const epoch=auth.epoch;$('#faceid-remove').disabled=true;$('#faceid-error').textContent='';
+ try{await authFetch('auth_faceid_remove','POST',{authorization:appPinAuthorization,credential_id:faceIDCredential()});if(epoch!==auth.epoch)return;localStorage.removeItem(faceIDStorageKey(auth.user.id));clearPinSession();await refreshFaceIDSettings();toast('Đã tắt Face ID trên thiết bị này.');}
+ catch(error){if(epoch===auth.epoch)$('#faceid-error').textContent=accountError(error)||error.message;}finally{$('#faceid-remove').disabled=false;}
+};
+async function tryFaceID(context=null){
+ if(!faceIDSupported()||!auth.ready||!auth.user?.app_pin_set||!faceIDCredential())return;
+ const epoch=auth.epoch,generation=pinSessionGeneration,userID=auth.user.id,credentialID=faceIDCredential();
+ const controller=new AbortController();faceIDController=controller;
+ const timeout=setTimeout(()=>controller.abort(),20000);
+ const current=()=>epoch===auth.epoch&&generation===pinSessionGeneration&&!controller.signal.aborted;
+ try{
+  const available=await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();if(!available||!current())return;
+  const options=await authFetch('auth_faceid_options','POST',{credential_id:credentialID,...(context?.body||{})});if(!current())return;
+  const credential=await navigator.credentials.get({publicKey:faceIDPublicKey(options),signal:controller.signal});if(!credential||!current())return;
+  const result=await authFetch('auth_faceid_verify','POST',{credential_id:faceIDBase64(credential.rawId),clientDataJSON:faceIDBase64(credential.response.clientDataJSON),authenticatorData:faceIDBase64(credential.response.authenticatorData),signature:faceIDBase64(credential.response.signature),userHandle:credential.response.userHandle?faceIDBase64(credential.response.userHandle):null});
+  if(current()&&result.verified&&result.session_authorization)return result;
+ }catch(error){
+  // Missing enrollment, unsupported browsers, cancellation, timeouts and network errors retain PIN fallback.
+  if(current()&&error.code==='FACEID_NOT_REGISTERED')try{localStorage.removeItem(faceIDStorageKey(userID));}catch{}
+ }finally{clearTimeout(timeout);if(faceIDController===controller)faceIDController=null;}
+}
 let appPinAuthorization='',appPinPageVersion=0;
 function resetAppPinPage(){
  appPinAuthorization='';appPinPageVersion++;
@@ -825,7 +899,7 @@ function prepareAppPinFields(){
  $('#app-pin-code-title').textContent=configured?'Đổi mật khẩu ứng dụng':'Cài đặt mật khẩu';
  $('#app-pin-code-section').toggleAttribute('open',!configured);
  $('#app-pin-new').required=!configured;$('#app-pin-confirm').required=!configured;$('#app-pin-hint').hidden=!configured;
- $('#app-pin-eye').checked=!!auth.user?.app_pin_eye;
+ $('#app-pin-eye').checked=!!auth.user?.app_pin_eye;refreshFaceIDSettings();
 }
 $('#app-pin-settings').onclick=()=>{
  if(!auth.user)return;resetAppPinPage();prepareAppPinFields();switchView('app-security');$('#app-pin-title').focus({preventScroll:true});
@@ -850,16 +924,17 @@ $('#app-pin-form').onsubmit=async event=>{
  if(pin!==$('#app-pin-confirm').value){error.textContent='Mật khẩu nhập lại không khớp.';return;}
  $('#app-pin-save').disabled=true;const epoch=auth.epoch,version=appPinPageVersion;
  try{const response=await authFetch('auth_app_pin','PUT',{authorization:appPinAuthorization,new_pin:pin,require_eye:$('#app-pin-eye').checked});
-  if(epoch!==auth.epoch)return;if(pin)clearPinSession();updateAccountProfile(response);if(auth.user.app_pin_eye)setMoneyHidden(true);
+  if(epoch!==auth.epoch)return;if(pin)clearPinSession();updateAccountProfile(response);if(auth.user.app_pin_eye)setMoneyHidden(true,false);
   if(version===appPinPageVersion){switchView('profile');toast('Đã lưu mật khẩu ứng dụng.');}
  }catch(e){if(version!==appPinPageVersion)return;if(e.code==='APP_PIN_ACCOUNT_REQUIRED'){resetAppPinPage();$('#app-pin-account-error').textContent=e.message;$('#app-pin-account-password').focus();}else error.textContent=accountError(e)||e.message;}finally{$('#app-pin-save').disabled=false;}
 };
 let passcodeVersion=0,passcodeBusy=false,passcodeContext=null;
 function completeAppPasscode(response,context){
  if(response.session_authorization)pinSessionAuthorization=response.session_authorization;
- if(context?.onVerified)context.onVerified(response);else setMoneyHidden(false);
+ if(context?.onVerified){context.onVerified(response);if(!moneyVisibilityPreference())setMoneyHidden(false,false);}else setMoneyHidden(false);
 }
 async function showAppPasscode(context=null){
+ cancelAutomaticFaceID();
  if(pinSessionAuthorization&&!context?.forceFresh){
   const epoch=auth.epoch,generation=pinSessionGeneration;
   try{
@@ -871,6 +946,12 @@ async function showAppPasscode(context=null){
    if(error.code==='APP_PIN_SESSION_EXPIRED')clearPinSession();
    else{toast(accountError(error)||error.message);return;}
   }
+ }
+ const epoch=auth.epoch,generation=pinSessionGeneration,prompt=faceIDPromptVersion;
+ if(faceIDSupported()&&faceIDCredential()){
+  const response=await tryFaceID(context);
+  if(epoch!==auth.epoch||generation!==pinSessionGeneration||prompt!==faceIDPromptVersion)return;
+  if(response){completeAppPasscode(response,context);return;}
  }
  resetPasscodeEntry();passcodeContext=context;$('#app-pin-unlock-dialog').showModal();$('#app-pin-unlock-title').focus({preventScroll:true});
 }
@@ -976,6 +1057,7 @@ function setAuthMode(mode){
  document.querySelectorAll('[data-auth-mode]').forEach(b=>{const selected=b.dataset.authMode===authMode;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});
 }
 function lockAccount(message=''){
+ clearRecentTransactionAmounts();
  clearTimeout(budgetSaveTimer);budgetSaveTimer=null;budgetQueuedSave=null;budgetEditorVersion++;
  clearPinSession();
  resetAppPinPage();
@@ -987,9 +1069,10 @@ function lockAccount(message=''){
  try{const active=JSON.parse(localStorage.getItem(activeAccountKey)||'null');if(!lockedID||!active||active.id===lockedID)localStorage.removeItem(activeAccountKey);}catch{}
 }
 function activateAccount(user){
+ clearRecentTransactionAmounts();
  clearTimeout(budgetSaveTimer);budgetSaveTimer=null;budgetQueuedSave=null;budgetEditorVersion++;
  clearPinSession();
- auth.user=user;auth.ready=true;auth.epoch++;if(user.app_pin_eye){hideMoney=true;prefs.hideMoney=true;savePreferences();}key='chi-tieu-ledger-v2-user-'+user.id;state=emptyLedger();
+ auth.user=user;auth.ready=true;auth.epoch++;hideMoney=moneyVisibilityPreference()||!!user.app_pin_eye;key='chi-tieu-ledger-v2-user-'+user.id;state=emptyLedger();
  try{
   let raw=localStorage.getItem(key);
   if(!raw&&user.legacy_owner&&localStorage.getItem('so-thu-chi-legacy-imported-for')!==String(user.id)){const legacy=localStorage.getItem(legacyKey);if(legacy){localStorage.setItem(key,legacy);localStorage.setItem('so-thu-chi-legacy-imported-for',String(user.id));raw=legacy;}}
@@ -1024,7 +1107,7 @@ async function verifyAccountSession(){
  const expected=auth.user?.id;if(!expected)return false;
  const session=await authFetch('auth_session');
  if(!session.user||session.user.id!==expected){const error=new Error(session.user?'Tài khoản đã thay đổi ở tab khác. Vui lòng đăng nhập lại.':'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');error.code=session.user?'ACCOUNT_CHANGED':'AUTH_REQUIRED';throw error;}
- const newlyProtected=session.user.app_pin_eye&&!auth.user.app_pin_eye;auth.user=session.user;cacheProfile(session.user);if(newlyProtected)setMoneyHidden(true);return true;
+ const newlyProtected=session.user.app_pin_eye&&!auth.user.app_pin_eye;auth.user=session.user;cacheProfile(session.user);if(newlyProtected)setMoneyHidden(true,false);return true;
 }
 async function bootstrapAuth(){
  $('#auth-loading').hidden=false;$('#auth-form').hidden=false;
@@ -1034,7 +1117,7 @@ async function bootstrapAuth(){
  finally{$('#auth-loading').hidden=true;if(initialDataEpoch===null)hideAppLoading();}
 }
 function updateAccountProfile(response){if(!auth.user||response.user.id!==auth.user.id)return;auth.user=response.user;if(response.csrf_token)auth.csrf=response.csrf_token;cacheProfile(auth.user);renderProfile();}
-window.addEventListener('storage',event=>{if(event.key!==activeAccountKey||!auth.user)return;let active=null;try{active=JSON.parse(event.newValue||'null');}catch{}if(!active||active.id!==auth.user.id)lockAccount('Tài khoản đã thay đổi ở tab khác. Vui lòng đăng nhập lại.');else if(active.app_pin_eye!==auth.user.app_pin_eye||active.app_pin_set!==auth.user.app_pin_set||active.monthly_budget!==auth.user.monthly_budget||JSON.stringify(active.category_budgets)!==JSON.stringify(auth.user.category_budgets)){const newlyProtected=active.app_pin_eye&&!auth.user.app_pin_eye;auth.user={...auth.user,app_pin_eye:active.app_pin_eye,app_pin_set:active.app_pin_set,monthly_budget:active.monthly_budget,category_budgets:active.category_budgets};if(newlyProtected)setMoneyHidden(true);render();}});
+window.addEventListener('storage',event=>{if(event.key!==activeAccountKey||!auth.user)return;let active=null;try{active=JSON.parse(event.newValue||'null');}catch{}if(!active||active.id!==auth.user.id)lockAccount('Tài khoản đã thay đổi ở tab khác. Vui lòng đăng nhập lại.');else if(active.app_pin_eye!==auth.user.app_pin_eye||active.app_pin_set!==auth.user.app_pin_set||active.monthly_budget!==auth.user.monthly_budget||JSON.stringify(active.category_budgets)!==JSON.stringify(auth.user.category_budgets)){const newlyProtected=active.app_pin_eye&&!auth.user.app_pin_eye;auth.user={...auth.user,app_pin_eye:active.app_pin_eye,app_pin_set:active.app_pin_set,monthly_budget:active.monthly_budget,category_budgets:active.category_budgets};if(newlyProtected)setMoneyHidden(true,false);render();}});
 $('#auth-retry').onclick=bootstrapAuth;
 $('#auth-form').onsubmit=async event=>{
  event.preventDefault();if(auth.busy)return;const password=$('#auth-password').value;
@@ -1086,7 +1169,10 @@ document.addEventListener('keydown',event=>{
 
 // Never persist an app-passcode grant. Navigation or process restart requires a new PIN.
 window.addEventListener('pagehide',()=>{
+ clearRecentTransactionAmounts();render();
  clearPinSession();document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
- if(auth.user?.app_pin_eye)setMoneyHidden(true);
+ if(auth.user?.app_pin_eye)setMoneyHidden(true,false);
 });
-window.addEventListener('pageshow',event=>{if(event.persisted){clearPinSession();restoreTimeFilter();render();if(auth.user?.app_pin_eye)setMoneyHidden(true);if(auth.ready)sync();}});
+window.addEventListener('pageshow',event=>{if(event.persisted){clearRecentTransactionAmounts();clearPinSession();restoreTimeFilter();render();if(auth.user?.app_pin_eye)setMoneyHidden(true,false);if(auth.ready)sync();}});
+
+window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){scheduleRecentTransactionExpiry();render();}});

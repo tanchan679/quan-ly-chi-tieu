@@ -27,7 +27,7 @@ vm.createContext(ctx);for(const file of ['translations.js','i18n.js','app.js'])v
  vm.runInContext("auth.user={id:55,app_pin_eye:true,app_pin_set:true};auth.ready=true;auth.csrf='csrf';sync=async()=>{};state={categories:[{id:1,type:'expense',name:'Test',color:'#1765DA'}],months:{},queue:[]};",ctx);
  ctx.makeRow=(age)=>({id:100,type:'expense',amount:'123456.00',category_id:1,note:'note',occurred_on:new Date().toLocaleDateString('en-CA'),created_at_epoch:Date.now()/1000-age});
  // Set selected-period data using the app's local date to avoid host locale differences.
- function load(age,hidden,pinSet=true){ctx.testTransaction=ctx.makeRow(age);vm.runInContext("testTransaction.occurred_on=today();state.months={[today().slice(0,7)]:[testTransaction]};state.queue=[];hideMoney="+hidden+";auth.user.app_pin_set="+pinSet+";openEditor('transaction',100)",ctx);}
+ function load(age,hidden,pinSet=true){ctx.testTransaction=ctx.makeRow(age);vm.runInContext("testTransaction.occurred_on=today();state.months={[today().slice(0,7)]:[testTransaction]};state.queue=[];setMoneyHidden("+hidden+");auth.user.app_pin_set="+pinSet+";openEditor('transaction',100)",ctx);}
  let calls=[];ctx.pinRequest=async(resource,method,body)=>{calls.push(body);return {verified:true,edit_authorization:body.transaction_id?'proof-'+body.request_id:undefined};};vm.runInContext('authFetch=pinRequest',ctx);
  load(121,true);const form=document.querySelector('#edit-form');
  assert.equal(document.querySelector('#amount-display').textContent,'******');assert.equal(form.elements.amount.value,'');
