@@ -33,7 +33,7 @@ try {
  }
  startAuth();
  // Opening the login form does not require a database connection.
- if($r==='auth_session'&&$method==='GET'&&empty($_SESSION['user_id'])){$token=$_SESSION['csrf'];session_write_close();out(['user'=>null,'csrf_token'=>$token]);}
+ if($r==='auth_session'&&$method==='GET'&&empty($_SESSION['user_id'])&&!readLoginCookie()){$token=$_SESSION['csrf'];session_write_close();out(['user'=>null,'csrf_token'=>$token]);}
  $db=database();
  if($r==='health') out(['status'=>'ok']);
  if(strpos($r,'auth_')===0)handleAuth($r,$method,$body);
@@ -47,7 +47,7 @@ try {
    $v['breakdown']=run("SELECT c.name name,SUM(t.amount) total FROM ct_transactions t JOIN ct_categories c ON c.id=t.category_id WHERE t.user_id=? AND t.type='expense' AND t.occurred_on>=? AND t.occurred_on<? GROUP BY c.id,c.name ORDER BY total DESC",[$uid,$start,$end])->fetchAll(); out($v);
  }
  $table=$r==='categories'?'ct_categories':'ct_transactions';
- $select="SELECT t.*,c.name category_name,c.color category_color,c.icon category_icon,s.name secondary_category_name FROM ct_transactions t JOIN ct_categories c ON c.id=t.category_id AND c.user_id=t.user_id LEFT JOIN ct_categories s ON s.id=t.secondary_category_id AND s.user_id=t.user_id";
+ $select="SELECT t.*,UNIX_TIMESTAMP(t.created_at) created_at_epoch,c.name category_name,c.color category_color,c.icon category_icon,s.name secondary_category_name FROM ct_transactions t JOIN ct_categories c ON c.id=t.category_id AND c.user_id=t.user_id LEFT JOIN ct_categories s ON s.id=t.secondary_category_id AND s.user_id=t.user_id";
  if($method==='GET') {
    if($r==='categories') out(run('SELECT c.id,c.name,c.type,c.color,c.icon,c.sort_order,EXISTS(SELECT 1 FROM ct_transactions t WHERE t.user_id=c.user_id AND (t.category_id=c.id OR t.secondary_category_id=c.id)) AS in_use FROM ct_categories c WHERE c.user_id=? ORDER BY c.type,c.sort_order,c.id',[$uid])->fetchAll());
    if(isset($_GET['all'])) { if($_GET['all']!=='1') fail('Bộ lọc thời gian không hợp lệ.');$args=[$uid];$where=' WHERE t.user_id=?'; }
@@ -75,6 +75,12 @@ try {
   $db->commit();out($result);
  }
  if($method!=='POST') $old=record($table,$id);
+ if($r==='transactions'&&$method==='PUT'){
+  $old=run('SELECT *,UNIX_TIMESTAMP(created_at) created_at_epoch FROM ct_transactions WHERE id=? AND user_id=? FOR UPDATE',[$id,$uid])->fetch();
+  if(!$old)fail('Không tìm thấy dữ liệu.',404);
+  $freshUser=run('SELECT * FROM ct_users WHERE id=?',[$uid])->fetch();
+  assertTransactionEditable($freshUser,$old,$_SERVER['HTTP_X_REQUEST_ID']??'',$body['edit_authorization']??null);
+ }
  if($method==='DELETE') {
    if($r==='categories' && run('SELECT id FROM ct_transactions WHERE user_id=? AND (category_id=? OR secondary_category_id=?) LIMIT 1',[$uid,$id,$id])->fetch()) fail('Danh mục đang được dùng trong giao dịch. Không thể xóa.',409);
    run("DELETE FROM $table WHERE id=? AND user_id=?",[$id,$uid]); if($key!=='') run('INSERT INTO ct_requests(request_key,response,status,user_id) VALUES(?,?,?,?)',[$key,json_encode(['deleted'=>true]),200,$uid]); $db->commit(); out(['deleted'=>true]);

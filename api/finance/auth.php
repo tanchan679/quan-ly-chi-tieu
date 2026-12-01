@@ -1,5 +1,8 @@
 <?php
 require_once __DIR__.'/avatar-storage.php';
+require_once __DIR__.'/transaction-policy.php';
+require_once __DIR__.'/persistent-login.php';
+require_once __DIR__.'/pin-session.php';
 function startAuth(): void {
  ini_set('session.use_strict_mode','1');ini_set('session.use_only_cookies','1');ini_set('session.gc_maxlifetime','604800');
  session_name('SO_THU_CHI_SESSION');
@@ -13,15 +16,17 @@ function csrfCheck(): void {
  if(!is_string($value)||!hash_equals($_SESSION['csrf']??'', $value))fail('Phiên bảo mật đã thay đổi. Vui lòng tải lại trang.',403,'CSRF');
 }
 function currentUser() {
- if(empty($_SESSION['user_id']))return null;
- if(time()-($_SESSION['last_seen']??0)>604800){unset($_SESSION['user_id']);return null;}
+ if(empty($_SESSION['user_id'])){
+  $remembered=rememberedLoginUser();if(!$remembered)return null;
+  loginSession($remembered,false);$_SESSION['login_selector']=readLoginCookie()[0];
+ }
  $u=run('SELECT * FROM ct_users WHERE id=?',[$_SESSION['user_id']])->fetch();
- if(!$u||(int)$u['session_version']!==(int)($_SESSION['version']??0)){unset($_SESSION['user_id']);return null;}
+ if(!$u||(int)$u['session_version']!==(int)($_SESSION['version']??0)){unset($_SESSION['user_id']);revokeRememberedLogin();return null;}
  $_SESSION['last_seen']=time();return $u;
 }
 function publicUser(array $u): array {return ['id'=>(int)$u['id'],'phone'=>$u['phone'],'display_name'=>$u['display_name'],'avatar'=>$u['avatar_url']??null,'app_pin_set'=>!empty($u['app_pin_hash']),'app_pin_eye'=>!empty($u['app_pin_hash'])&&!empty($u['app_pin_eye']),'legacy_owner'=>(bool)run('SELECT id FROM ct_legacy_owner WHERE claimed_user_id=?',[$u['id']])->fetchColumn()];}
 function authResponse(array $u,int $status=200): void {out(['user'=>publicUser($u),'csrf_token'=>$_SESSION['csrf']],$status);}
-function loginSession(array $u): void {session_regenerate_id(true);$_SESSION=['user_id'=>(int)$u['id'],'version'=>(int)$u['session_version'],'last_seen'=>time(),'csrf'=>bin2hex(random_bytes(32))];}
+function loginSession(array $u,bool $remember=true): void {session_regenerate_id(true);$_SESSION=['user_id'=>(int)$u['id'],'version'=>(int)$u['session_version'],'last_seen'=>time(),'csrf'=>bin2hex(random_bytes(32))];if($remember)issueRememberedLogin($u);}
 function normalizePhone($input): string {
  if(!is_string($input))fail('Số điện thoại không hợp lệ.');
  $v=$input;
@@ -64,7 +69,7 @@ function claimLegacy(int $userID,string $phone): bool {
 function handleAuth(string $resource,string $method,array $body): void {
  global $db;
  $u=in_array($resource,['auth_login','auth_register'],true)?null:currentUser();
- if($resource==='auth_session'&&$method==='GET'){$token=$_SESSION['csrf'];session_write_close();out(['user'=>$u?publicUser($u):null,'csrf_token'=>$token]);}
+ if($resource==='auth_session'&&$method==='GET'){if($u)refreshRememberedLogin($u);$token=$_SESSION['csrf'];session_write_close();out(['user'=>$u?publicUser($u):null,'csrf_token'=>$token]);}
  $methods=['auth_register'=>'POST','auth_login'=>'POST','auth_logout'=>'POST','auth_profile'=>'PUT','auth_password'=>'PUT','auth_avatar'=>'POST','auth_app_pin'=>'PUT','auth_app_pin_verify'=>'POST','auth_app_pin_account'=>'POST'];
  if(!isset($methods[$resource])||($methods[$resource]!==$method&&!($resource==='auth_avatar'&&$method==='DELETE')))fail('Phương thức không hỗ trợ.',405);
  csrfCheck();
@@ -109,13 +114,25 @@ function handleAuth(string $resource,string $method,array $body): void {
   out(['authorization'=>$token,'user'=>publicUser($u)]);
  }
  if(in_array($resource,['auth_app_pin','auth_app_pin_verify'],true)) {
-  authLimit('app-pin',(string)$u['id']);
+  if($resource!=='auth_app_pin_verify'||!validPinSession($u,$body['session_authorization']??null))authLimit('app-pin',(string)$u['id']);
   $db->beginTransaction();$fresh=run('SELECT * FROM ct_users WHERE id=? FOR UPDATE',[$u['id']])->fetch();
   $current=$body['current_pin']??'';
-  if($resource==='auth_app_pin_verify'&&!empty($fresh['app_pin_hash'])&&(!is_string($current)||!preg_match('/^[0-9]{6}$/D',$current)||!password_verify($current,$fresh['app_pin_hash'])))fail('Mật khẩu ứng dụng không đúng.');
+  if($resource==='auth_app_pin_verify'&&!validPinSession($fresh,$body['session_authorization']??null)&&!empty($fresh['app_pin_hash'])&&(!is_string($current)||!preg_match('/^[0-9]{6}$/D',$current)||!password_verify($current,$fresh['app_pin_hash']))) {
+   if(isset($body['session_authorization']))fail('Vui lòng nhập lại mật khẩu ứng dụng.',403,'APP_PIN_SESSION_EXPIRED');
+   fail('Mật khẩu ứng dụng không đúng.');
+  }
   if($resource==='auth_app_pin_verify') {
    if(empty($fresh['app_pin_hash']))fail('Chưa cài đặt mật khẩu ứng dụng.');
-   $db->commit();out(['verified'=>true]);
+   $response=['verified'=>true,'session_authorization'=>validPinSession($fresh,$body['session_authorization']??null)?$body['session_authorization']:issuePinSession($fresh)];
+   if(isset($body['transaction_id'])){
+    $id=positiveID($body['transaction_id']);$requestID=$body['request_id']??'';
+    if(!is_string($requestID)||!preg_match('/^[a-zA-Z0-9-]{10,80}$/D',$requestID))fail('Mã yêu cầu không hợp lệ.');
+    $transaction=run('SELECT *,UNIX_TIMESTAMP(created_at) created_at_epoch FROM ct_transactions WHERE id=? AND user_id=?',[$id,$u['id']])->fetch();
+    if(!$transaction)fail('Không tìm thấy dữ liệu.',404);
+    if(transactionAge($transaction)>15*86400)fail('Giao dịch đã quá 15 ngày, không thể sửa.',403,'TRANSACTION_EDIT_EXPIRED');
+    $response['edit_authorization']=transactionEditToken($fresh,$transaction,$requestID);
+   }
+   $db->commit();out($response);
   }
   $authorization=$_SESSION['app_pin_authorization']??[];$token=$body['authorization']??'';
   if(!is_string($token)||empty($authorization['token'])||!hash_equals($authorization['token'],$token)||($authorization['user_id']??0)!==(int)$u['id']||($authorization['expires']??0)<=time()||($authorization['password_hash']??'')!==$fresh['password_hash'])fail('Vui lòng xác thực lại mật khẩu tài khoản.',403,'APP_PIN_ACCOUNT_REQUIRED');
@@ -127,13 +144,13 @@ function handleAuth(string $resource,string $method,array $body): void {
   run('UPDATE ct_users SET app_pin_hash=?,app_pin_eye=? WHERE id=?',[$hash,$eye?1:0,$u['id']]);$db->commit();unset($_SESSION['app_pin_authorization']);
   authResponse(run('SELECT * FROM ct_users WHERE id=?',[$u['id']])->fetch());
  }
- if($resource==='auth_logout') {$_SESSION=[];session_regenerate_id(true);$_SESSION['csrf']=bin2hex(random_bytes(32));out(['user'=>null,'csrf_token'=>$_SESSION['csrf']]);}
+ if($resource==='auth_logout') {revokeRememberedLogin();$_SESSION=[];session_regenerate_id(true);$_SESSION['csrf']=bin2hex(random_bytes(32));out(['user'=>null,'csrf_token'=>$_SESSION['csrf']]);}
  if($resource==='auth_profile') {$name=textField($body['display_name']??null,80);if($name==='')fail('Vui lòng nhập tên người dùng.');run('UPDATE ct_users SET display_name=? WHERE id=?',[$name,$u['id']]);}
  if($resource==='auth_password') {
   authLimit('change-password',(string)$u['id']);$password=validatePassword($body['new_password']??null);$current=$body['current_password']??'';
   $db->beginTransaction();$fresh=run('SELECT * FROM ct_users WHERE id=? FOR UPDATE',[$u['id']])->fetch();
   if(!is_string($current)||strlen($current)>72||!password_verify($current,$fresh['password_hash'])){$db->rollBack();fail('Mật khẩu hiện tại không đúng.');}
-  run('UPDATE ct_users SET password_hash=?,session_version=session_version+1 WHERE id=?',[password_hash($password,PASSWORD_DEFAULT),$u['id']]);$db->commit();
+  run('UPDATE ct_users SET password_hash=?,session_version=session_version+1 WHERE id=?',[password_hash($password,PASSWORD_DEFAULT),$u['id']]);run('DELETE FROM ct_login_tokens WHERE user_id=?',[$u['id']]);$db->commit();
  }
  if($resource==='auth_avatar') {
   if($method==='DELETE'){run('UPDATE ct_users SET avatar_url=NULL WHERE id=?',[$u['id']]);removeStoredAvatar($u['avatar_url']??null);}

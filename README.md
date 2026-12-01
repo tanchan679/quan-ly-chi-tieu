@@ -46,11 +46,13 @@ node tests/offline.cjs
 node tests/category-drag.cjs
 node tests/app-pin.cjs
 php api/finance/tests/app-pin.php
+php api/finance/tests/transaction-policy.php
+php api/finance/tests/persistent-login.php
 python3 -B api/finance/tests/auth_integration.py
 python3 -B api/finance/tests/smoke.py
 ```
 
-Kiểm thử API cần Apache/MySQL đang chạy, tạo tài khoản thử và tự dọn dữ liệu của chúng. Kiểm thử DOM `tests/auth-ui-dom.cjs`, `tests/i18n-dom.cjs`, `tests/passcode-dom.cjs` cần LinkeDOM qua `NODE_PATH`; đây chỉ là phụ thuộc kiểm thử.
+Kiểm thử API cần Apache/MySQL đang chạy, tạo tài khoản thử và tự dọn dữ liệu của chúng. Kiểm thử DOM `tests/auth-ui-dom.cjs`, `tests/i18n-dom.cjs`, `tests/passcode-dom.cjs`, `tests/transaction-security-dom.cjs`, `tests/pin-session-dom.cjs` cần LinkeDOM qua `NODE_PATH`; đây chỉ là phụ thuộc kiểm thử.
 # quan-ly-chi-tieu
 
 ## Đưa lên server
@@ -102,6 +104,16 @@ Kiểm thử bổ sung trong môi trường/database riêng: `python3 -B api/fin
 
 ## Mật khẩu ứng dụng
 
-Trong **Tôi → Mật khẩu ứng dụng**, đặt mã gồm đúng 6 chữ số và bật/tắt **Mắt xem chi tiêu**. Trang cài đặt có hai bước: xác thực mật khẩu tài khoản trước, sau đó đặt/đổi mã hoặc bật/tắt yêu cầu. Xác thực có hiệu lực 5 phút, chỉ dùng cho một lần lưu và bị xóa khi rời trang. Khi bật, số tiền được ẩn khi mở ứng dụng; mỗi lần bấm mắt để hiện số tiền cần xác thực trực tuyến. Hộp nhập mã hiển thị 6 ô ẩn và tự kiểm tra khi nhập đủ 6 số. Máy chủ chỉ lưu hash mật khẩu, có giới hạn số lần thử; đây là khóa hiển thị số tiền, không mã hóa dữ liệu ngoại tuyến.
+Trong **Tôi → Mật khẩu ứng dụng**, đặt mã gồm đúng 6 chữ số và bật/tắt **Mật khẩu ứng dụng**. Trang cài đặt có hai bước: xác thực mật khẩu tài khoản trước, sau đó đặt/đổi mã hoặc bật/tắt yêu cầu. Xác thực có hiệu lực 5 phút, chỉ dùng cho một lần lưu và bị xóa khi rời trang. Khi bật, số tiền được ẩn khi mở ứng dụng; mỗi lần bấm mắt để hiện số tiền cần xác thực trực tuyến. Hộp nhập mã có bảng số riêng, không mở bàn phím điện thoại, hiển thị 6 ô ẩn và tự kiểm tra khi nhập đủ 6 số. Khi ẩn tiền, biểu tượng mắt có dấu gạch. Máy chủ chỉ lưu hash mật khẩu, có giới hạn số lần thử; đây là khóa hiển thị số tiền, không mã hóa dữ liệu ngoại tuyến.
 
 Sau khi cập nhật mã nguồn, chạy lại `api/finance/install.php` bằng PHP CLI như hướng dẫn cài đặt để thêm `ct_users.app_pin_hash` và `ct_users.app_pin_eye`. Cần cấu hình MySQL hợp lệ trước khi chạy.
+
+### Quy tắc sửa giao dịch
+
+Thời hạn tính từ lúc tạo (`created_at`), không theo `occurred_on`: dưới 1 giờ sửa tự do; từ 1 giờ đến hết 15 ngày cần mật khẩu ứng dụng; quá 15 ngày chỉ xem. API trả thêm `created_at_epoch` theo giờ máy chủ. `auth_app_pin_verify` nhận tùy chọn `transaction_id` và `request_id`, trả `edit_authorization` sau khi xác thực mã. Khi PUT giao dịch từ 1 giờ, gửi mã này trong JSON và giữ nguyên `X-Request-ID`. Mã chỉ có hiệu lực cho một giao dịch và một mã yêu cầu, vô hiệu khi đổi mật khẩu tài khoản/mã ứng dụng; máy chủ luôn kiểm tra lại giới hạn 15 ngày. Yêu cầu lặp dùng kết quả idempotency đã lưu. Không cần thêm cột database.
+
+### Giữ đăng nhập và xác thực mã trong phiên app
+
+Import `api/finance/persistent-login.sql` vào database hiện tại (hoặc chạy migration) để tạo `ct_login_tokens`. Token đăng nhập không có hạn hết ở database; cookie HttpOnly/SameSite được gia hạn mỗi lần dùng, thời hạn cookie là 400 ngày theo giới hạn trình duyệt. Token tự khôi phục đăng nhập khi phiên PHP bị dọn. Đăng xuất thu hồi token của thiết bị; đổi mật khẩu tài khoản thu hồi các token cũ. Cookie bị xóa thì không thể tự khôi phục đăng nhập.
+
+Sau lần nhập mã ứng dụng đúng, API trả `session_authorization`; frontend giữ duy nhất trong RAM để xác thực các thao tác tiếp theo mà không hỏi lại mã. Không lưu PIN hoặc token này vào localStorage/sessionStorage/cookie. Đóng/mở app, tải lại trang, rời trang, đổi tài khoản hoặc đổi mật khẩu sẽ yêu cầu mã lại. Chuyển nền rồi quay lại khi app còn chạy vẫn giữ trạng thái trong phiên. Token bị vô hiệu phía máy chủ khi đổi mã hoặc mật khẩu tài khoản. Xác thực mật khẩu tài khoản trước khi cài/đổi mã vẫn bắt buộc. Giới hạn sửa quá 15 ngày vẫn giữ nguyên.

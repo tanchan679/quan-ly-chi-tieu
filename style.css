@@ -311,8 +311,8 @@ button.entry-date-row#quick-date-open{width:100%;text-align:left;cursor:pointer;
 
 /* Security settings share the category page's spacing, panels and headings. */
 .security-page{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-.security-content{padding:0}
-#app-security .section-head{margin-top:14px;align-items:center}
+.security-content{padding:14px 18px 18px}
+#app-security .section-head{margin:0 0 18px;align-items:center}
 #app-security .section-head h2{font-size:15px}
 #app-security .section-head p{margin:5px 0 0;font-size:11px;line-height:1.5}
 #app-pin-status{white-space:nowrap;flex-shrink:0}
@@ -361,3 +361,49 @@ button.entry-date-row#quick-date-open{width:100%;text-align:left;cursor:pointer;
 .passcode-content .passcode-status{font-size:12px;color:var(--muted);min-height:20px}
 .passcode-content .form-message{color:var(--red);min-height:20px;margin-bottom:0}
 .passcode-dialog [aria-busy=true] .passcode-slots{opacity:.6}
+
+/* A built-in keypad keeps the entire passcode sheet clear of the OS keyboard. */
+.passcode-dialog{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:450px;max-height:calc(100dvh - env(safe-area-inset-top) - 12px);padding:8px 24px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;overscroll-behavior:contain}
+.passcode-dialog .dialog-head{margin-bottom:0}
+.passcode-dialog .dialog-head .icon-button{font-size:26px;line-height:1;padding:0}
+.passcode-content{padding-top:0}
+.passcode-content .security-symbol{width:42px;height:42px;margin-top:10px;margin-bottom:10px;border-radius:13px}
+.passcode-content>p{margin:10px 0}
+.passcode-entry{margin:18px 0 12px}
+.passcode-entry input{pointer-events:none}
+.passcode-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.passcode-keypad button{min-height:52px;border-radius:13px;background:var(--surface2);font-size:24px;font-weight:500;touch-action:manipulation}
+.passcode-keypad .passcode-key-action{font-size:16px;color:var(--secondary);background:transparent}
+.passcode-content .form-message:empty{display:none}
+@media(min-width:650px){.passcode-dialog{inset:0;margin:auto;height:fit-content;border-radius:24px;padding-bottom:24px}}
+@media(max-height:600px){.passcode-dialog .security-symbol{display:none}.passcode-keypad{gap:5px;margin-top:8px}.passcode-keypad button{min-height:42px}.passcode-entry{margin:12px 0 8px}.passcode-slots span{height:42px}}
+
+.security-disclosure>summary{list-style:none;cursor:pointer;margin-bottom:0;align-items:center}
+.security-disclosure>summary::-webkit-details-marker{display:none}
+.security-summary-copy{flex:1;min-width:0;display:grid;gap:6px}
+.security-summary-title{font-size:15px;font-weight:600;line-height:1.5;color:var(--text)}
+.security-summary-note{font-size:12px;line-height:1.7;color:var(--muted)}
+.security-disclosure-arrow{font-size:24px;line-height:1;color:var(--muted);transition:transform .18s}
+.security-disclosure[open]>summary{margin-bottom:16px}
+.security-disclosure[open] .security-disclosure-arrow{transform:rotate(180deg)}
+.security-disclosure>summary:focus-visible{outline:2px solid var(--blue);outline-offset:6px;border-radius:6px}
+
+#privacy[aria-pressed=true]{color:var(--red);background:var(--red-soft)}
+.passcode-keypad button[data-passcode-key=back]{font-size:28px;background:var(--surface2);color:var(--text)}
+.passcode-keypad button[data-passcode-key=clear]{font-weight:600}
+.security-disclosure{padding:0;overflow:hidden}
+.security-disclosure>summary{padding:16px;gap:12px;min-height:72px;border-radius:16px}
+.security-disclosure>summary:hover{background:var(--surface2)}
+.security-disclosure[open]>summary{margin-bottom:0;border-radius:16px 16px 0 0}
+.security-disclosure-arrow{display:grid;place-items:center;width:28px;height:28px;flex-shrink:0;border-radius:50%;background:var(--surface2)}
+.security-disclosure-arrow svg{width:16px;height:16px}
+.security-disclosure[open] .security-disclosure-arrow{transform:rotate(90deg);color:var(--blue);background:var(--blue-soft)}
+.security-disclosure-content{border-top:1px solid var(--line);padding:0 16px 16px}
+.security-disclosure-content>.security-summary-note{margin:14px 0 0}
+.security-disclosure>summary:focus-visible{outline-offset:-3px}
+
+.transaction-edit-guard{flex-shrink:0;margin:12px 18px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--secondary);font-size:12px;line-height:1.6}
+.transaction-edit-guard p{margin:0}
+.transaction-edit-guard button{color:var(--blue);font-size:12px;font-weight:600;min-height:40px;padding:8px 0 0}
+.transaction-amount-unlock{display:block;color:var(--blue);font-size:12px;min-height:36px;margin-top:4px;text-align:right;padding:4px 0;white-space:normal}
+.pin-required-description{font-size:14px;line-height:1.7;color:var(--secondary)}
