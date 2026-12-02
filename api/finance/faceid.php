@@ -78,7 +78,7 @@ function handleFaceID(string $resource,array $user,array $body): void {
   if(!$credential||$credential['pin_binding']!==faceidBinding($user)||$credential['rp_id']!==$rpID||$credential['origin']!==$origin)fail('Face ID chưa được đăng ký hoặc cần bật lại.',404,'FACEID_NOT_REGISTERED');
   $options=$library->getGetArgs([faceidBinary($credential['credential_id'],1400)],20,false,false,false,false,true,true);
   $scope=[];
-  if(($body['purpose']??null)==='budget-settings')$scope['purpose']='budget-settings';
+  if(in_array($body['purpose']??null,['budget-settings','app-pin-settings'],true))$scope['purpose']=$body['purpose'];
   if(isset($body['transaction_id'])){
    $scope['transaction_id']=positiveID($body['transaction_id']);$requestID=$body['request_id']??'';
    if(!is_string($requestID)||!preg_match('/^[a-zA-Z0-9-]{10,80}$/D',$requestID))fail('Mã yêu cầu không hợp lệ.');$scope['request_id']=$requestID;
@@ -100,6 +100,11 @@ function handleFaceID(string $resource,array $user,array $body): void {
   $response=['verified'=>true,'session_authorization'=>issuePinSession($fresh)];$scope=$challenge['scope']??[];
   if(($scope['purpose']??null)==='budget-settings'){
    $token=bin2hex(random_bytes(32));$_SESSION['budget_authorization']=['token'=>$token,'user_id'=>(int)$fresh['id'],'password_hash'=>$fresh['password_hash'],'pin_hash'=>$fresh['app_pin_hash'],'expires'=>time()+300];$response['budget_authorization']=$token;
+  }
+  if(($scope['purpose']??null)==='app-pin-settings'){
+   $token=bin2hex(random_bytes(32));
+   $_SESSION['app_pin_authorization']=['token'=>$token,'user_id'=>(int)$fresh['id'],'password_hash'=>$fresh['password_hash'],'expires'=>time()+300];
+   $response['authorization']=$token;$response['user']=publicUser($fresh);
   }
   if(isset($scope['transaction_id'])){
    $transaction=run('SELECT *,UNIX_TIMESTAMP(created_at) created_at_epoch FROM ct_transactions WHERE id=? AND user_id=?',[$scope['transaction_id'],$user['id']])->fetch();

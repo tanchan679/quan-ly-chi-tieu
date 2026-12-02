@@ -985,6 +985,7 @@ async function tryFaceID(context=null){
 }
 let appPinAuthorization='',appPinPageVersion=0;
 function resetAppPinPage(){
+ cancelAutomaticFaceID();
  appPinAuthorization='';appPinPageVersion++;$('#app-pin-code-status').textContent='';$('#app-pin-save-status').textContent='';
  for(const id of ['app-pin-account-password','app-pin-new','app-pin-confirm'])$('#'+id).value='';
  $('#app-pin-account-form').hidden=false;$('#app-pin-form').hidden=true;
@@ -1022,17 +1023,35 @@ function prepareAppPinFields(){
 $('#app-pin-settings').onclick=()=>{
  if(!auth.user)return;resetAppPinPage();prepareAppPinFields();switchView('app-security');$('#app-pin-title').focus({preventScroll:true});
 };
+let appPinAccountBiometricBusy=false;
+$('#app-pin-account-biometric').onclick=async()=>{
+ if(appPinAccountBiometricBusy||$('#app-pin-account-submit').disabled)return;
+ const error=$('#app-pin-account-error');error.textContent='';
+ if(navigator.onLine===false){error.textContent='Không có kết nối mạng, không thể xác thực!';return;}
+ if(!faceIDSupported()||!faceIDCredential()){error.textContent='Chưa bật sinh trắc học trên thiết bị này. Vui lòng nhập mật khẩu tài khoản.';return;}
+ appPinAccountBiometricBusy=true;$('#app-pin-account-biometric').disabled=true;$('#app-pin-account-submit').disabled=true;
+ cancelAutomaticFaceID();const epoch=auth.epoch,version=appPinPageVersion,prompt=faceIDPromptVersion;
+ try{
+  const response=await tryFaceID({body:{purpose:'app-pin-settings'},onError:()=>{}});
+  if(epoch!==auth.epoch||version!==appPinPageVersion||prompt!==faceIDPromptVersion||view!=='app-security')return;
+  if(!response?.authorization){error.textContent='Xác thực sinh trắc học chưa thành công. Hãy thử lại hoặc nhập mật khẩu tài khoản.';return;}
+  appPinAuthorization=response.authorization;updateAccountProfile(response);prepareAppPinFields();
+  $('#app-pin-account-password').value='';$('#app-pin-account-form').hidden=true;$('#app-pin-form').hidden=false;
+  if(auth.user?.app_pin_set)$('#app-pin-code-toggle').focus();else $('#app-pin-new').focus();
+ }catch(e){if(epoch===auth.epoch&&version===appPinPageVersion&&prompt===faceIDPromptVersion)error.textContent=accountError(e)||e.message;}
+ finally{appPinAccountBiometricBusy=false;$('#app-pin-account-biometric').disabled=false;$('#app-pin-account-submit').disabled=false;}
+};
 $('#app-pin-account-form').onsubmit=async event=>{
  event.preventDefault();if($('#app-pin-account-submit').disabled)return;
  const error=$('#app-pin-account-error');error.textContent='';const password=$('#app-pin-account-password').value;
- if(!password)return;$('#app-pin-account-submit').disabled=true;const epoch=auth.epoch,version=appPinPageVersion;
+ if(!password)return;$('#app-pin-account-submit').disabled=true;$('#app-pin-account-biometric').disabled=true;const epoch=auth.epoch,version=appPinPageVersion;
  try{const response=await authFetch('auth_app_pin_account','POST',{password});
   if(epoch!==auth.epoch||version!==appPinPageVersion||view!=='app-security')return;
   if(!response.authorization)throw new Error('Vui lòng xác thực lại mật khẩu tài khoản.');
   appPinAuthorization=response.authorization;updateAccountProfile(response);prepareAppPinFields();
   $('#app-pin-account-password').value='';$('#app-pin-account-form').hidden=true;$('#app-pin-form').hidden=false;
   if(auth.user?.app_pin_set)$('#app-pin-code-toggle').focus();else $('#app-pin-new').focus();
- }catch(e){if(version===appPinPageVersion)error.textContent=accountError(e)||e.message;}finally{$('#app-pin-account-submit').disabled=false;}
+ }catch(e){if(version===appPinPageVersion)error.textContent=accountError(e)||e.message;}finally{$('#app-pin-account-submit').disabled=false;$('#app-pin-account-biometric').disabled=false;}
 };
 let appPinSaving=false;
 $('#app-pin-delete').onclick=async()=>{

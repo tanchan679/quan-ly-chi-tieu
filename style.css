@@ -612,3 +612,6 @@ dialog:not(#editor):not(#money-privacy-dialog):not(#chart-detail-dialog):not(.bu
 main>section:is(#categories,#budget-settings,#app-security,#view-settings){padding-top:0}
 
 .security-requirements .app-pin-toggle+.app-pin-toggle{border-top:1px solid var(--line)}
+
+.security-biometric-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--blue);background:var(--surface);font-size:13px}
+.security-biometric-button svg{width:20px;height:20px}
