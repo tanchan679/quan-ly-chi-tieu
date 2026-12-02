@@ -44,6 +44,11 @@ if(!currencyChoices.some(([code])=>code===prefs.currency))prefs.currency='VND';
 $('#currency').innerHTML=currencyChoices.map(([code,name])=>`<option value="${code}">${code} · ${name}</option>`).join('');$('#currency').value=prefs.currency;
 if(!['primary','secondary'].includes(prefs.analyticsGrouping))prefs.analyticsGrouping='primary';
 hideMoney=!!prefs.hideMoney;
+function appPinRequired(feature){
+ if(!auth.user?.app_pin_set)return false;
+ const defaults={edit:true,budget:true,view:true,categories:false};
+ return auth.user.app_pin_requirements?.[feature]??defaults[feature]??false;
+}
 function moneyPrivacyOptions(){return prefs.moneyPrivacyByUser?.[auth.user?.id||'guest']||{expense:false,income:false};}
 function moneyIsHidden(type='expense'){const options=moneyPrivacyOptions();return hideMoney||!!(type==='mixed'?(options.expense||options.income):options[type]);}
 const money=(n,type='expense')=>moneyIsHidden(type)?'******':rawMoney(n);
@@ -465,7 +470,7 @@ function categoryInUse(id){
  return Object.values(state.months).flat().some(referenced)||state.queue.some(q=>q.resource==='transactions'&&q.method!=='DELETE'&&referenced(q.body));
 }
 function catLine(c) {const used=categoryInUse(c.id);return `<div class="category-line"><span class="category-list-icon" style="--category-color:${categoryColor(c)}">${icon(categorySymbol(c))}</span><span class="category-name"><span data-user-text>${esc(c.name)}</span>${used?'<small class="category-used">Đã có giao dịch</small>':''}</span><div class="row-actions"><button data-edit="category" data-id="${esc(c.id)}" data-user-attrs aria-label="${I18N.t('Sửa')} ${esc(c.name)}" title="Sửa danh mục">${icon('edit')}</button><button data-delete="categories" data-id="${esc(c.id)}" data-user-attrs aria-label="${I18N.t('Xóa')} ${esc(c.name)}" ${used?'disabled title="Không thể xóa danh mục đã có giao dịch"':'title="Xóa danh mục"'}>${icon('trash')}</button></div></div>`;}
-function switchView(v){if(v==='budget-settings'&&view!==v&&auth.user?.app_pin_set&&!budgetAuthorization){requestBudgetAuthorization(()=>switchView(v));return;}if(view==='budget-settings'&&v!==view){if(budgetSaveTimer)saveBudgetSettings();budgetAuthorization='';}const previousMode=timeMode;if(view==='app-security'&&v!==view)resetAppPinPage();if(v==='budget-settings'&&view!==v)prepareBudgetSettings();if(v==='view-settings'&&view!==v)prepareViewSettings();view=v;$('header').hidden=['profile','categories','app-security','budget-settings','view-settings'].includes(v);$('.bottom-nav').hidden=['categories','app-security','budget-settings','view-settings'].includes(v);const analytical=['charts','transactions'].includes(v);if(!analytical&&timeMode==='all')timeMode=lastPeriodMode;else if(analytical&&analyticsAll)timeMode='all';updateTimeControls();$('#search-toggle').hidden=v!=='overview';$('#grouping-toggle').hidden=!analytical;$('.period-controls').hidden=['profile','categories','app-security','budget-settings','view-settings'].includes(v);for(const id of ['overview','transactions','categories','charts','profile','app-security','budget-settings','view-settings'])$('#'+id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);if(b.dataset.view)b.setAttribute('aria-current',b.dataset.view===v?'page':'false');});$('#title').textContent={overview:'Trang chủ',transactions:'Báo cáo',categories:'Danh mục',charts:'Biểu đồ',profile:'Tôi','app-security':'Mật khẩu ứng dụng','budget-settings':'Hạn mức chi tiêu','view-settings':'Cài đặt xem'}[v];render();if(previousMode!==timeMode)sync();}
+function switchView(v,authorized=false){if(v==='categories'&&view!==v&&appPinRequired('categories')&&!authorized){showAppPasscode({onVerified:()=>switchView(v,true)});return;}if(v==='budget-settings'&&view!==v&&appPinRequired('budget')&&!budgetAuthorization){requestBudgetAuthorization(()=>switchView(v));return;}if(view==='budget-settings'&&v!==view){if(budgetSaveTimer)saveBudgetSettings();budgetAuthorization='';}const previousMode=timeMode;if(view==='app-security'&&v!==view)resetAppPinPage();if(v==='budget-settings'&&view!==v)prepareBudgetSettings();if(v==='view-settings'&&view!==v)prepareViewSettings();view=v;$('header').hidden=['profile','categories','app-security','budget-settings','view-settings'].includes(v);$('.bottom-nav').hidden=['categories','app-security','budget-settings','view-settings'].includes(v);const analytical=['charts','transactions'].includes(v);if(!analytical&&timeMode==='all')timeMode=lastPeriodMode;else if(analytical&&analyticsAll)timeMode='all';updateTimeControls();$('#search-toggle').hidden=v!=='overview';$('#grouping-toggle').hidden=!analytical;$('.period-controls').hidden=['profile','categories','app-security','budget-settings','view-settings'].includes(v);for(const id of ['overview','transactions','categories','charts','profile','app-security','budget-settings','view-settings'])$('#'+id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);if(b.dataset.view)b.setAttribute('aria-current',b.dataset.view===v?'page':'false');});$('#title').textContent={overview:'Trang chủ',transactions:'Báo cáo',categories:'Danh mục',charts:'Biểu đồ',profile:'Tôi','app-security':'Mật khẩu ứng dụng','budget-settings':'Hạn mức chi tiêu','view-settings':'Cài đặt xem'}[v];render();if(previousMode!==timeMode)sync();}
 async function api(resource,method='GET',body=null,id=null,requestID=null,month=null) {
  const accountID=auth.user?.id;if(!accountID){const e=new Error('Vui lòng đăng nhập để tiếp tục.');e.code='AUTH_REQUIRED';throw e;}
  const url=new URL(apiEndpoint.href);url.searchParams.set('resource',resource);if(id&&!String(id).startsWith('local-'))url.searchParams.set('id',id);if(month)url.searchParams.set(month==='all'?'all':/^\d{4}$/.test(month)?'year':'month',month==='all'?'1':month);
@@ -539,7 +544,7 @@ function originalEditor(kind,id=null) {
  $('#save').disabled=false;
  $('#fields').after($('#form-error')); // Restore shared validation before rebuilding an editor.
  const cats=categoryData();const item=id?(kind==='category'?cats:transactionData()).find(r=>String(r.id)===String(id)):null;
- editing={kind,id,item};$('#delete-transaction').hidden=kind!=='transaction'||!id;$('#delete-transaction').dataset.id=id||'';$('#editor-title').textContent=`${id?'Sửa':'Thêm'} ${kind==='category'?'danh mục':'giao dịch'}`;
+ editing={kind,id,item};$('#delete-transaction').hidden=kind!=='transaction'||!id;$('#delete-transaction').dataset.id=id||'';$('#editor-title').textContent=`${id?'Sửa':kind==='transaction'?'Ghi':'Thêm'} ${kind==='category'?'danh mục':'giao dịch'}`;
  $('#fields').innerHTML=field('Loại',`<select name="type" id="edit-type"><option value="expense">Khoản chi</option><option value="income">Khoản thu</option></select>`)+(kind==='category'?field('Tên danh mục','<input name="name" required maxlength="100" placeholder="Ví dụ: Quỹ tình yêu, Ăn uống">'):field(`Số tiền (${prefs.currency})`,'<input name="amount" required inputmode="decimal" autocomplete="off">')+field('Ngày giao dịch',`<input name="occurred_on" type="date" required value="${today()}">`)+field('Danh mục chính','<select id="parent-select"></select>')+field('Danh mục phụ (không bắt buộc)','<select id="child-select"></select>')+field('Ghi chú','<textarea name="note" maxlength="500"></textarea>'));
  const f=$('#edit-form');f.noValidate=kind==='transaction';f.elements.type.value=item?.type||'expense';
  if(kind==='category'){f.elements.name.value=item?.name||'';$('#fields').insertAdjacentHTML('beforeend',categoryIconPicker(item?.icon||'auto')+colorPicker(categoryColor(item||{name:'',color:'#1765DA'})));}
@@ -558,7 +563,7 @@ function transactionEditAge(item,now=Date.now()){
  const stamp=Number(item?.created_at_epoch);
  return Number.isFinite(stamp)&&stamp>0?Math.max(0,now/1000-stamp):Infinity;
 }
-function transactionEditRule(item,now=Date.now()){const age=transactionEditAge(item,now);return age>5*86400?'expired':age>=120?'pin':'free';}
+function transactionEditRule(item,now=Date.now()){const age=transactionEditAge(item,now);return age>5*86400?'expired':age>=120&&appPinRequired('edit')?'pin':'free';}
 function showPinSetupRequired(){
  $('#pin-required-dialog').showModal();$('#pin-required-title').focus({preventScroll:true});
 }
@@ -867,6 +872,7 @@ $('#privacy').oncontextmenu=event=>event.preventDefault();
 $('#privacy').onkeydown=event=>{if(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')){event.preventDefault();openMoneyPrivacySettings();}};
 $('#money-privacy-close').onclick=()=>$('#money-privacy-dialog').close();
 function requestViewSettings(onVerified){
+ if(!appPinRequired('view')){onVerified();return;}
  if(!auth.user?.app_pin_set){toast('Cài mật khẩu ứng dụng trước để mở Cài đặt xem.');$('#app-pin-settings').onclick();return;}
  return showAppPasscode({forceFresh:true,onVerified});
 }
@@ -899,16 +905,16 @@ $('#money-privacy-save').onclick=async()=>{
  if(moneyPrivacySaving)return;
  const error=$('#money-privacy-error');error.textContent='';
  if(navigator.onLine===false){error.textContent='Không có kết nối mạng, không thể lưu cài đặt!';return;}
- if(!auth.user?.app_pin_set){error.textContent='Cài mật khẩu ứng dụng trước để lưu cài đặt.';return;}
  const epoch=auth.epoch,userID=auth.user.id,options={expense:$('#privacy-expense').checked,income:$('#privacy-income').checked};
  moneyPrivacySaving=true;$('#money-privacy-save').disabled=true;
  try{
-  await showAppPasscode({forceFresh:true,onError:e=>{error.textContent=e.message;},onVerified:()=>{
+  const commit=()=>{
    if(epoch!==auth.epoch||!$('#money-privacy-dialog').open)return;
    (prefs.moneyPrivacyByUser??={})[userID]=options;savePreferences();
    if(options.expense&&options.income)setMoneyHidden(true);else render();
    $('#money-privacy-dialog').close();toast('✓ Đã lưu cài đặt');
-  }});
+  };
+  if(appPinRequired('view'))await showAppPasscode({forceFresh:true,onError:e=>{error.textContent=e.message;},onVerified:commit});else commit();
  }finally{if(!$('#app-pin-unlock-dialog').open){moneyPrivacySaving=false;$('#money-privacy-save').disabled=false;}}
 };
 $('#app-pin-unlock-dialog').addEventListener('close',()=>{moneyPrivacySaving=false;$('#money-privacy-save').disabled=false;});
@@ -1011,7 +1017,7 @@ function prepareAppPinFields(){
  $('#app-pin-code-title').textContent=configured?'Đổi mật khẩu ứng dụng':'Cài đặt mật khẩu';
  $('#app-pin-code-section').toggleAttribute('open',!configured);
  $('#app-pin-new').required=!configured;$('#app-pin-confirm').required=!configured;
- $('#app-pin-eye').checked=!!auth.user?.app_pin_eye;updateAppPinSaveButton();refreshFaceIDSettings();
+ $('#app-pin-eye').checked=!!auth.user?.app_pin_eye;document.querySelectorAll('[data-pin-requirement]').forEach(input=>input.checked=appPinRequired(input.dataset.pinRequirement));updateAppPinSaveButton();refreshFaceIDSettings();
 }
 $('#app-pin-settings').onclick=()=>{
  if(!auth.user)return;resetAppPinPage();prepareAppPinFields();switchView('app-security');$('#app-pin-title').focus({preventScroll:true});
@@ -1048,6 +1054,7 @@ function updateAppPinSaveButton(){
  $('#app-pin-save-label').textContent=auth.user?.app_pin_set?'Thay đổi mật khẩu ứng dụng':'Lưu mật khẩu ứng dụng';
  const pin=$('#app-pin-new').value,confirmation=$('#app-pin-confirm').value;
  $('#app-pin-save').disabled=appPinSaving||!/^[0-9]{6}$/.test(pin)||pin!==confirmation;
+ document.querySelectorAll('[data-pin-requirement]').forEach(input=>{input.disabled=appPinSaving||!auth.user?.app_pin_set;if(!auth.user?.app_pin_set)input.checked=false;});
  $('#app-pin-eye').disabled=appPinSaving||!auth.user?.app_pin_set;if(!auth.user?.app_pin_set)$('#app-pin-eye').checked=false;
 }
 $('#app-pin-new').oninput=$('#app-pin-confirm').oninput=updateAppPinSaveButton;
@@ -1055,6 +1062,7 @@ $('#app-pin-eye').onchange=()=>{
  if(!auth.user?.app_pin_set){updateAppPinSaveButton();return;}
  return saveAppPinSettings('toggle');
 };
+document.querySelectorAll('[data-pin-requirement]').forEach(input=>input.onchange=()=>{if(!auth.user?.app_pin_set){updateAppPinSaveButton();return;}return saveAppPinSettings('toggle');});
 $('#app-pin-form').onsubmit=event=>{event.preventDefault();return saveAppPinSettings('pin');};
 async function saveAppPinSettings(mode){
  if(appPinSaving)return;const pin=mode==='toggle'?'':$('#app-pin-new').value;
@@ -1063,9 +1071,9 @@ async function saveAppPinSettings(mode){
  if(!appPinAuthorization){resetAppPinPage();$('#app-pin-account-error').textContent='Vui lòng xác thực lại mật khẩu tài khoản.';return;}
  if((!auth.user?.app_pin_set||pin)&&!/^[0-9]{6}$/.test(pin)){error.textContent='Mật khẩu ứng dụng phải gồm đúng 6 chữ số.';return;}
  if(mode==='pin'&&pin!==$('#app-pin-confirm').value){error.textContent='Mật khẩu nhập lại không khớp.';return;}
- appPinSaving=true;$('#app-pin-save').disabled=true;$('#app-pin-eye').disabled=true;$('#app-pin-delete').disabled=true;
+ appPinSaving=true;updateAppPinSaveButton();$('#app-pin-save').disabled=true;$('#app-pin-eye').disabled=true;$('#app-pin-delete').disabled=true;
  const epoch=auth.epoch,version=appPinPageVersion;status.textContent='Đang lưu…';
- try{const response=await authFetch('auth_app_pin','PUT',{authorization:appPinAuthorization,new_pin:pin,require_eye:$('#app-pin-eye').checked});
+ try{const response=await authFetch('auth_app_pin','PUT',{authorization:appPinAuthorization,new_pin:pin,require_eye:$('#app-pin-eye').checked,requirements:Object.fromEntries([...document.querySelectorAll('[data-pin-requirement]')].map(input=>[input.dataset.pinRequirement,input.checked]))});
   if(epoch!==auth.epoch)return;
   if(pin){clearPinSession();try{localStorage.removeItem(faceIDStorageKey(auth.user.id));}catch{}}
   updateAccountProfile(response);if(auth.user.app_pin_eye)setMoneyHidden(true,false);
@@ -1073,7 +1081,7 @@ async function saveAppPinSettings(mode){
    status.textContent='✓ Đã lưu';status.classList.add('is-saved');
    if(mode==='pin'){ $('#app-pin-new').value='';$('#app-pin-confirm').value='';$('#app-pin-code-title').textContent='Đổi mật khẩu ứng dụng';$('#app-pin-delete').hidden=false;$('#app-pin-status').textContent='Đã cài đặt';$('#app-pin-new').required=false;$('#app-pin-confirm').required=false;refreshFaceIDSettings(); }
   }
- }catch(e){if(version!==appPinPageVersion)return;status.textContent='Chưa lưu được';if(mode==='toggle')$('#app-pin-eye').checked=!!auth.user?.app_pin_eye;if(e.code==='APP_PIN_ACCOUNT_REQUIRED'){resetAppPinPage();$('#app-pin-account-error').textContent=e.message;$('#app-pin-account-password').focus();}else error.textContent=accountError(e)||e.message;}
+ }catch(e){if(version!==appPinPageVersion)return;status.textContent='Chưa lưu được';if(mode==='toggle'){$('#app-pin-eye').checked=!!auth.user?.app_pin_eye;document.querySelectorAll('[data-pin-requirement]').forEach(input=>input.checked=appPinRequired(input.dataset.pinRequirement));}if(e.code==='APP_PIN_ACCOUNT_REQUIRED'){resetAppPinPage();$('#app-pin-account-error').textContent=e.message;$('#app-pin-account-password').focus();}else error.textContent=accountError(e)||e.message;}
  finally{appPinSaving=false;$('#app-pin-save').disabled=false;$('#app-pin-eye').disabled=false;$('#app-pin-delete').disabled=false;updateAppPinSaveButton();}
 }
 let passcodeVersion=0,passcodeBusy=false,passcodeContext=null;

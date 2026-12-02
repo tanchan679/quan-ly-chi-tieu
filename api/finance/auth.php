@@ -25,7 +25,7 @@ function currentUser() {
  if(!$u||(int)$u['session_version']!==(int)($_SESSION['version']??0)){unset($_SESSION['user_id']);revokeRememberedLogin();return null;}
  $_SESSION['last_seen']=time();return $u;
 }
-function publicUser(array $u): array {return ['id'=>(int)$u['id'],'phone'=>$u['phone'],'display_name'=>$u['display_name'],'avatar'=>$u['avatar_url']??null,'monthly_budget'=>$u['monthly_budget']??null,'category_budgets'=>json_decode($u['category_budgets']??'{}')??(object)[],'app_pin_set'=>!empty($u['app_pin_hash']),'app_pin_eye'=>!empty($u['app_pin_hash'])&&!empty($u['app_pin_eye']),'legacy_owner'=>(bool)run('SELECT id FROM ct_legacy_owner WHERE claimed_user_id=?',[$u['id']])->fetchColumn()];}
+function publicUser(array $u): array {return ['id'=>(int)$u['id'],'phone'=>$u['phone'],'display_name'=>$u['display_name'],'avatar'=>$u['avatar_url']??null,'monthly_budget'=>$u['monthly_budget']??null,'category_budgets'=>json_decode($u['category_budgets']??'{}')??(object)[],'app_pin_set'=>!empty($u['app_pin_hash']),'app_pin_requirements'=>appPinRequirements($u),'app_pin_eye'=>!empty($u['app_pin_hash'])&&!empty($u['app_pin_eye']),'legacy_owner'=>(bool)run('SELECT id FROM ct_legacy_owner WHERE claimed_user_id=?',[$u['id']])->fetchColumn()];}
 function authResponse(array $u,int $status=200): void {out(['user'=>publicUser($u),'csrf_token'=>$_SESSION['csrf']],$status);}
 function loginSession(array $u,bool $remember=true): void {session_regenerate_id(true);$_SESSION=['user_id'=>(int)$u['id'],'version'=>(int)$u['session_version'],'last_seen'=>time(),'csrf'=>bin2hex(random_bytes(32))];if($remember)issueRememberedLogin($u);}
 function normalizePhone($input): string {
@@ -172,7 +172,7 @@ function handleAuth(string $resource,string $method,array $body): void {
   $authorization=$_SESSION['app_pin_authorization']??[];$token=$body['authorization']??'';
   if(!is_string($token)||empty($authorization['token'])||!hash_equals($authorization['token'],$token)||($authorization['user_id']??0)!==(int)$u['id']||($authorization['expires']??0)<=time()||($authorization['password_hash']??'')!==$fresh['password_hash'])fail('Vui lòng xác thực lại mật khẩu tài khoản.',403,'APP_PIN_ACCOUNT_REQUIRED');
   if($resource==='auth_app_pin_delete'){
-   run('UPDATE ct_users SET app_pin_hash=NULL,app_pin_eye=0 WHERE id=?',[$u['id']]);$db->commit();
+   run('UPDATE ct_users SET app_pin_hash=NULL,app_pin_eye=0,app_pin_requirements=NULL WHERE id=?',[$u['id']]);$db->commit();
    authLimitReset('app-pin',(string)$u['id']);unset($_SESSION['app_pin_authorization'],$_SESSION['budget_authorization'],$_SESSION['faceid_challenge']);
    authResponse(run('SELECT * FROM ct_users WHERE id=?',[$u['id']])->fetch());
   }
@@ -181,14 +181,19 @@ function handleAuth(string $resource,string $method,array $body): void {
   if(!is_bool($eye))fail('Cài đặt mật khẩu ứng dụng không hợp lệ.');
   if(empty($fresh['app_pin_hash'])&&$pin==='')fail('Vui lòng cài đặt mật khẩu ứng dụng.');
   $hash=$pin!==''?password_hash($pin,PASSWORD_DEFAULT):$fresh['app_pin_hash'];
-  run('UPDATE ct_users SET app_pin_hash=?,app_pin_eye=? WHERE id=?',[$hash,$eye?1:0,$u['id']]);$db->commit();authLimitReset('app-pin',(string)$u['id']);
+  $requirements=appPinRequirements($fresh);
+  if(array_key_exists('requirements',$body)){
+   if(!is_array($body['requirements'])||array_diff(array_keys($body['requirements']),array_keys($requirements)))fail('Cài đặt yêu cầu mật khẩu không hợp lệ.');
+   foreach($body['requirements'] as $key=>$value){if(!is_bool($value))fail('Cài đặt yêu cầu mật khẩu không hợp lệ.');$requirements[$key]=$value;}
+  }
+  run('UPDATE ct_users SET app_pin_hash=?,app_pin_eye=?,app_pin_requirements=? WHERE id=?',[$hash,$eye?1:0,json_encode($requirements),$u['id']]);$db->commit();authLimitReset('app-pin',(string)$u['id']);
   authResponse(run('SELECT * FROM ct_users WHERE id=?',[$u['id']])->fetch());
  }
  if($resource==='auth_logout') {revokeRememberedLogin();$_SESSION=[];session_regenerate_id(true);$_SESSION['csrf']=bin2hex(random_bytes(32));out(['user'=>null,'csrf_token'=>$_SESSION['csrf']]);}
  if($resource==='auth_budget') {
   if(!array_key_exists('monthly_budget',$body))fail('Vui lòng nhập hạn mức chi tiêu.');
   $budget=validateMonthlyBudget($body['monthly_budget']);
-  if(!empty($u['app_pin_hash'])){
+  if(appPinRequired($u,'budget')){
    $grant=$_SESSION['budget_authorization']??[];$token=$body['budget_authorization']??null;
    if(!is_string($token)||empty($grant['token'])||!hash_equals($grant['token'],$token)||($grant['user_id']??0)!==(int)$u['id']||($grant['expires']??0)<=time()||($grant['password_hash']??'')!==$u['password_hash']||($grant['pin_hash']??'')!==$u['app_pin_hash'])fail('Vui lòng nhập mật khẩu ứng dụng để cài đặt hạn mức.',403,'APP_PIN_BUDGET_REQUIRED');
   }

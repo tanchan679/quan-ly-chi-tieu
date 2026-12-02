@@ -159,3 +159,10 @@ API POST: `auth_faceid_register_options` và `auth_faceid_register` yêu cầu g
 Nếu HTTPS kết thúc tại reverse proxy, cấu hình `CHI_TIEU_WEBAUTHN_ORIGIN=https://ten-mien-cua-ban` ở server; không nhận origin/RP từ request body hay tự tin header forwarded. Đổi domain cần đăng ký lại. Kiểm thử: `php api/finance/tests/faceid.php` dùng khóa ES256 và attestation none sinh cục bộ; `NODE_PATH=... node tests/faceid-dom.cjs` kiểm tra không chặn mở app, chỉ cấp quyền sau xác thực, timeout/hủy/offline và đóng app. Chưa thay thế kiểm thử Face ID thật trên iPhone.
 
 Cập nhật: không tự yêu cầu Face ID lúc mở app. Chỉ thử Face ID khi một thao tác cần mật khẩu ứng dụng, sau đó mới mở bàn phím 6 số nếu hủy/lỗi/không hỗ trợ. Cài đặt hạn mức yêu cầu một lần quét mới mỗi lần vào, không dùng lại grant phiên. Scope budget/transaction được gắn vào challenge phía server, không nhận scope tự khai ở bước xác nhận chữ ký.
+
+
+### Yêu cầu mật khẩu theo chức năng
+
+Chạy `api/finance/app-pin-requirements.sql` trên DB gốc trước khi cập nhật PHP. Cột `ct_users.app_pin_requirements` lưu JSON gồm `edit`, `budget`, `view`, `categories` (boolean). `auth_session` và các phản hồi tài khoản trả các cờ này trong `user.app_pin_requirements`; `PUT auth_app_pin` nhận thêm `requirements` với cùng cấu trúc, xác thực bằng `authorization` tài khoản như trước. Cài đặt yêu cầu mật khẩu tự lưu độc lập với việc đổi mã.
+
+Khi chưa có mã, các chức năng mặc định tắt và thanh gạt bị vô hiệu hoá. Tài khoản đã có mã và chưa lưu cờ mới giữ yêu cầu cũ cho sửa giao dịch, hạn mức, cài đặt xem; quản lý danh mục mặc định tắt. Tắt `edit` bỏ bước xác thực cho giao dịch sau 2 phút, nhưng giới hạn 5 ngày vẫn áp dụng phía máy chủ. Tắt `budget` bỏ yêu cầu grant hạn mức ở giao diện và API. `view` và `categories` điều khiển xác thực khi mở các màn tương ứng; lưu dialog ẩn tiền tuân theo cờ `view`.
