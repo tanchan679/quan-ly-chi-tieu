@@ -586,3 +586,25 @@ dialog:not(#editor):not(#money-privacy-dialog):not(.passcode-dialog):has(>.dialo
 #view-settings .security-switch{transition:background-color .25s ease}
 #view-settings .security-switch::after{transition:transform .25s cubic-bezier(.22,1,.36,1),background-color .25s ease}
 @media(prefers-reduced-motion:reduce){#view-settings .security-switch,#view-settings .security-switch::after{transition:none}}
+
+#privacy{transition:transform .18s ease-out,background-color .16s ease,color .16s ease}
+#privacy.hold-settings{animation:privacy-frame-grow .35s ease-out both}
+@keyframes privacy-frame-grow{from{transform:scale(1)}to{transform:scale(1.16)}}
+@media(prefers-reduced-motion:reduce){#privacy{transition:none}#privacy.hold-settings{animation:none}}
+
+.transaction-editor .amount-output{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;column-gap:0}
+.transaction-editor .amount-output output{min-width:0;flex:0 1 auto}
+.transaction-editor .transaction-amount-unlock{display:grid;place-items:center;flex:0 0 36px;margin:0;padding:0;min-height:36px}
+.transaction-editor .amount-output small{flex-basis:100%}
+
+.transaction-editor .transaction-amount-unlock{position:relative;top:-6px}
+
+#view-settings .report-visibility-choice{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;font-size:14px;font-weight:400;cursor:pointer}
+#view-settings .report-visibility-choice+.report-visibility-choice{border-top:1px solid var(--line)}
+#view-settings .report-visibility-choice input{position:absolute;right:0;width:42px;height:26px;min-height:0;margin:0;opacity:0;cursor:pointer}
+#view-settings .security-card+.view-settings-heading{margin-top:10px}
+
+#privacy .money-visibility-icon{width:23px;height:23px}
+#privacy .money-eye-backing{fill:var(--surface);stroke:var(--surface);stroke-width:3}
+#privacy[aria-pressed=true] .money-eye-backing{fill:var(--red-soft);stroke:var(--red-soft)}
+#privacy .money-eye-slash{stroke-width:2}
