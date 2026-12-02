@@ -269,8 +269,6 @@ button.profile-heading{width:calc(100% - 36px);text-align:left;color:var(--text)
 
 .entry-children button{display:inline-flex;align-items:center;justify-content:center;gap:6px}.secondary-category-icon{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}.secondary-category-icon svg{width:17px;height:17px}
 
-
-
 /* Keep long currency amounts inside the donut; JS fits the font to its actual width. */
 .donut strong{display:block;max-width:100%;min-width:0;white-space:nowrap;line-height:1.3;font-variant-numeric:tabular-nums}
 
@@ -279,8 +277,6 @@ button.profile-heading{width:calc(100% - 36px);text-align:left;color:var(--text)
 .donut>div>small{margin:0 0 6px}
 
 .donut-compact{margin:4px 0 0}
-
-
 
 /* App-controlled calendar, following the compact iOS calendar layout. */
 #quick-date-open{min-height:38px;padding:7px 10px;border-radius:9px;background:var(--surface2);font-size:14px;color:var(--blue);font-variant-numeric:tabular-nums}
@@ -495,7 +491,7 @@ button.entry-date-row#quick-date-open{width:100%;text-align:left;cursor:pointer;
 
 .budget-inline-heading .budget-title h2{font-size:13px;font-weight:650;line-height:1.5;margin:0;color:var(--text)}
 .budget-inline-heading [data-budget-report-jump]{display:inline-flex;align-items:center;font:inherit;text-align:left;min-height:32px;padding:0;color:inherit;text-decoration:none}
-.budget-inline-heading [data-budget-report-jump]:hover{color:var(--blue)}
+.budget-inline-heading [data-budget-report-jump]:is(:hover,:active,:visited){color:inherit;background:transparent;-webkit-tap-highlight-color:transparent}
 #category-budget-report:focus{outline:none}
 
 .budget-keypad-dialog{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:450px;border-radius:22px 22px 0 0;padding:6px 16px calc(16px + env(safe-area-inset-bottom));max-height:90dvh;overscroll-behavior:contain}
@@ -545,3 +541,48 @@ button.entry-date-row#quick-date-open{width:100%;text-align:left;cursor:pointer;
 @media(prefers-reduced-motion:reduce){.security-disclosure>summary,.security-disclosure-arrow{transition:none}}
 
 #faceid-settings .security-card-heading h3{font-size:15px;font-weight:600;line-height:1.5}
+
+#privacy{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+.money-privacy-choice{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;font-size:14px}.money-privacy-choice+label{border-top:1px solid var(--line)}.money-privacy-choice input{accent-color:var(--blue);width:20px;height:20px}
+#privacy:active,#search-toggle:active{background:var(--blue-soft);opacity:1}
+#privacy[aria-pressed=true]:active{background:var(--red-soft);background:color-mix(in srgb,var(--red) 16%,var(--surface))}
+@media(prefers-reduced-motion:no-preference){#privacy,#search-toggle{transition:background-color .16s ease,color .16s ease}}
+
+.security-requirements .security-toggle-copy small{font-size:11px}
+
+.money-privacy-choice.app-pin-toggle{padding:16px 0;position:relative}
+.money-privacy-choice.app-pin-toggle input{right:0;width:42px;height:26px}
+.money-privacy-choice .security-switch{margin-left:auto}
+
+#privacy{position:relative;isolation:isolate;overflow:hidden}
+
+#privacy.hold-settings svg{animation:privacy-gear-grow .35s ease-out both}
+@keyframes privacy-gear-grow{from{width:20px;height:20px;opacity:.7}to{width:28px;height:28px;opacity:1}}
+@media(prefers-reduced-motion:reduce){#privacy.hold-settings svg{animation:none;width:26px;height:26px}}
+
+.money-privacy-actions{display:flex;justify-content:flex-end;width:100%;margin-top:10px}
+
+.view-settings-heading{font-size:15px;margin:0 0 8px;font-weight:600}
+#view-settings .view-privacy-choice{padding:14px 0}
+#view-settings .view-privacy-choice+.view-privacy-choice{border-top:1px solid var(--line)}
+#view-settings .view-privacy-choice input{right:0}
+#view-settings-saved{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);z-index:20;padding:12px 22px;border:1px solid var(--green);border-radius:12px;background:var(--green-soft);color:var(--green);font-size:14px;font-weight:600;box-shadow:var(--shadow)}
+
+#money-privacy-dialog{width:calc(100% - 36px);max-width:400px;border-radius:20px;padding:12px 20px 20px;overflow:visible}
+#money-privacy-dialog>.dialog-head{position:relative;display:block;height:34px;min-height:34px;margin:0 0 2px;padding:0;transform:none}
+#money-privacy-dialog #money-privacy-title{position:absolute;top:0;left:0;padding:0;margin:0;font-size:17px;line-height:24px;outline:none}
+#money-privacy-dialog #money-privacy-close{position:absolute;top:0;right:-8px;display:grid;place-items:center;width:36px;height:34px;min-width:36px;min-height:34px;padding:0;line-height:1}
+#money-privacy-dialog #money-privacy-close svg{width:24px;height:24px}
+#money-privacy-dialog .money-privacy-choice{padding-top:10px;padding-bottom:10px}
+#money-privacy-save{width:auto;margin:0 0 0 auto;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;min-height:44px}
+#money-privacy-save svg{width:18px;height:18px}
+
+dialog:not(#editor):not(#money-privacy-dialog):not(.passcode-dialog):has(>.dialog-head),dialog:not(#editor):not(#money-privacy-dialog):not(.passcode-dialog):has(>form>.dialog-head){padding-top:10px}
+
+#view-settings .security-toggle-copy strong{font-weight:400}
+#view-settings .view-settings-heading{margin:0 2px 10px}
+
+#view-settings .security-switch{transition:background-color .25s ease}
+#view-settings .security-switch::after{transition:transform .25s cubic-bezier(.22,1,.36,1),background-color .25s ease}
+@media(prefers-reduced-motion:reduce){#view-settings .security-switch,#view-settings .security-switch::after{transition:none}}
