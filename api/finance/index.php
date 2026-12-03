@@ -22,7 +22,7 @@ function textField($v,int $max): string { if(!is_string($v)||mb_strlen(trim($v))
 function positiveID($v): int { if(filter_var($v,FILTER_VALIDATE_INT)===false||(int)$v<1) fail('ID không hợp lệ.'); return (int)$v; }
 try {
  $method=$_SERVER['REQUEST_METHOD']; $r=$_GET['resource']??'health';
- if(!in_array($r,['health','category_usage','categories','transactions','summary','balance','category_order','auth_session','auth_login','auth_register','auth_logout','auth_profile','auth_password','auth_avatar','auth_app_pin','auth_app_pin_verify','auth_app_pin_account','auth_app_pin_delete','auth_budget','auth_faceid_register_options','auth_faceid_register','auth_faceid_options','auth_faceid_verify','auth_faceid_remove'],true)) fail('Không tìm thấy API.',404);
+ if(!in_array($r,['health','category_usage','categories','transactions','summary','balance','category_order','auth_session','auth_login','auth_register','auth_logout','auth_profile','auth_password','auth_avatar','auth_app_pin','auth_app_pin_verify','auth_app_pin_account','auth_app_pin_delete','auth_budget','auth_view_settings','auth_faceid_register_options','auth_faceid_register','auth_faceid_options','auth_faceid_verify','auth_faceid_remove'],true)) fail('Không tìm thấy API.',404);
  if(!in_array($method,['GET','POST','PUT','DELETE'],true)||in_array($r,['health','summary','balance','category_usage'],true)&&$method!=='GET') fail('Phương thức không hỗ trợ.',405);
  if($r==='category_order'&&$method!=='POST') fail('Phương thức không hỗ trợ.',405);
  if((int)($_SERVER['CONTENT_LENGTH']??0)>2200000)fail('Nội dung gửi lên quá lớn.',413);
@@ -55,7 +55,7 @@ try {
    if(isset($_GET['all'])) { if($_GET['all']!=='1') fail('Bộ lọc thời gian không hợp lệ.');$args=[$uid];$where=' WHERE t.user_id=?'; }
    else { [$start,$end]=monthRange();$args=[$uid,$start,$end];$where=' WHERE t.user_id=? AND t.occurred_on>=? AND t.occurred_on<?'; }
    if(isset($_GET['type'])) { $where.=' AND t.type=?'; $args[]=validType($_GET['type']); }
-   out(run($select.$where.' ORDER BY t.occurred_on DESC,t.id DESC',$args)->fetchAll());
+   out(run($select.$where.' ORDER BY t.occurred_on DESC,t.created_at DESC,t.id DESC',$args)->fetchAll());
  }
  $id=0;
  if($method!=='POST') { $id=positiveID($_GET['id']??null);  }

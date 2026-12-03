@@ -398,9 +398,11 @@ button.entry-date-row#quick-date-open{width:100%;text-align:left;cursor:pointer;
 .security-disclosure-content>.security-summary-note{margin:14px 0 0;font-size:11px}
 .security-disclosure>summary:focus-visible{outline-offset:-3px}
 
-.transaction-edit-guard{flex-shrink:0;margin:12px 18px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--secondary);font-size:12px;line-height:1.6}
+.transaction-edit-guard{flex-shrink:0;margin:8px 14px 0;padding:6px 10px;border:1px solid color-mix(in srgb,var(--blue) 35%,var(--line));border-radius:9px;background:var(--blue-soft);box-shadow:0 2px 7px #1765da0d;color:var(--secondary);font-size:11px;line-height:1.5}
 .transaction-edit-guard p{margin:0}
-.transaction-edit-guard button{color:var(--blue);font-size:12px;font-weight:600;min-height:40px;padding:8px 0 0}
+.transaction-edit-guard{text-align:left}
+.transaction-edit-guard p{text-align:left}
+.transaction-edit-guard button{display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--blue);background:transparent;border-radius:0;font-size:12px;font-weight:600;min-height:26px;margin-top:2px;padding:3px 0;box-shadow:none}
 .transaction-amount-unlock{display:block;color:var(--blue);font-size:12px;min-height:36px;margin-top:4px;text-align:right;padding:4px 0;white-space:normal}
 .pin-required-description{font-size:14px;line-height:1.7;color:var(--secondary)}
 
@@ -637,7 +639,7 @@ main>section:is(#categories,#budget-settings,#app-security,#view-settings){paddi
 #report-day-title{font-size:15px;line-height:1.5;outline:none}
 #report-day-close{font-size:28px;flex-shrink:0;text-align:right}
 .report-day-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 16px 16px}
-.report-day-totals>div{display:grid;align-content:start;gap:4px;padding:7px 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}
+.report-day-totals>div{display:grid;align-content:start;gap:4px;padding:7px 6px 3px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}
 .report-day-totals span{font-size:12px;color:var(--secondary)}
 .report-day-totals strong{font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #report-day-content .transaction-row{padding:0 16px;background:var(--surface)}
@@ -674,3 +676,29 @@ main>section:is(#categories,#budget-settings,#app-security,#view-settings){paddi
 .report-day-rounded{position:relative;top:-3px;font-size:11px;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
 
 .report-day-totals strong.report-day-large-amount{font-size:11px}
+
+
+
+
+
+
+
+
+
+
+.profile-ecosystem{margin:12px 14px 6px;text-align:center}
+.profile-ecosystem a{display:inline-flex;align-items:baseline;gap:3px;white-space:nowrap;padding:2px 0;border-radius:8px;color:var(--muted);text-decoration:none}
+.profile-ecosystem .ecosystem-caption{font-size:10px;font-weight:400;line-height:1.6;letter-spacing:.15px}
+.profile-ecosystem .ecosystem-brand{font-size:11px;font-weight:600;line-height:1.5;letter-spacing:.3px;color:var(--secondary)}
+.profile-ecosystem a:active .ecosystem-brand{color:var(--blue)}
+
+#view-settings-saved.is-pending{background:var(--surface);border-color:var(--line);color:var(--secondary)}
+
+.transaction-edit-guard button svg{width:15px;height:15px}
+
+.budget-tease.budget-milestone-25{background:var(--green-soft)}
+.budget-milestone-25 h3{color:var(--green)}
+.budget-tease.budget-milestone-50{background:var(--blue-soft)}
+.budget-milestone-50 h3{color:var(--blue)}
+.budget-tease.budget-milestone-75{background:color-mix(in srgb,#c17a00 12%,var(--surface))}
+.budget-milestone-75 h3{color:#a86600}

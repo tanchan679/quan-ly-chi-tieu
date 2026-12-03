@@ -166,3 +166,12 @@ Cập nhật: không tự yêu cầu Face ID lúc mở app. Chỉ thử Face ID 
 Chạy `api/finance/app-pin-requirements.sql` trên DB gốc trước khi cập nhật PHP. Cột `ct_users.app_pin_requirements` lưu JSON gồm `edit`, `budget`, `view`, `categories` (boolean). `auth_session` và các phản hồi tài khoản trả các cờ này trong `user.app_pin_requirements`; `PUT auth_app_pin` nhận thêm `requirements` với cùng cấu trúc, xác thực bằng `authorization` tài khoản như trước. Cài đặt yêu cầu mật khẩu tự lưu độc lập với việc đổi mã.
 
 Khi chưa có mã, các chức năng mặc định tắt và thanh gạt bị vô hiệu hoá. Tài khoản đã có mã và chưa lưu cờ mới giữ yêu cầu cũ cho sửa giao dịch, hạn mức, cài đặt xem; quản lý danh mục mặc định tắt. Tắt `edit` bỏ bước xác thực cho giao dịch sau 2 phút, nhưng giới hạn 5 ngày vẫn áp dụng phía máy chủ. Tắt `budget` bỏ yêu cầu grant hạn mức ở giao diện và API. `view` và `categories` điều khiển xác thực khi mở các màn tương ứng; lưu dialog ẩn tiền tuân theo cờ `view`.
+
+
+### Đồng bộ Cài đặt xem
+
+Chạy `api/finance/view-settings.sql` trên DB gốc trước khi triển khai PHP. `ct_users.view_settings` lưu JSON theo tài khoản; `NULL` cho biết chưa chuyển cài đặt cũ lên server. `user.view_settings` được trả trong `auth_session` và các phản hồi tài khoản.
+
+`PUT auth_view_settings` nhận `settings` dạng bản vá: `money_privacy` (`expense`, `income`), `report_visibility` (`trend`, `report-calendar`, `expense-allocation`, `income-allocation`, `category-budget-report`) và `hide_money`. Mọi giá trị là boolean. API kiểm tra đăng nhập, tài khoản và CSRF; khoá hàng người dùng rồi chỉ ghép các trường gửi lên, tránh ghi đè các mục khác khi hai thiết bị thay đổi đồng thời.
+
+Client vẫn cache local để dùng offline và giữ bản vá chưa gửi theo từng tài khoản. Đồng bộ thường kỳ lấy cài đặt server, ghép các thay đổi local chưa gửi rồi thử lưu lại. Thiết bị mới lấy cài đặt của tài khoản; cài đặt local cũ được chuyển lên một lần khi server chưa có dữ liệu. Thông báo Lưu thành công chỉ hiện sau khi server xác nhận; thất bại giữ thay đổi chờ gửi. PIN và quyền xác thực phiên vẫn chỉ ở RAM, không nằm trong dữ liệu đồng bộ. Theme, ngôn ngữ và đơn vị tiền tệ chưa thuộc phạm vi endpoint này.
