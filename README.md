@@ -175,3 +175,9 @@ Chạy `api/finance/view-settings.sql` trên DB gốc trước khi triển khai 
 `PUT auth_view_settings` nhận `settings` dạng bản vá: `money_privacy` (`expense`, `income`), `report_visibility` (`trend`, `report-calendar`, `expense-allocation`, `income-allocation`, `category-budget-report`) và `hide_money`. Mọi giá trị là boolean. API kiểm tra đăng nhập, tài khoản và CSRF; khoá hàng người dùng rồi chỉ ghép các trường gửi lên, tránh ghi đè các mục khác khi hai thiết bị thay đổi đồng thời.
 
 Client vẫn cache local để dùng offline và giữ bản vá chưa gửi theo từng tài khoản. Đồng bộ thường kỳ lấy cài đặt server, ghép các thay đổi local chưa gửi rồi thử lưu lại. Thiết bị mới lấy cài đặt của tài khoản; cài đặt local cũ được chuyển lên một lần khi server chưa có dữ liệu. Thông báo Lưu thành công chỉ hiện sau khi server xác nhận; thất bại giữ thay đổi chờ gửi. PIN và quyền xác thực phiên vẫn chỉ ở RAM, không nằm trong dữ liệu đồng bộ. Theme, ngôn ngữ và đơn vị tiền tệ chưa thuộc phạm vi endpoint này.
+
+## Hiển thị danh mục khi nhập giao dịch
+
+Trong form thêm/sửa danh mục có hai ô tích độc lập: “Hiển thị trên danh mục chính” và “Hiển thị trên danh mục phụ”. Mặc định bật cả hai. Bỏ tích chỉ ẩn khỏi bộ chọn giao dịch; báo cáo và các giao dịch cũ giữ nguyên. Khi sửa giao dịch cũ, danh mục đã lưu vẫn hiện để không mất lựa chọn.
+
+Database hiện có cần import `api/finance/category-visibility.sql` một lần trước khi dùng bản cập nhật, hoặc chạy migration `install.php`. Hai cột mới mặc định 1, không sửa dữ liệu giao dịch.

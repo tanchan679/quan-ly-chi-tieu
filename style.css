@@ -702,3 +702,96 @@ main>section:is(#categories,#budget-settings,#app-security,#view-settings){paddi
 .budget-milestone-50 h3{color:var(--blue)}
 .budget-tease.budget-milestone-75{background:color-mix(in srgb,#c17a00 12%,var(--surface))}
 .budget-milestone-75 h3{color:#a86600}
+
+/* A compact pair of controls with matching height and corner radius. */
+.period-controls{justify-content:flex-start;gap:8px}
+.period-controls .period-tabs{flex:1;max-width:225px;height:36px;padding:3px;border-radius:10px}
+.period-controls .period-tabs button{min-height:30px;padding-top:5px;padding-bottom:5px}
+.period-navigation{display:flex;align-items:center;gap:0;flex:0 0 auto;min-width:0;height:36px;padding:0 3px;background:var(--surface2);border-radius:10px}
+.period-navigation .date-control{flex:0 0 92px;width:92px;max-width:92px;height:36px;min-height:36px}
+.period-navigation .date-compact-label{left:0;right:0;text-align:center;font-size:13px;font-weight:600;color:var(--text);letter-spacing:-.2px}
+.period-navigation #month,.period-navigation #date{height:36px;min-height:36px;max-height:36px;padding:6px 0;background-image:none}
+.period-navigation .date-control input::-webkit-calendar-picker-indicator{inset:0;width:100%;height:100%}
+.period-navigation .date-control #year{height:36px;min-height:36px;padding:6px 0;background-image:none;text-align:center;text-align-last:center;font-size:13px;font-weight:600;color:var(--text)}
+.period-navigation:has(#month:not([hidden])) .date-control,.period-navigation:has(#year:not([hidden])) .date-control{flex-basis:72px;width:72px;max-width:72px}
+.period-step{display:grid;place-items:center;flex:0 0 26px;width:26px;height:30px;padding:0;color:var(--secondary);border-radius:7px;touch-action:manipulation;transition:background .15s,color .15s}
+.period-step svg{width:14px;height:14px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover){.period-step:hover:not(:disabled){background:var(--surface);color:var(--blue)}}
+.period-step:active:not(:disabled){background:var(--surface);color:var(--blue)}
+.period-step:disabled{opacity:.25;cursor:default}
+@media(max-width:360px){
+ .period-controls{gap:6px}
+ .period-navigation{padding:0 2px}
+ .period-navigation .date-control{flex-basis:86px;width:86px;max-width:86px}
+ .period-navigation .date-compact-label{font-size:12px}
+ .period-step{flex-basis:24px;width:24px}
+ .period-tabs button{padding-left:5px;padding-right:5px}
+ .period-controls:has([data-period=all]:not([hidden])) .period-tabs button{padding-left:4px;padding-right:4px;font-size:10px}
+}
+
+
+.period-controls .period-navigation{margin-left:auto}
+
+.period-controls .period-navigation{background:transparent}
+
+/* Each tab keeps its own width when All appears or disappears. */
+.period-controls .period-tabs{flex:0 0 auto;max-width:none}
+.period-controls .period-tabs button,
+.period-controls:has([data-period=all]:not([hidden])) .period-tabs button{flex:0 0 48px;width:48px;padding-left:0;padding-right:0;font-size:11px}
+.period-controls .period-tabs button[data-period=all],
+.period-controls:has([data-period=all]:not([hidden])) .period-tabs button[data-period=all]{flex-basis:48px;width:48px}
+@media(max-width:360px){
+ .period-controls .period-tabs button,
+ .period-controls:has([data-period=all]:not([hidden])) .period-tabs button{flex-basis:40px;width:40px;font-size:11px}
+ .period-controls .period-tabs button[data-period=all],
+ .period-controls:has([data-period=all]:not([hidden])) .period-tabs button[data-period=all]{flex-basis:44px;width:44px}
+}
+@media(min-width:361px) and (max-width:400px){
+ .period-navigation .date-control{flex-basis:84px;width:84px;max-width:84px}
+ .period-navigation .date-compact-label{font-size:12px}
+ .period-step{flex-basis:20px;width:20px}
+}
+.period-navigation .date-compact-label,.period-navigation .date-control #year{font-size:14px}
+
+/* Give the arrows more of the available space without overlapping the picker. */
+.period-controls .period-navigation{padding-left:1px;padding-right:1px}
+.period-navigation .date-control{flex-basis:76px;width:76px;max-width:76px}
+.period-navigation:has(#month:not([hidden])) .date-control,.period-navigation:has(#year:not([hidden])) .date-control{flex-basis:56px;width:56px;max-width:56px}
+.period-navigation .period-step{flex-basis:34px;width:34px;height:40px}
+.period-navigation #month,.period-navigation #date,.period-navigation .date-control #year{padding:2px 0}
+@media(max-width:360px){
+ .period-navigation .date-control{flex-basis:70px;width:70px;max-width:70px}
+ .period-navigation .period-step{flex-basis:32px;width:32px}
+}
+@media(min-width:361px) and (max-width:400px){
+ .period-navigation .date-control{flex-basis:68px;width:68px;max-width:68px}
+ .period-navigation .period-step{flex-basis:28px;width:28px}
+}
+.period-navigation .period-step{transition:background .15s,color .15s}
+.period-navigation .period-step svg{transition:transform .15s}
+.period-navigation .period-step:active:not(:disabled){background:var(--blue-soft);color:var(--blue)}
+.period-navigation .period-step:active:not(:disabled) svg{transform:scale(.85)}
+@media(prefers-reduced-motion:reduce){.period-navigation .period-step,.period-navigation .period-step svg{transition:none}}
+
+header:has(.period-controls){padding-bottom:6px}
+
+.category-visibility{min-width:0;margin:20px 0;padding:0;border:0}
+.category-visibility label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:10px 13px;font-size:14px;color:var(--text);cursor:pointer}
+.category-visibility input{width:18px;height:18px;margin:0;accent-color:var(--blue);flex-shrink:0}
+
+.category-management-group+.category-management-group{margin-top:20px}
+.category-group-label{margin:0 0 6px;font-size:11px;font-weight:500;color:var(--muted);line-height:1.5}
+
+.category-name .category-secondary-note{display:block;margin-top:4px;font-size:11px;font-weight:400;color:var(--muted);line-height:1.5}
+
+.category-visibility legend{padding:0;margin-bottom:9px;font-size:13px;color:var(--secondary)}
+.category-visibility-options{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.category-visibility-options label+label{border-top:1px solid var(--line)}
+.category-visibility-options label:has(input:checked){background:var(--blue-soft)}
+
+.category-management-tabs{display:flex;gap:4px;margin:16px 14px 0;padding:4px;background:var(--surface2);border-radius:12px}
+.category-management-tabs button{flex:1;min-height:40px;padding:9px 12px;border-radius:9px;color:var(--secondary);font-size:14px;font-weight:500}
+.category-management-tabs button[aria-selected=true]{background:var(--surface);color:var(--blue);font-weight:600;box-shadow:0 1px 4px #10284c0a}
+#categories .section-head{gap:12px}
+#categories .section-head>div{min-width:0;flex:1}
+#categories .section-head .primary{flex-shrink:0}

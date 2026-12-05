@@ -59,3 +59,7 @@ Idempotency keys are now namespaced by account; request replay cannot expose ano
 Upgrade: run install.php. Legacy ownership is assigned with CLI-only `assign-legacy.php PHONE`; data is claimed when that number registers, or immediately if its account already exists. No first-registrant auto-claim. Existing IDs and amounts are preserved.
 
 Security: detailed `check-db.php` diagnostics require a server-configured `CHI_TIEU_DIAGNOSTIC_TOKEN` (32+ characters) through the Authorization Bearer header, or CLI. Authentication throttling also limits one account across IPs. Deploy both root and avatar `.htaccess` files; Nginx needs equivalent configuration. Configuration environment variables override `config.local.php`.
+
+## Category picker visibility
+
+GET categories and category_order responses include `show_primary` and `show_secondary` (0/1). Category POST/PUT accept these optional fields as JSON booleans or integers 0/1; other values return 422. POST defaults both to 1; PUT preserves omitted values. Both may be disabled independently. These are picker preferences: categories remain in reports and existing transactions, and transaction API validation is unchanged. Run install.php to migrate existing databases; existing categories default to visible in both pickers.

@@ -1,6 +1,8 @@
 <?php
+require_once __DIR__.'/category-visibility.php';
 // Run from install.php; preserve old hierarchy selections as two transaction fields.
 function migrateFlatCategories(PDO $p): void {
+ migrateCategoryVisibility($p);
  if (!$p->query("SHOW COLUMNS FROM ct_transactions LIKE 'secondary_category_id'")->fetch()) {
   $p->exec('ALTER TABLE ct_transactions ADD secondary_category_id INT UNSIGNED NULL, ADD CONSTRAINT ct_transaction_secondary FOREIGN KEY (secondary_category_id) REFERENCES ct_categories(id) ON DELETE RESTRICT');
  }
