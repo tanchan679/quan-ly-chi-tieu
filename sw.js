@@ -1,12 +1,12 @@
-const CACHE='chi-tieu-shell-v381';
-const ASSETS=['./','./index.html','./style.css?v=381','./app.js?v=381','./i18n.js?v=381','./translations.js?v=381','./manifest.webmanifest','./icons/app-192-v3.png','./icons/app-512-v3.png','./icons/apple-touch-icon-v3.png','./icons/favicon-v3.png'];
+const CACHE='chi-tieu-shell-v462';
+const ASSETS=['./','./index.html','./style.css?v=463','./app.js?v=463','./i18n.js?v=463','./translations.js?v=463','./manifest.webmanifest','./icons/app-192-v3.png','./icons/app-512-v3.png','./icons/apple-touch-icon-v3.png','./icons/favicon-v3.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('chi-tieu-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET')return;
  const url=new URL(event.request.url);
  if(url.origin!==self.location.origin||!ASSETS.some(p=>new URL(p,self.registration.scope).pathname===url.pathname))return;
- event.respondWith(fetch(event.request).then(response=>{
+ event.respondWith(fetch(event.request,{cache:'no-cache'}).then(response=>{
   if(response.ok){const copy=response.clone();event.waitUntil(caches.open(CACHE).then(cache=>cache.put(event.request,copy)));}return response;
  }).catch(()=>caches.match(event.request).then(cached=>cached||(event.request.mode==='navigate'?caches.match('./index.html'):Response.error()))));
 });

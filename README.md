@@ -25,7 +25,7 @@ API vào tại `api/finance/index.php`. PHP cần PDO MySQL, mbstring và GD. Th
 
 ## Chức năng
 
-Trang chủ liệt kê thu chi theo ngày, có tìm kiếm, lọc và sắp xếp. Biểu đồ và Báo cáo hỗ trợ ngày/tháng/năm/tất cả, nhóm theo danh mục chính hoặc phụ. Danh mục ngang cấp, có màu, icon, nhấn giữ kéo thả; không thể xóa danh mục đã có giao dịch.
+Trang chủ liệt kê thu chi theo ngày, có tìm kiếm, lọc và sắp xếp. Biểu đồ và Báo cáo hỗ trợ ngày/tháng/năm/tất cả, nhóm theo danh mục hoặc phụ. Danh mục ngang cấp, có màu, icon, nhấn giữ kéo thả; không thể xóa danh mục đã có giao dịch.
 
 Đăng ký/đăng nhập bằng số điện thoại và mật khẩu. Số điện thoại lưu đúng như nhập, không tự thêm mã quốc gia. Tôi → khung người dùng mở chi tiết tài khoản để sửa tên, thay ảnh, đổi mật khẩu và đăng xuất. Chưa có OTP hoặc chức năng quên mật khẩu.
 
@@ -134,7 +134,7 @@ Nếu đã cài mã ứng dụng, mỗi lần vào Hạn mức chi tiêu phải 
 
 Chạy `api/finance/category-budget.sql` một lần (hoặc migration) để thêm `ct_users.category_budgets`. `auth_budget` PUT nhận thêm `category_budgets` là đối tượng `{category_id: "amount"}`. Máy chủ kiểm tra danh mục chi thuộc tài khoản, số tiền không âm và tổng phân bổ bằng hạn mức tổng khi đang bật. Tắt hạn mức vẫn giữ tỷ lệ để dùng lại. Danh mục chưa phân bổ có hạn mức 0; chi phát sinh vẫn được tính vào tổng và đánh dấu vượt ở báo cáo.
 
-Sửa một danh mục tự cộng lại tổng. Sửa tổng chia lại theo tỷ lệ hiện tại, chia đều nếu chưa có tỷ lệ; phần lẻ được chia theo phần dư lớn nhất để khớp từng xu. Báo cáo theo danh mục chính (không nhân đôi giao dịch có danh mục phụ), độc lập chế độ nhóm biểu đồ. Hạn mức năm từng danh mục bằng mức tháng × 12. Phần trăm luôn hiện khi ẩn tiền; số tiền được che như các thẻ khác.
+Sửa một danh mục tự cộng lại tổng. Sửa tổng chia lại theo tỷ lệ hiện tại, chia đều nếu chưa có tỷ lệ; phần lẻ được chia theo phần dư lớn nhất để khớp từng xu. Báo cáo theo danh mục (không nhân đôi giao dịch có danh mục phụ), độc lập chế độ nhóm biểu đồ. Hạn mức năm từng danh mục bằng mức tháng × 12. Phần trăm luôn hiện khi ẩn tiền; số tiền được che như các thẻ khác.
 
 Trong Báo cáo, bấm tiêu đề Hạn mức chi tiêu để cuộn tới hạn mức theo danh mục. Chú thích biểu đồ tròn hiển thị toàn bộ nếu tối đa 10 danh mục; từ 11 danh mục trở lên hiển thị 9 danh mục đầu và mục Còn lại với tổng tỷ lệ của các mục còn lại. Danh sách chi tiết danh mục vẫn giữ đầy đủ.
 
@@ -142,9 +142,9 @@ Hạn mức tự lưu sau 700ms ngừng nhập, đóng bàn phím hoặc rời m
 
 ### Gợi ý danh mục phụ theo tần suất
 
-Chạy `api/finance/category-pair-usage.sql` để tạo `ct_category_pair_usage` và khởi tạo từ giao dịch cũ. Migration có thể chạy lại, không cộng đúp. API `category_usage` GET trả cặp danh mục và số lần dùng của riêng tài khoản. Giao dịch lưu thành công mới tăng bộ đếm; PUT chỉ tăng khi đổi cặp, sửa số tiền/ghi chú không tăng. Bộ đếm được cập nhật cùng transaction và mã yêu cầu chống ghi trùng. Danh mục phụ sắp theo tần suất giảm dần trong từng danh mục chính; bằng nhau giữ thứ tự danh mục. Thay đổi chờ đồng bộ cũng được tính trong bộ nhớ đệm của từng tài khoản.
+Chạy `api/finance/category-pair-usage.sql` để tạo `ct_category_pair_usage` và khởi tạo từ giao dịch cũ. Migration có thể chạy lại, không cộng đúp. API `category_usage` GET trả cặp danh mục và số lần dùng của riêng tài khoản. Giao dịch lưu thành công mới tăng bộ đếm; PUT chỉ tăng khi đổi cặp, sửa số tiền/ghi chú không tăng. Bộ đếm được cập nhật cùng transaction và mã yêu cầu chống ghi trùng. Danh mục phụ sắp theo tần suất giảm dần trong từng danh mục; bằng nhau giữ thứ tự danh mục. Thay đổi chờ đồng bộ cũng được tính trong bộ nhớ đệm của từng tài khoản.
 
-Bấm lại danh mục đang chọn sẽ bỏ chọn; bỏ danh mục chính đồng thời xóa danh mục phụ. Không có nút Không chọn ở dãy danh mục phụ. Lỗi lưu/kiểm tra giao dịch hiện bằng modal riêng ở lớp trên cùng, giữ nguyên form bên dưới.
+Bấm lại danh mục đang chọn sẽ bỏ chọn; bỏ danh mục đồng thời xóa danh mục phụ. Không có nút Không chọn ở dãy danh mục phụ. Lỗi lưu/kiểm tra giao dịch hiện bằng modal riêng ở lớp trên cùng, giữ nguyên form bên dưới.
 
 ### Face ID / xác thực sinh trắc học khi mở app
 
@@ -176,8 +176,10 @@ Chạy `api/finance/view-settings.sql` trên DB gốc trước khi triển khai 
 
 Client vẫn cache local để dùng offline và giữ bản vá chưa gửi theo từng tài khoản. Đồng bộ thường kỳ lấy cài đặt server, ghép các thay đổi local chưa gửi rồi thử lưu lại. Thiết bị mới lấy cài đặt của tài khoản; cài đặt local cũ được chuyển lên một lần khi server chưa có dữ liệu. Thông báo Lưu thành công chỉ hiện sau khi server xác nhận; thất bại giữ thay đổi chờ gửi. PIN và quyền xác thực phiên vẫn chỉ ở RAM, không nằm trong dữ liệu đồng bộ. Theme, ngôn ngữ và đơn vị tiền tệ chưa thuộc phạm vi endpoint này.
 
-## Hiển thị danh mục khi nhập giao dịch
+## Danh mục cha và con
 
-Trong form thêm/sửa danh mục có hai ô tích độc lập: “Hiển thị trên danh mục chính” và “Hiển thị trên danh mục phụ”. Mặc định bật cả hai. Bỏ tích chỉ ẩn khỏi bộ chọn giao dịch; báo cáo và các giao dịch cũ giữ nguyên. Khi sửa giao dịch cũ, danh mục đã lưu vẫn hiện để không mất lựa chọn.
+Trong form Thêm/Sửa danh mục, chọn “Thuộc danh mục” trước phần chọn biểu tượng. “Không có (danh mục độc lập)” tạo danh mục gốc; chọn một danh mục cùng loại thu/chi để tạo danh mục con. Chỉ có một cấp cha/con: chỉ danh mục độc lập được chọn làm cha. Danh mục đang có con không thể chuyển thành danh mục con. Không thể chọn chính danh mục đó làm cha.
 
-Database hiện có cần import `api/finance/category-visibility.sql` một lần trước khi dùng bản cập nhật, hoặc chạy migration `install.php`. Hai cột mới mặc định 1, không sửa dữ liệu giao dịch.
+Trong quản lý danh mục, bấm nhanh vào hàng để mở form sửa; nút xóa nằm trong form sửa. Nút mũi tên trên hàng mở/thu danh mục con; nhấn giữ hàng để sắp xếp. Chỉ sắp xếp giữa các danh mục cùng cha. Danh mục có con không thể xóa cho đến khi chuyển hoặc xóa các danh mục con. Khi thêm giao dịch, danh mục gốc hiện ở phần chính; phần phụ cho chọn mọi danh mục cùng loại thu/chi, trừ danh mục đang chọn. Gõ trực tiếp vào ô “Danh mục phụ” để lọc danh mục ngay trên hàng; hàng danh mục phụ giữ nguyên diện tích. Giao dịch cũ giữ nguyên danh mục đã lưu.
+
+Quan hệ cha/con sử dụng cột `ct_categories.parent_id` đã có; không cần thêm cột mới. Hai cột `show_primary`/`show_secondary` của phiên bản trước vẫn được giữ để tương thích các yêu cầu cũ, nhưng không còn ô tích trong giao diện.

@@ -5,6 +5,7 @@ require __DIR__.'/db.php';
 require __DIR__.'/auth.php';
 require __DIR__.'/category-pair-usage.php';
 require __DIR__.'/category-visibility.php';
+require __DIR__.'/category-parent.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');
 function out($data, int $status=200): void { http_response_code($status); echo json_encode(['data'=>$data],JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR); exit; }
@@ -52,7 +53,7 @@ try {
  $table=$r==='categories'?'ct_categories':'ct_transactions';
  $select="SELECT t.*,UNIX_TIMESTAMP(t.created_at) created_at_epoch,c.name category_name,c.color category_color,c.icon category_icon,s.name secondary_category_name FROM ct_transactions t JOIN ct_categories c ON c.id=t.category_id AND c.user_id=t.user_id LEFT JOIN ct_categories s ON s.id=t.secondary_category_id AND s.user_id=t.user_id";
  if($method==='GET') {
-   if($r==='categories') out(run('SELECT c.id,c.name,c.type,c.color,c.icon,c.sort_order,c.show_primary,c.show_secondary,EXISTS(SELECT 1 FROM ct_transactions t WHERE t.user_id=c.user_id AND (t.category_id=c.id OR t.secondary_category_id=c.id)) AS in_use FROM ct_categories c WHERE c.user_id=? ORDER BY c.type,c.sort_order,c.id',[$uid])->fetchAll());
+   if($r==='categories') out(run('SELECT c.id,c.name,c.type,c.color,c.icon,c.sort_order,c.parent_id,c.show_primary,c.show_secondary,EXISTS(SELECT 1 FROM ct_transactions t WHERE t.user_id=c.user_id AND (t.category_id=c.id OR t.secondary_category_id=c.id)) AS in_use FROM ct_categories c WHERE c.user_id=? ORDER BY c.type,c.sort_order,c.id',[$uid])->fetchAll());
    if(isset($_GET['all'])) { if($_GET['all']!=='1') fail('Bộ lọc thời gian không hợp lệ.');$args=[$uid];$where=' WHERE t.user_id=?'; }
    else { [$start,$end]=monthRange();$args=[$uid,$start,$end];$where=' WHERE t.user_id=? AND t.occurred_on>=? AND t.occurred_on<?'; }
    if(isset($_GET['type'])) { $where.=' AND t.type=?'; $args[]=validType($_GET['type']); }
@@ -85,6 +86,7 @@ try {
   assertTransactionEditable($freshUser,$old,$_SERVER['HTTP_X_REQUEST_ID']??'',$body['edit_authorization']??null);
  }
  if($method==='DELETE') {
+   if($r==='categories'&&run('SELECT id FROM ct_categories WHERE parent_id=? AND user_id=? LIMIT 1',[$id,$uid])->fetch())fail('Danh mục đang có danh mục con. Hãy chuyển hoặc xóa danh mục con trước.',409);
    if($r==='categories' && run('SELECT id FROM ct_transactions WHERE user_id=? AND (category_id=? OR secondary_category_id=?) LIMIT 1',[$uid,$id,$id])->fetch()) fail('Danh mục đang được dùng trong giao dịch. Không thể xóa.',409);
    run("DELETE FROM $table WHERE id=? AND user_id=?",[$id,$uid]); if($key!=='') run('INSERT INTO ct_requests(request_key,response,status,user_id) VALUES(?,?,?,?)',[$key,json_encode(['deleted'=>true]),200,$uid]); $db->commit(); out(['deleted'=>true]);
  }
@@ -93,7 +95,8 @@ try {
    $showPrimary=categoryVisibilityValue($body,'show_primary',$old??[]);
    $showSecondary=categoryVisibilityValue($body,'show_secondary',$old??[]);
    $name=textField($body['name']??null,100); if($name==='') fail('Vui lòng nhập tên danh mục.');
-   if(!empty($body['parent_id'])) fail('Các danh mục ngang cấp; không chọn danh mục cha.');
+   $parentID=validateCategoryParent(array_key_exists('parent_id',$body)?$body['parent_id']:($old['parent_id']??null),(int)$id,$type,run('SELECT id,parent_id,type FROM ct_categories WHERE user_id=?',[$uid])->fetchAll());
+   if(array_key_exists('parent_id',$body)){$showPrimary=$parentID===null?1:0;$showSecondary=$parentID===null?0:1;}
    if($id && $old['type']!==$type && run('SELECT id FROM ct_transactions WHERE user_id=? AND (category_id=? OR secondary_category_id=?) LIMIT 1',[$uid,$id,$id])->fetch()) fail('Không thể đổi loại danh mục đã có giao dịch.',409);
    if(run('SELECT id FROM ct_categories WHERE user_id=? AND name=? AND type=? AND id<>?',[$uid,$name,$type,$id])->fetch()) fail('Tên danh mục đã tồn tại.',409);
    $color=$body['color']??($old['color']??'#1765DA');
@@ -102,15 +105,15 @@ try {
    $categoryIcon=$body['icon']??($old['icon']??'auto');
    $allowedIcons=json_decode(file_get_contents(__DIR__.'/category-icons.json'),true);
    if(!is_string($categoryIcon)||!in_array($categoryIcon,$allowedIcons,true)) fail('Biểu tượng danh mục không hợp lệ.');
-   if($id) run('UPDATE ct_categories SET name=?,type=?,color=?,icon=?,show_primary=?,show_secondary=? WHERE id=? AND user_id=?',[$name,$type,$color,$categoryIcon,$showPrimary,$showSecondary,$id,$uid]);
-   else { run('INSERT INTO ct_categories(user_id,name,type,color,icon,show_primary,show_secondary,sort_order) SELECT ?,?,?,?,?,?,?,COALESCE(MAX(sort_order),0)+10 FROM ct_categories WHERE user_id=? AND type=?',[$uid,$name,$type,$color,$categoryIcon,$showPrimary,$showSecondary,$uid,$type]); $id=(int)$db->lastInsertId(); }
+   if($id) run('UPDATE ct_categories SET name=?,type=?,color=?,icon=?,parent_id=?,show_primary=?,show_secondary=? WHERE id=? AND user_id=?',[$name,$type,$color,$categoryIcon,$parentID,$showPrimary,$showSecondary,$id,$uid]);
+   else { run('INSERT INTO ct_categories(user_id,name,type,color,icon,parent_id,show_primary,show_secondary,sort_order) SELECT ?,?,?,?,?,?,?,?,COALESCE(MAX(sort_order),0)+10 FROM ct_categories WHERE user_id=? AND type=?',[$uid,$name,$type,$color,$categoryIcon,$parentID,$showPrimary,$showSecondary,$uid,$type]); $id=(int)$db->lastInsertId(); }
    $result=record($table,$id);
  } else {
    $amount=$body['amount']??'';
    if(!is_scalar($amount)||!preg_match('/^\d{1,12}(\.\d{1,2})?$/',(string)$amount)||(float)$amount<=0) fail('Số tiền phải lớn hơn 0 và tối đa 999.999.999.999,99.');
    $category=positiveID($body['category_id']??null); $c=record('ct_categories',$category); if($c['type']!==$type) fail('Danh mục không khớp loại thu chi.');
    $secondary=isset($body['secondary_category_id'])?positiveID($body['secondary_category_id']):null;
-   if($secondary!==null) { if($secondary===$category) fail('Danh mục phụ phải khác danh mục chính.'); $sc=record('ct_categories',$secondary); if($sc['type']!==$type) fail('Danh mục phụ không khớp loại thu chi.'); }
+   if($secondary!==null) { if($secondary===$category) fail('Danh mục phụ phải khác danh mục.'); $sc=record('ct_categories',$secondary); if($sc['type']!==$type) fail('Danh mục phụ không khớp loại thu chi.'); }
    $date=$body['occurred_on']??'';
    if(!is_string($date)||!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/',$date,$parts)||$parts[1]<'1000'||!checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1])) fail('Ngày giao dịch không hợp lệ.');
    $note=textField($body['note']??'',500); $args=[$type,$amount,$category,$secondary,$date,$note];

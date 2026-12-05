@@ -182,7 +182,7 @@ function handleAuth(string $resource,string $method,array $body): void {
   if(!is_bool($eye))fail('Cài đặt mật khẩu ứng dụng không hợp lệ.');
   if(empty($fresh['app_pin_hash'])&&$pin==='')fail('Vui lòng cài đặt mật khẩu ứng dụng.');
   $hash=$pin!==''?password_hash($pin,PASSWORD_DEFAULT):$fresh['app_pin_hash'];
-  $requirements=appPinRequirements($fresh);
+  $requirements=appPinRequirements(array_replace($fresh,['app_pin_hash'=>$hash]));
   if(array_key_exists('requirements',$body)){
    if(!is_array($body['requirements'])||array_diff(array_keys($body['requirements']),array_keys($requirements)))fail('Cài đặt yêu cầu mật khẩu không hợp lệ.');
    foreach($body['requirements'] as $key=>$value){if(!is_bool($value))fail('Cài đặt yêu cầu mật khẩu không hợp lệ.');$requirements[$key]=$value;}

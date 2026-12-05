@@ -1,0 +1,3 @@
+ALTER TABLE ct_categories
+ ADD COLUMN show_primary TINYINT(1) NOT NULL DEFAULT 1,
+ ADD COLUMN show_secondary TINYINT(1) NOT NULL DEFAULT 1;

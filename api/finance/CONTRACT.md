@@ -3,7 +3,7 @@ Base: `/quan-ly-chi-tieu/api/finance/index.php?resource=...`
 JSON response: `{ "data": ... }`; errors: `{ "error": "Vietnamese message" }`.
 Authenticated personal ledgers. Each category, transaction, balance and report belongs to the signed-in account. Legacy unowned data stays inaccessible until assigned by the local CLI.
 
-- GET categories → array `{id,name,type,color,sort_order,in_use}`. type: income/expense; flat, independent categories; no parent relationship.
+- GET categories → array `{id,name,type,color,sort_order,in_use}`. type: income/expense; categories include nullable `parent_id`; parent and child must belong to the same account and type.
 - POST categories `{name,type}` → 201 category.
 - PUT categories&id=N same body → category. Cannot change type while referenced by either transaction category.
 - DELETE categories&id=N → `{deleted:true}`; 409 when referenced as a primary or secondary transaction category.
@@ -18,7 +18,7 @@ Transaction fields: id, type, amount (decimal string VND, >0, up to 999999999999
 
 Mutations support optional `X-Request-ID` (10–80 alphanumeric/hyphen chars), unique per operation. Replays return the original response; do not reuse a key for another body.
 
-Secondary selection is optional, independent, must match income/expense type and differ from the primary. Summary groups only by primary category; each transaction counts once. Existing hierarchy data is migrated by install.php to primary=old parent and secondary=old child, retaining category IDs and money.
+Secondary selection is optional, must match income/expense type and differ from the primary. Existing transaction references remain valid when category hierarchy changes. Summary groups only by primary category; each transaction counts once. Existing hierarchy data is migrated by install.php to primary=old parent and secondary=old child, retaining category IDs and money.
 
 ## Dashboard range extension
 
@@ -63,3 +63,13 @@ Security: detailed `check-db.php` diagnostics require a server-configured `CHI_T
 ## Category picker visibility
 
 GET categories and category_order responses include `show_primary` and `show_secondary` (0/1). Category POST/PUT accept these optional fields as JSON booleans or integers 0/1; other values return 422. POST defaults both to 1; PUT preserves omitted values. Both may be disabled independently. These are picker preferences: categories remain in reports and existing transactions, and transaction API validation is unchanged. Run install.php to migrate existing databases; existing categories default to visible in both pickers.
+
+## Category parent selection
+
+Category GET, POST/PUT and category_order responses include nullable `parent_id`. Category POST/PUT accepts `parent_id: null|positive-id`: POST defaults to null; PUT preserves the existing parent if omitted. The parent must belong to the same account and income/expense type. Self-parenting and cycles return 422; changing type while children have another type returns 422. Deleting a category with children returns 409, even if no transactions reference it. Existing transaction references are not rewritten.
+
+The client replaces visibility checkboxes with “Thuộc danh mục”. Root categories are primary choices; every category of the same income/expense type except the selected primary is available as a secondary choice. The inline “Danh mục phụ” search field filters the existing row; hierarchy does not restrict secondary selection. Existing transaction category selections remain available during editing. Parent relationships use the existing ct_categories.parent_id column; no new column is needed. Legacy show_primary/show_secondary fields remain accepted for older clients; requests with an explicit parent_id derive them from the selected parent.
+
+Hierarchy is limited to one parent/child level: only a category with no parent may be selected as a parent. A category that already has children cannot be assigned a parent. Both constraints return 422. The picker omits child categories and offers only the independent option when editing a category that has children. Existing deeper data is not automatically rewritten.
+
+Transaction editing: from 120 seconds after creation, accounts without an application PIN must set one before editing (403 APP_PIN_NOT_SET), regardless of saved edit preferences. Before 120 seconds editing stays free. With a PIN configured, the edit protection preference still applies. Transactions older than five days remain uneditable.
