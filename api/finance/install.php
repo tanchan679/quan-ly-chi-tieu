@@ -9,6 +9,7 @@ require __DIR__.'/migrate.php';
 migrateFlatCategories($p);
 require __DIR__.'/auth-migrate.php';
 migrateAccounts($p);
+$p->exec(file_get_contents(__DIR__.'/upgrade.sql'));
 if ((int)$p->query('SELECT COUNT(*) FROM ct_categories')->fetchColumn() === 0) {
     $p->beginTransaction();
     $s=$p->prepare('INSERT INTO ct_categories(name,type,parent_id) VALUES (?,?,?)');

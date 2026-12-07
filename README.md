@@ -183,3 +183,11 @@ Trong form Thêm/Sửa danh mục, chọn “Thuộc danh mục” trước ph�
 Trong quản lý danh mục, bấm nhanh vào hàng để mở form sửa; nút xóa nằm trong form sửa. Nút mũi tên trên hàng mở/thu danh mục con; nhấn giữ hàng để sắp xếp. Chỉ sắp xếp giữa các danh mục cùng cha. Danh mục có con không thể xóa cho đến khi chuyển hoặc xóa các danh mục con. Khi thêm giao dịch, danh mục gốc hiện ở phần chính; phần phụ cho chọn mọi danh mục cùng loại thu/chi, trừ danh mục đang chọn. Gõ trực tiếp vào ô “Danh mục phụ” để lọc danh mục ngay trên hàng; hàng danh mục phụ giữ nguyên diện tích. Giao dịch cũ giữ nguyên danh mục đã lưu.
 
 Quan hệ cha/con sử dụng cột `ct_categories.parent_id` đã có; không cần thêm cột mới. Hai cột `show_primary`/`show_secondary` của phiên bản trước vẫn được giữ để tương thích các yêu cầu cũ, nhưng không còn ô tích trong giao diện.
+
+### Nâng cấp tài khoản (50.000đ)
+
+Trong Tôi, nút **Nâng cấp tài khoản** hiển thị QR `uploads/qr_vietcombank.png`, hướng dẫn chuyển 50.000đ và gửi ảnh bằng chứng. Không tự động xác nhận thanh toán. Yêu cầu chờ quản trị viên duyệt; bị từ chối có lý do. Người dùng có thể huỷ yêu cầu đang chờ hoặc bị từ chối để gửi ảnh lại. Huỷ yêu cầu không hoàn tiền giao dịch ngân hàng.
+
+Database hiện có: chạy `php api/finance/upgrade-migrate.php` với cấu hình kết nối hợp lệ. Cài mới bằng `install.php` tự tạo bảng. Cấu hình `upgrade_admin_ids => [ID_TAI_KHOAN]` trong mảng trả về của `api/finance/config.local.php`, hoặc biến môi trường `CHI_TIEU_UPGRADE_ADMIN_IDS=1,2`. Mặc định không ai có quyền duyệt; không tự cấp quyền theo người đăng ký đầu tiên. Đăng nhập lại/tải lại hồ sơ để hiện nút **Duyệt nâng cấp tài khoản**. Trạng thái nâng cấp được lưu bằng yêu cầu approved; chưa quy định thời hạn hay tính năng trả phí vì chưa có yêu cầu.
+
+Bằng chứng lưu trong database, không có URL công khai; API kiểm tra chủ tài khoản hoặc quyền quản trị. Hợp đồng API và trạng thái: `docs/account-upgrade-api.md`.

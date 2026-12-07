@@ -253,9 +253,39 @@ Object.assign(icons,{
  'headphones':'<path d="M3 14v-2a9 9 0 0 1 18 0v2M3 13h4v7H5a2 2 0 0 1-2-2zm14 0h4v5a2 2 0 0 1-2 2h-2z"/>',
  'misc':'<path d="M4 6h16l2 4H2zM4 10v10h16V10M8 15h.1m3.9 0h.1m3.9 0h.1"/>'
 });
-const categoryIconGroups=[["Yêu thích & gia đình", [["social", "Giao lưu"], ["ceremony", "Hiếu hỉ, tiền mừng"], ["auto", "Tự động"], ["love-fund", "Quỹ tình yêu"], ["heart", "Tình yêu"], ["couple", "Hẹn hò"], ["ring", "Cưới hỏi"], ["flower", "Hoa"], ["gift", "Quà tặng"], ["cake", "Sinh nhật"], ["baby", "Em bé"], ["family", "Gia đình"], ["pet", "Thú cưng"], ["donate", "Cho tặng"]]], ["Tiền bạc & công việc", [["salary", "Lương"], ["bonus", "Thưởng"], ["storefront", "Kinh doanh"], ["other-income", "Thu khác"], ["invoice", "Hóa đơn dịch vụ"], ["tax", "Thuế"], ["wallet", "Ví tiền"], ["piggy", "Tiết kiệm"], ["bank", "Ngân hàng"], ["card", "Thẻ"], ["cash", "Tiền mặt"], ["coins", "Tiền lẻ"], ["invest", "Đầu tư"], ["target", "Mục tiêu"], ["loan", "Vay nợ"], ["work", "Công việc"], ["report", "Hóa đơn"], ["shield", "Bảo hiểm"]]], ["Ăn uống", [["rice", "Cơm"], ["bread", "Bánh mì"], ["groceries", "Đi chợ, thực phẩm"], ["food", "Ăn uống"], ["coffee", "Cà phê"], ["burger", "Ăn nhanh"], ["pizza", "Pizza"], ["noodles", "Bún phở"], ["fruit", "Trái cây"], ["drink", "Đồ uống"], ["beer", "Ăn nhậu"]]], ["Đi lại & du lịch", [["motorbike", "Xe máy"], ["taxi", "Taxi, xe công nghệ"], ["ticket", "Vé xe, vé tàu"], ["travel", "Xe buýt"], ["car", "Ô tô"], ["bike", "Xe đạp"], ["fuel", "Xăng xe"], ["parking", "Gửi xe"], ["plane", "Máy bay"], ["boat", "Tàu thuyền"], ["hotel", "Khách sạn"], ["beach", "Nghỉ dưỡng"], ["suitcase", "Hành lý"], ["globe", "Du lịch"]]], ["Nhà cửa & mua sắm", [["rent", "Tiền thuê nhà"], ["delivery", "Giao hàng"], ["laundry", "Giặt ủi"], ["house", "Nhà ở"], ["electricity", "Tiền điện"], ["water", "Tiền nước"], ["wifi", "Internet"], ["repair", "Sửa chữa"], ["furniture", "Nội thất"], ["clean", "Dọn dẹp"], ["shop", "Mua sắm"], ["bag", "Túi xách"], ["clothes", "Quần áo"], ["shoe", "Giày dép"], ["beauty", "Mỹ phẩm"], ["hair", "Cắt tóc"]]], ["Sức khỏe & học tập", [["dental", "Nha khoa"], ["tuition", "Học phí"], ["health", "Sức khỏe"], ["pill", "Thuốc"], ["hospital", "Khám bệnh"], ["fitness", "Tập luyện"], ["sport", "Thể thao"], ["school", "Học tập"], ["book", "Sách"]]], ["Giải trí & công nghệ", [["headphones", "Tai nghe"], ["misc", "Chi phí khác"], ["game", "Trò chơi"], ["cinema", "Xem phim"], ["music", "Âm nhạc"], ["camera", "Chụp ảnh"], ["phone", "Điện thoại"], ["laptop", "Máy tính"], ["cloud", "Lưu trữ"], ["code", "Phần mềm"], ["printer", "In ấn"], ["subscription", "Đăng ký"], ["calendar", "Sự kiện"], ["star", "Sở thích"], ["user", "Cá nhân"], ["grid", "Khác"]]]];
+Object.assign(icons,{
+ 'wedding':'<path d="M14 12a5 5 0 1 1-4-5m0 5a5 5 0 1 0 4-5M9 4l3-3 3 3-3 3z"/>',
+ 'housewarming':'<path d="M2 10l10-8 10 8M5 9v12h14V9m-7 9-4-4c-2-3 2-5 4-2 2-3 6-1 4 2z"/>',
+ 'gift-money':'<path d="M5 3h14v9H5zM9 7h6M2 18l4-4h5a2 2 0 0 1 0 4H8m-4 3 5 1 12-6a2 2 0 0 0-2-3l-5 3"/>',
+ 'red-envelope':'<path d="M6 2h12v20H6zM6 5l6 5 6-5m-9 9h6m-5 3h4"/>',
+ 'dining-out':'<path d="M2 18h20M4 15a8 8 0 0 1 16 0zM12 7V4m-2 0h4M5 21h14"/>',
+ 'pantry':'<path d="M3 9h12l-2 12H5zM5 9V4h8v5m-6 4h4m-4 4h4m6-7h5v11h-5zm0-3h5"/>',
+ 'party':'<path d="m3 21 4-13 9 9zM9 12l-2 5m6-4 5-7m-2 8 5-2M10 6l2-3m7 1 2-2m-2 7h2"/>',
+ 'fruit-snacks':'<path d="M10 9c-5-4-10 1-7 7 2 5 5 4 7 3 2 1 4 2 6-1M10 9V4m0 3c4 0 6-2 6-4-4 0-6 2-6 4m5 5h7l-1 9h-5z"/>',
+ 'fashion':'<path d="m7 3-5 3 2 4 3-1v6h8V9l3 1 2-4-5-3c-2 3-6 3-8 0Zm7 13 4 1 2 3h2v2H11v-4z"/>',
+ 'personal-care':'<path d="M4 10h8v12H4zM6 10V6h4v4M8 6V3h5m3 6 5 2-1 8h-3zm0 10h4v3h-4z"/>',
+ 'appliances':'<path d="M5 2h14v20H5zM5 9h14M8 5v2m0 5v4"/>',
+ 'electronics':'<path d="M2 4h17v12H2zm4 17h7m-3-5v5m5-11h7v12h-7zm3 9h1"/>'
+});
+const categoryIconGroups=[["Yêu thích & gia đình", [["wedding", "Mừng cưới"], ["housewarming", "Mừng tân gia"], ["gift-money", "Tiền biếu"], ["red-envelope", "Lì xì"], ["social", "Giao lưu"], ["ceremony", "Hiếu hỉ, tiền mừng"], ["auto", "Tự động"], ["love-fund", "Quỹ tình yêu"], ["heart", "Tình yêu"], ["couple", "Hẹn hò"], ["ring", "Cưới hỏi"], ["flower", "Hoa"], ["gift", "Quà tặng"], ["cake", "Sinh nhật"], ["baby", "Em bé"], ["family", "Gia đình"], ["pet", "Thú cưng"], ["donate", "Cho tặng"]]], ["Tiền bạc & công việc", [["salary", "Lương"], ["bonus", "Thưởng"], ["storefront", "Kinh doanh"], ["other-income", "Thu khác"], ["invoice", "Hóa đơn dịch vụ"], ["tax", "Thuế"], ["wallet", "Ví tiền"], ["piggy", "Tiết kiệm"], ["bank", "Ngân hàng"], ["card", "Thẻ"], ["cash", "Tiền mặt"], ["coins", "Tiền lẻ"], ["invest", "Đầu tư"], ["target", "Mục tiêu"], ["loan", "Vay nợ"], ["work", "Công việc"], ["report", "Hóa đơn"], ["shield", "Bảo hiểm"]]], ["Ăn uống", [["dining-out", "Ăn ngoài"], ["pantry", "Thực phẩm, gia vị"], ["party", "Tiệc tùng"], ["fruit-snacks", "Hoa quả, ăn vặt"], ["rice", "Cơm"], ["bread", "Bánh mì"], ["groceries", "Đi chợ, thực phẩm"], ["food", "Ăn uống"], ["coffee", "Cà phê"], ["burger", "Ăn nhanh"], ["pizza", "Pizza"], ["noodles", "Bún phở"], ["fruit", "Trái cây"], ["drink", "Đồ uống"], ["beer", "Ăn nhậu"]]], ["Đi lại & du lịch", [["motorbike", "Xe máy"], ["taxi", "Taxi, xe công nghệ"], ["ticket", "Vé xe, vé tàu"], ["travel", "Xe buýt"], ["car", "Ô tô"], ["bike", "Xe đạp"], ["fuel", "Xăng xe"], ["parking", "Gửi xe"], ["plane", "Máy bay"], ["boat", "Tàu thuyền"], ["hotel", "Khách sạn"], ["beach", "Nghỉ dưỡng"], ["suitcase", "Hành lý"], ["globe", "Du lịch"]]], ["Nhà cửa & mua sắm", [["fashion", "Quần áo, giày dép"], ["personal-care", "Đồ dùng cá nhân"], ["appliances", "Gia dụng, điện máy"], ["rent", "Tiền thuê nhà"], ["delivery", "Giao hàng"], ["laundry", "Giặt ủi"], ["house", "Nhà ở"], ["electricity", "Tiền điện"], ["water", "Tiền nước"], ["wifi", "Internet"], ["repair", "Sửa chữa"], ["furniture", "Nội thất"], ["clean", "Dọn dẹp"], ["shop", "Mua sắm"], ["bag", "Túi xách"], ["clothes", "Quần áo"], ["shoe", "Giày dép"], ["beauty", "Mỹ phẩm"], ["hair", "Cắt tóc"]]], ["Sức khỏe & học tập", [["dental", "Nha khoa"], ["tuition", "Học phí"], ["health", "Sức khỏe"], ["pill", "Thuốc"], ["hospital", "Khám bệnh"], ["fitness", "Tập luyện"], ["sport", "Thể thao"], ["school", "Học tập"], ["book", "Sách"]]], ["Giải trí & công nghệ", [["electronics", "Đồ công nghệ"], ["headphones", "Tai nghe"], ["misc", "Chi phí khác"], ["game", "Trò chơi"], ["cinema", "Xem phim"], ["music", "Âm nhạc"], ["camera", "Chụp ảnh"], ["phone", "Điện thoại"], ["laptop", "Máy tính"], ["cloud", "Lưu trữ"], ["code", "Phần mềm"], ["printer", "In ấn"], ["subscription", "Đăng ký"], ["calendar", "Sự kiện"], ["star", "Sở thích"], ["user", "Cá nhân"], ["grid", "Khác"]]]];
 const categoryIconChoices=categoryIconGroups.flatMap(group=>group[1]);
-function categorySymbol(c){return c?.icon&&c.icon!=='auto'&&icons[c.icon]?c.icon:catStyle(c?.name||'').icon;}
+const categoryIconsByName=new Map([
+ ["quà tặng", "gift"],
+ ["hiếu hỉ, quà", "ceremony"],
+ ["mừng cưới", "wedding"],
+ ["mừng tân gia", "housewarming"],
+ ["tiền biếu", "gift-money"],
+ ["lì xì", "red-envelope"],
+ ["ăn ngoài", "dining-out"],
+ ["thực phẩm, gia vị", "pantry"],
+ ["tiệc tùng", "party"],
+ ["hoa quả, ăn vặt", "fruit-snacks"],
+ ["quần áo, giày dép", "fashion"],
+ ["đồ dùng cá nhân", "personal-care"],
+ ["gia dụng, điện máy", "appliances"],
+ ["đồ công nghệ", "electronics"],
+]);
+function categorySymbol(c){return c?.icon&&c.icon!=='auto'&&icons[c.icon]?c.icon:categoryIconsByName.get(c?.name?.trim().toLocaleLowerCase('vi'))||catStyle(c?.name||'').icon;}
 function iconSearchText(value){return value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');}
 function iconPickerResults(selected,search=''){const needle=iconSearchText(search.trim());const sections=categoryIconGroups.map(([title,items])=>{const found=items.filter(([value,label])=>!needle||iconSearchText(label+' '+title+' '+I18N.t(label)+' '+I18N.t(title)).includes(needle));return found.length?`<div class="icon-group-title">${esc(title)}</div>${found.map(([value,label])=>`<button type="button" data-category-icon="${value}" class="${value===selected?'selected':''}" title="${esc(label)}" aria-label="${esc(label)}" aria-pressed="${value===selected}">${icon(value==='auto'?'grid':value)}<small>${esc(label)}</small></button>`).join('')}`:'';}).join('');return sections||'<p class="icon-search-empty">Không tìm thấy biểu tượng. Thử từ khác nhé.</p>';}
 function categoryIconPicker(selected){const label=categoryIconChoices.find(([value])=>value===selected)?.[1]||'Tự động';return `<div class="field"><span>Biểu tượng · <span id="chosen-icon-label">${esc(label)}</span></span><input type="hidden" id="category-icon" name="icon" value="${esc(selected)}"><input id="icon-search" type="search" placeholder="Tìm icon: tình yêu, ăn uống, xe…" aria-label="Tìm biểu tượng" autocomplete="off"><div id="icon-results" class="category-icon-palette" role="group" aria-label="Chọn biểu tượng">${iconPickerResults(selected)}</div></div>`;}
@@ -1652,6 +1682,45 @@ $('#month').onchange=()=>{if(!/^\d{4}-(0[1-9]|1[0-2])$/.test($('#month').value))
 window.addEventListener('online',sync);window.addEventListener('offline',()=>{connected=false;render();});
 window.addEventListener('focus',sync);setInterval(()=>{if(navigator.onLine)sync();},60000);
 if('serviceWorker'in navigator&&window.isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Chưa thể lưu app offline. Hãy tải lại khi có mạng.'));
+let upgradeRequest=null,upgradeBusy=false,upgradePreviewURL=null;
+function upgradeRender(data){
+ upgradeRequest=data.request;const status=upgradeRequest?.status||'none';
+ $('#upgrade-state').textContent={none:'Chưa gửi bằng chứng thanh toán',pending:'Đang chờ duyệt',rejected:'Từ chối',cancelled:'Đã huỷ yêu cầu. Bạn có thể gửi lại bằng chứng.',approved:'Đã nâng cấp tài khoản'}[status]||'';
+ $('#upgrade-reason').textContent=status==='rejected'?`Lý do: ${upgradeRequest.reason}`:'';
+ $('#upgrade-form').hidden=!['none','cancelled'].includes(status);$('#upgrade-cancel').hidden=!['pending','rejected'].includes(status);
+}
+async function upgradeLoad(){const epoch=auth.epoch;$('#upgrade-error').textContent='';try{const data=await api('upgrade');if(epoch===auth.epoch)upgradeRender(data);}catch(e){if(epoch===auth.epoch)$('#upgrade-error').textContent=accountError(e)||e.message;}}
+$('#upgrade-open').onclick=()=>{
+ upgradeRequest=null;$('#upgrade-form').hidden=true;$('#upgrade-cancel').hidden=true;$('#upgrade-state').textContent='Đang tải trạng thái…';$('#upgrade-reason').textContent='';$('#upgrade-file').value='';$('#upgrade-preview').hidden=true;
+ if(upgradePreviewURL)URL.revokeObjectURL(upgradePreviewURL);upgradePreviewURL=null;
+ $('#upgrade-transfer').textContent=`NANG CAP ${auth.user.id} ${auth.user.phone}`;$('#upgrade-dialog').showModal();upgradeLoad();
+};
+$('#upgrade-refresh').onclick=upgradeLoad;
+$('#upgrade-file').onchange=()=>{if(upgradePreviewURL)URL.revokeObjectURL(upgradePreviewURL);const file=$('#upgrade-file').files?.[0];upgradePreviewURL=file?URL.createObjectURL(file):null;$('#upgrade-preview').hidden=!file;if(file)$('#upgrade-preview').src=upgradePreviewURL;};
+async function upgradePrepare(file){
+ if(!file||file.size>8*1024*1024||!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('Chọn ảnh JPG, PNG hoặc WebP nhỏ hơn 8 MB.');
+ const url=URL.createObjectURL(file);try{const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('Không thể đọc ảnh.'));img.src=url;});
+ const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const image=canvas.toDataURL('image/jpeg',.86);if(image.length>2000000)throw new Error('Ảnh còn quá lớn. Hãy chọn ảnh nhỏ hơn.');return image;
+ }finally{URL.revokeObjectURL(url);}
+}
+async function upgradeMutate(method){
+ if(upgradeBusy)return;upgradeBusy=true;const epoch=auth.epoch,id=upgradeRequest?.id;$('#upgrade-submit').disabled=true;$('#upgrade-cancel').disabled=true;$('#upgrade-error').textContent='';
+ try{const body=method==='POST'?{image:await upgradePrepare($('#upgrade-file').files?.[0])}:null;if(epoch!==auth.epoch)return;const data=await api('upgrade',method,body,id);if(epoch===auth.epoch){upgradeRender(data);$('#upgrade-file').value='';$('#upgrade-preview').hidden=true;toast(method==='POST'?'Đã gửi bằng chứng. Đang chờ duyệt.':'Đã huỷ yêu cầu. Bạn có thể gửi lại bằng chứng.');}}
+ catch(e){if(epoch===auth.epoch){$('#upgrade-error').textContent=accountError(e)||e.message;if(e.status===409)await upgradeLoad();}}finally{upgradeBusy=false;$('#upgrade-submit').disabled=false;$('#upgrade-cancel').disabled=false;}
+}
+$('#upgrade-form').onsubmit=e=>{e.preventDefault();upgradeMutate('POST');};$('#upgrade-cancel').onclick=()=>upgradeMutate('DELETE');
+async function upgradeReviewLoad(){
+ const epoch=auth.epoch;$('#upgrade-review-list').replaceChildren();$('#upgrade-review-error').textContent='Đang tải…';
+ try{const rows=await api('upgrade_review');if(epoch!==auth.epoch)return;$('#upgrade-review-error').textContent=rows.length?'':'Chưa có yêu cầu.';
+ for(const row of rows){const card=document.createElement('article');card.className='upgrade-review-card';const title=document.createElement('strong');title.textContent=`${row.display_name} · ${row.phone}`;const state=document.createElement('p');state.textContent=`50.000đ · ${{pending:'Đang chờ duyệt',approved:'Đã duyệt',rejected:'Từ chối'}[row.status]} · ${row.created_at}`;card.append(title,state);
+ const button=document.createElement('button');button.textContent='Xem bằng chứng';button.onclick=async()=>{button.disabled=true;try{const url=new URL('api/finance/index.php',location.href);url.search=new URLSearchParams({resource:'upgrade_proof',id:row.id});const response=await fetch(url,{credentials:'same-origin',cache:'no-store',headers:{'X-Account-ID':String(auth.user.id)}});if(!response.ok)throw new Error('Không thể tải bằng chứng.');const blob=await response.blob();if(epoch!==auth.epoch)return;const img=document.createElement('img');img.alt='Bằng chứng thanh toán';const src=URL.createObjectURL(blob);img.onload=img.onerror=()=>URL.revokeObjectURL(src);img.src=src;button.replaceWith(img);}catch(e){$('#upgrade-review-error').textContent=e.message;button.disabled=false;}};card.append(button);
+ if(row.status==='pending'){const reason=document.createElement('textarea');reason.maxLength=500;reason.placeholder='Lý do từ chối';reason.setAttribute('aria-label','Lý do từ chối');card.append(reason);for(const [status,label] of [['approved','Duyệt nâng cấp'],['rejected','Từ chối']]){const action=document.createElement('button');action.textContent=label;action.onclick=async()=>{const buttons=card.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);try{await api('upgrade_review','PUT',{id:row.id,status,reason:reason.value.trim()});if(epoch===auth.epoch)await upgradeReviewLoad();}catch(e){if(epoch===auth.epoch)$('#upgrade-review-error').textContent=accountError(e)||e.message;}finally{buttons.forEach(b=>b.disabled=false);}};card.append(action);}}
+ else if(row.reason){const reason=document.createElement('p');reason.textContent=row.reason;card.append(reason);}$('#upgrade-review-list').append(card);}
+ }catch(e){if(epoch===auth.epoch)$('#upgrade-review-error').textContent=accountError(e)||e.message;}
+}
+$('#upgrade-review-open').onclick=()=>{$('#upgrade-review-list').replaceChildren();$('#upgrade-review-dialog').showModal();upgradeReviewLoad();};$('#upgrade-review-refresh').onclick=upgradeReviewLoad;
+setInterval(()=>{if(auth.user&&$('#upgrade-dialog').open&&!upgradeBusy)upgradeLoad();},30000);
+
 let authMode='login';
 const activeAccountKey='so-thu-chi-active-account';
 function emptyLedger(){return {modelVersion:2,categories:[],months:{},queue:[]};}
@@ -1659,6 +1728,7 @@ function phoneLabel(phone){return String(phone||'');}
 function cacheProfile(user){try{localStorage.setItem(activeAccountKey,JSON.stringify(user));}catch{}}
 function renderProfile(){
  if(!auth.user)return;
+ $('#upgrade-review-open').hidden=!auth.user.upgrade_admin;
  $('#profile-name').textContent=auth.user.display_name||'Người dùng';$('#profile-phone').textContent=phoneLabel(auth.user.phone);
  const avatar=typeof auth.user.avatar==='string'&&/^uploads\/avatars\/[a-f0-9]{48}\.jpg$/.test(auth.user.avatar)?new URL(auth.user.avatar,location.href).href:null;
  $('#profile-avatar-image').hidden=!avatar;$('#profile-avatar-fallback').hidden=!!avatar;
