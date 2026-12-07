@@ -28,6 +28,11 @@ function handleUpgrade(string $resource,string $method,array $body,array $user):
   header('Content-Type: '.$proof['proof_mime']);header('Content-Disposition: inline; filename="payment-proof"');echo $proof['proof'];exit;
  }
  $fields='id,user_id,status,reason,created_at,reviewed_at';
+ if($resource==='upgrade_pending_count'){
+  if(!$admin)fail('Bạn không có quyền duyệt nâng cấp.',403);
+  if($method!=='GET')fail('Phương thức không hỗ trợ.',405);
+  out(['pending'=>(int)run("SELECT COUNT(*) FROM ct_upgrade_requests WHERE status='pending'")->fetchColumn()]);
+ }
  if($resource==='upgrade_review'){
   if(!$admin)fail('Bạn không có quyền duyệt nâng cấp.',403);
   if($method==='GET')out(run("SELECT r.id,r.user_id,r.status,r.reason,r.created_at,r.reviewed_at,u.display_name,u.phone FROM ct_upgrade_requests r JOIN ct_users u ON u.id=r.user_id WHERE r.status<>'cancelled' ORDER BY r.created_at DESC LIMIT 100")->fetchAll());

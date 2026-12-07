@@ -4,6 +4,7 @@ All requests use the existing session, X-Account-ID and (for writes) X-CSRF-Toke
 - `POST ?resource=upgrade`: {image: JPEG/PNG/WebP data URL}; creates pending request, 201. Only absent/cancelled requests can submit. Maximum decoded image 1.5 MB, 4096 pixels per side.
 - `DELETE ?resource=upgrade`: {id}; pending/rejected → cancelled. Approved cannot cancel.
 - `GET ?resource=upgrade_review`: administrator list, newest 100 requests.
+- `GET ?resource=upgrade_pending_count`: administrator only, returns `{"pending": number}` for all pending requests.
 - `PUT ?resource=upgrade_review`: {id,status:approved|rejected,reason}; pending only. Rejection requires reason.
 - `GET ?resource=upgrade_proof&id=...`: authenticated binary image, owner or administrator only; no cache.
 States: absent → pending → approved/rejected; pending/rejected → cancelled → pending.
