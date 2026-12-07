@@ -3,7 +3,8 @@ function upgradeAdmin(array $user): bool {
  $config=require __DIR__.'/config.php';
  $ids=getenv('CHI_TIEU_UPGRADE_ADMIN_IDS');
  $ids=$ids===false?($config['upgrade_admin_ids']??[]):explode(',',$ids);
- return in_array((int)$user['id'],array_map('intval',(array)$ids),true);
+ return in_array((int)$user['id'],array_map('intval',(array)$ids),true)
+  || in_array($user['phone']??null,(array)($config['upgrade_admin_phones']??[]),true);
 }
 function upgradeImage($value): array {
  if(!is_string($value)||!preg_match('#^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$#D',$value,$match))fail('Vui lòng chọn ảnh JPG, PNG hoặc WebP.');
