@@ -211,11 +211,11 @@ button.profile-heading{width:calc(100% - 36px);text-align:left;color:var(--text)
     grid-template-columns: auto minmax(0, 1fr);
     gap: 12px 14px;
     padding: 16px;
+    cursor: pointer;
 }
 .profile-heading .profile-avatar {
     width: 64px;
     height: 64px;
-    cursor: default;
 }
 .profile-heading .profile-avatar svg{width:32px;height:32px}
 .profile-heading .profile-identity{display:grid;gap:3px}
@@ -936,7 +936,7 @@ header:has(.period-controls){padding-bottom:6px}
 .upgrade-sparkle span{animation:upgrade-twinkle 1.8s ease-in-out infinite}
 @keyframes upgrade-shine{0%,20%{transform:translateX(-65%)}80%,100%{transform:translateX(65%)}}
 @keyframes upgrade-twinkle{50%{opacity:.3;transform:scale(.75)}}
-.upgrade-content{display:grid;gap:16px;padding:8px 4px;line-height:1.65}.upgrade-content p{margin:0}.upgrade-price{font-size:32px;font-weight:800;color:#a06a08}.upgrade-qr{width:min(100%,300px);height:auto;justify-self:center;border-radius:14px;background:white}.upgrade-preview{max-width:100%;max-height:360px;object-fit:contain;margin:12px auto}.upgrade-content form{display:grid;gap:12px}#upgrade-state{padding:12px;border-radius:12px;background:#d9a53b20;font-weight:700}.upgrade-review-card{border:1px solid #bca46566;border-radius:14px;padding:16px;margin:16px 0;display:grid;gap:12px}.upgrade-review-card img{width:100%;max-height:420px;object-fit:contain}.upgrade-review-card textarea{width:100%;min-height:80px}.upgrade-review-card p{margin:0;overflow-wrap:anywhere}
+.upgrade-content{display:grid;gap:16px;padding:8px 4px;line-height:1.65}.upgrade-content p{margin:0}.upgrade-qr{width:min(100%,300px);height:auto;justify-self:center;border-radius:14px;background:white}.upgrade-preview{max-width:100%;max-height:360px;object-fit:contain;margin:12px auto}.upgrade-content form{display:grid;gap:12px}.upgrade-review-card{border:1px solid #bca46566;border-radius:14px;padding:16px;margin:16px 0;display:grid;gap:12px}.upgrade-review-card img{width:100%;max-height:420px;object-fit:contain}.upgrade-review-card textarea{width:100%;min-height:80px}.upgrade-review-card p{margin:0;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.upgrade-sparkle::after,.upgrade-sparkle span{animation:none}}
 
 .profile-name-button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0;text-align:left;min-height:32px;color:var(--text)}
@@ -971,4 +971,355 @@ header:has(.period-controls){padding-bottom:6px}
 }
 #upgrade-review-open .profile-chevron {
     line-height: 1;
+}
+
+.profile-vip {
+    display: inline-block;
+    margin-inline-start: 5px;
+    padding: 1px 4px;
+    border: 1px solid #d4a746;
+    border-radius: 999px;
+    background: linear-gradient(115deg, #fff7dc, #efd28c);
+    color: #62410c;
+    box-shadow: inset 0 1px #fff9, 0 1px 4px #a6782926;
+    font-size: 8px;
+    font-weight: 750;
+    letter-spacing: .06em;
+    line-height: 1.4;
+    vertical-align: middle;
+    position: relative;
+    top: -6px;
+    white-space: nowrap;
+}
+.profile-standard {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+    color: var(--blue);
+    box-shadow: none;
+    letter-spacing: normal;
+}
+.profile-vip[hidden],
+.profile-heading .upgrade-sparkle[hidden] {
+    display: none;
+}
+
+#vip-management .category-grid,
+#vip-upgrade .category-grid {
+    max-width: 600px;
+    margin-inline: auto;
+}
+#vip-upgrade .upgrade-content {
+    gap: 12px;
+    padding: 0;
+}
+#vip-upgrade .upgrade-step,
+#vip-upgrade .upgrade-status-card {
+    margin: 0;
+}
+#vip-upgrade .upgrade-step:not([hidden]) {
+    display: grid;
+    gap: 12px;
+}
+#vip-upgrade [hidden] {
+    display: none;
+}
+.upgrade-step-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.upgrade-step-heading h3 {
+    font-size: 15px;
+}
+.upgrade-step-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: var(--blue-soft);
+    color: var(--blue);
+}
+#vip-upgrade p {
+    font-size: 13px;
+    color: var(--secondary);
+}
+#upgrade-reason-field {
+    display: grid;
+    gap: 6px;
+    margin: 4px 0;
+}
+#upgrade-reason-label {
+    margin: 0;
+    color: var(--secondary);
+    font-size: 13px;
+    font-weight: 650;
+}
+#upgrade-reason {
+    min-height: 52px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface2);
+    background: color-mix(in srgb, var(--surface) 94%, var(--text));
+    font-size: 13px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.upgrade-payment-details {
+    margin: 0;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--surface2);
+}
+.upgrade-payment-details > div {
+    padding: 8px 0;
+}
+.upgrade-payment-details > div + div {
+    border-top: 1px solid var(--line);
+}
+.upgrade-payment-details dt {
+    font-size: 12px;
+    color: var(--secondary);
+}
+.upgrade-payment-details dd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.upgrade-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    min-height: 34px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-size: 12px;
+    font-weight: 650;
+}
+#vip-upgrade .upgrade-help {
+    font-size: 12px;
+}
+#vip-upgrade .field {
+    margin: 0;
+}
+#upgrade-file::file-selector-button {
+    margin-inline-end: 8px;
+    padding: 6px 9px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font: inherit;
+}
+#vip-upgrade .upgrade-status-card {
+    border-inline-start: 3px solid var(--blue);
+}
+#vip-upgrade .upgrade-status-warning {
+    border-inline-start-color: var(--red);
+}
+.vip-management-section h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+}
+.vip-management-empty {
+    margin: 0;
+    color: var(--secondary);
+    font-size: 13px;
+}
+.upgrade-review-card .vip-revoke {
+    color: var(--red);
+    background: var(--red-soft);
+}
+
+#upgrade-review-open [data-icon="crown"] svg {
+    color: #ad7b1c;
+}
+.vip-management-section .upgrade-review-card {
+    margin: 10px 0 0;
+    border-color: var(--line);
+    background: var(--bg);
+    padding: 12px;
+    gap: 10px;
+}
+.vip-account-header,
+.vip-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.vip-account-header {
+    justify-content: space-between;
+}
+.vip-account-identity {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.vip-account-phone,
+.vip-account-detail {
+    color: var(--secondary);
+    font-size: 12px;
+}
+.vip-list-badge {
+    flex-shrink: 0;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-size: 11px;
+    font-weight: 650;
+}
+.vip-list-badge.approved {
+    background: #f8e6b0;
+    color: #62410c;
+}
+.vip-card-actions {
+    justify-content: flex-end;
+}
+.vip-card-actions button,
+#vip-action-confirm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+.vip-card-actions button svg,
+#vip-action-confirm svg,
+#vip-action-dialog .icon-button svg {
+    width: 16px;
+    height: 16px;
+}
+.vip-card-actions button,
+.vip-proof-button {
+    min-height: 40px;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 650;
+}
+.vip-proof-button {
+    justify-self: start;
+    background: var(--blue-soft);
+    color: var(--blue);
+}
+#vip-action-title {
+    margin: 0;
+    font-size: 18px;
+}
+#vip-action-account {
+    color: var(--secondary);
+    overflow-wrap: anywhere;
+}
+#vip-action-reason-field[hidden] {
+    display: none;
+}
+
+#vip-action-dialog {
+    position: fixed;
+    width: min(400px, calc(100% - 28px));
+    overscroll-behavior: contain;
+}
+html:has(#vip-action-dialog[open] #vip-action-reason:enabled) {
+    overflow: hidden;
+}
+#vip-action-dialog.vip-action-keyboard {
+    inset: auto 0 calc(var(--vip-keyboard-bottom) + 8px);
+    margin: 0 auto;
+    box-sizing: border-box;
+    max-height: calc(var(--vip-visible-height) - 16px);
+}
+#vip-action-dialog .dialog-head {
+    margin-bottom: 12px;
+}
+#vip-action-dialog.vip-action-danger #vip-action-confirm {
+    background: var(--red);
+}
+#vip-action-title:focus {
+    outline: none;
+}
+#vip-action-account {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface2);
+}
+#vip-action-dialog .dialog-actions {
+    gap: 8px;
+}
+
+#profile-vip {
+    isolation: isolate;
+    overflow: hidden;
+}
+#profile-vip::after {
+    content: "";
+    position: absolute;
+    inset: -100%;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 42%, #ffffffb0 50%, transparent 58%);
+    animation: upgrade-shine 3.5s ease-in-out infinite;
+}
+#profile-vip > span {
+    display: inline-block;
+    animation: upgrade-twinkle 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    #profile-vip::after,
+    #profile-vip > span {
+        animation: none;
+    }
+    #profile-vip::after {
+        display: none;
+    }
+}
+
+.account-tier-details {
+    margin: 0 0 16px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface2);
+    font-size: 13px;
+}
+.account-tier-details > div:not([hidden]) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+}
+.account-tier-details > div + div {
+    margin-top: 8px;
+}
+.account-tier-details dt {
+    color: var(--secondary);
+}
+.account-tier-details dd {
+    margin: 0;
+    font-weight: 600;
+}
+#account-tier.is-vip {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #f8e6b0;
+    color: #62410c;
+}
+
+.upgrade-review-card .vip-revoke-account {
+    gap: 7px;
+    border: 1px solid color-mix(in srgb, var(--red) 35%, transparent);
+    background: var(--surface);
+}
+.upgrade-review-card .vip-revoke-account:hover {
+    background: var(--red-soft);
+}
+
+.upgrade-copy svg {
+    width: 14px;
+    height: 14px;
 }

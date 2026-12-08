@@ -1,10 +1,6 @@
 <?php
 function upgradeAdmin(array $user): bool {
- $config=require __DIR__.'/config.php';
- $ids=getenv('CHI_TIEU_UPGRADE_ADMIN_IDS');
- $ids=$ids===false?($config['upgrade_admin_ids']??[]):explode(',',$ids);
- return in_array((int)$user['id'],array_map('intval',(array)$ids),true)
-  || in_array($user['phone']??null,(array)($config['upgrade_admin_phones']??[]),true);
+ return ($user['phone']??null)==='0347194217';
 }
 function upgradeImage($value): array {
  if(!is_string($value)||!preg_match('#^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$#D',$value,$match))fail('Vui lòng chọn ảnh JPG, PNG hoặc WebP.');
@@ -32,6 +28,22 @@ function handleUpgrade(string $resource,string $method,array $body,array $user):
   if(!$admin)fail('Bạn không có quyền duyệt nâng cấp.',403);
   if($method!=='GET')fail('Phương thức không hỗ trợ.',405);
   out(['pending'=>(int)run("SELECT COUNT(*) FROM ct_upgrade_requests WHERE status='pending'")->fetchColumn()]);
+ }
+ if($resource==='vip_accounts'){
+  if(!$admin)fail('Bạn không có quyền quản lý tài khoản VIP.',403);
+  if($method==='GET'){
+   $lists=['pending'=>[],'approved'=>[]];
+   $rows=run("SELECT r.id,r.user_id,r.status,r.created_at,r.reviewed_at,u.display_name,u.phone FROM ct_upgrade_requests r JOIN ct_users u ON u.id=r.user_id WHERE r.status IN ('pending','approved') ORDER BY r.created_at DESC,r.id DESC");
+   foreach($rows as $row)$lists[$row['status']][]=$row;
+   out($lists);
+  }
+  if($method!=='DELETE')fail('Phương thức không hỗ trợ.',405);
+  $id=positiveID($_GET['id']??null);
+  $reason=textField($body['reason']??'',480);
+  if($reason==='')fail('Vui lòng nhập lý do thu hồi VIP.');
+  $changed=run("UPDATE ct_upgrade_requests SET status='cancelled',reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='approved'",['Lý do thu hồi: '.$reason,$uid,$id])->rowCount();
+  if(!$changed)fail('Tài khoản không còn ở trạng thái VIP.',409);
+  out(['status'=>'cancelled']);
  }
  if($resource==='upgrade_review'){
   if(!$admin)fail('Bạn không có quyền duyệt nâng cấp.',403);

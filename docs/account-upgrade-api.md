@@ -12,3 +12,8 @@ Concurrent writes serialize by user row; stale review/cancellation returns 409. 
 
 ## Verification
 `/Applications/MAMP/bin/php/php8.3.30/bin/php -d zend.assertions=1 -d assert.exception=1 tests/account-upgrade.php` passed locally. This executes the PHP handlers with an isolated SQLite database and verifies upload validation, ownership restrictions, admin-only review, rejection reasons, cancellation/resubmission, stale request IDs, duplicate submission and approved-state immutability. The SQLite adapter removes `FOR UPDATE`, so MySQL locking/concurrency is not established by this test. PHP syntax and JavaScript syntax checks passed. Current configured MySQL connection rejects credentials (1045); migration and browser end-to-end verification against that database remain outstanding.
+
+- `GET ?resource=vip_accounts`: administrator only. Returns `{pending: [], approved: []}` with request ID, user ID, display name, phone, creation time and review time for each row.
+- `DELETE ?resource=vip_accounts&id=REQUEST_ID`: administrator only, requires CSRF and a JSON body `{"reason":"..."}` with a nonblank reason of up to 480 characters. Stores the reason for the account holder and changes an approved request to cancelled and returns `{"status":"cancelled"}`. Returns 409 if the request is no longer approved. The account can apply again.
+
+Access to VIP administration is reserved for the authenticated account with phone `0347194217`. Applicants can still access their own request and proof.

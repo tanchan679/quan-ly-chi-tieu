@@ -188,6 +188,6 @@ Quan hệ cha/con sử dụng cột `ct_categories.parent_id` đã có; không c
 
 Trong Tôi, nút **Nâng cấp tài khoản** hiển thị QR `uploads/qr_vietcombank.png`, hướng dẫn chuyển 50.000đ và gửi ảnh bằng chứng. Không tự động xác nhận thanh toán. Yêu cầu chờ quản trị viên duyệt; bị từ chối có lý do. Người dùng có thể huỷ yêu cầu đang chờ hoặc bị từ chối để gửi ảnh lại. Huỷ yêu cầu không hoàn tiền giao dịch ngân hàng.
 
-Database hiện có: chạy `php api/finance/upgrade-migrate.php` với cấu hình kết nối hợp lệ. Cài mới bằng `install.php` tự tạo bảng. Cấu hình `upgrade_admin_ids => [ID_TAI_KHOAN]` trong mảng trả về của `api/finance/config.local.php`, hoặc biến môi trường `CHI_TIEU_UPGRADE_ADMIN_IDS=1,2`. Mặc định không ai có quyền duyệt; không tự cấp quyền theo người đăng ký đầu tiên. Đăng nhập lại/tải lại hồ sơ để hiện nút **Duyệt nâng cấp tài khoản**. Trạng thái nâng cấp được lưu bằng yêu cầu approved; chưa quy định thời hạn hay tính năng trả phí vì chưa có yêu cầu.
+Database hiện có: chạy `php api/finance/upgrade-migrate.php` với cấu hình kết nối hợp lệ. Cài mới bằng `install.php` tự tạo bảng. Tài khoản có số điện thoại `0347194217` có quyền quản lý tại **Tôi → Tài khoản VIP**. Trạng thái nâng cấp được lưu bằng yêu cầu approved; chưa quy định thời hạn hay tính năng trả phí vì chưa có yêu cầu.
 
 Bằng chứng lưu trong database, không có URL công khai; API kiểm tra chủ tài khoản hoặc quyền quản trị. Hợp đồng API và trạng thái: `docs/account-upgrade-api.md`.

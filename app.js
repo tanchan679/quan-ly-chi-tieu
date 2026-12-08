@@ -214,7 +214,7 @@ function transactionData() {
   return {...r,category_name:c?.name||r.category_name||'Danh mục',secondary_category_name:p?.name||r.secondary_category_name||null};
  }).sort(compareTransactionNewest);
 }
-const icons={save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/>',check:'<path d="m5 12 4 4L19 6"/>',settings:'<path d="m9 3-1 3-3 1-2 3 2 2-1 3 3 2 3-1 2 2 3-2v-3l3-2-1-3-3-1-1-3z"/><circle cx="12" cy="12" r="3"/>','eye-off':'<path d="m3 3 18 18M10.6 5.1A11 11 0 0 1 12 5c6 0 10 7 10 7a19 19 0 0 1-3.1 3.8M6.1 6.1A22 22 0 0 0 2 12s4 7 10 7a12 12 0 0 0 5.9-1.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',lock:'<rect x="4" y="10" width="16" height="12" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 6v2"/>',logout:'<path d="M10 3H4v18h6m4-5 5-4-5-4m-6 4h12"/>',group:'<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M15 6h3v5M6 15v3h5"/>',     'money-out':'<path d="M3 8V6a2 2 0 0 1 2-2h12v4M3 8h17a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V8Z"/><path d="M21 12h-6v4h6m-3-2h.1"/>', 'money-in':'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M5 3h14M5 11h1m12 6h1"/><circle cx="12" cy="14" r="3"/>', filter:'<path d="M3 5h18M6 12h12M10 19h4"/>',edit:'<path d="m16 3 5 5M4 16 16 4a3 3 0 0 1 4 4L8 20l-5 1z"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',grip:'<path d="M5 7h14M5 12h14M5 17h14"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',search:'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',home:'<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h8"/>',chart:'<path d="M10 3a9 9 0 1 0 11 11H10z"/><path d="M14 2v8h8a9 9 0 0 0-8-8z"/>',report:'<path d="M6 3h12v18H6zM3 3v5h3M9 8h6M9 12h6M9 16h6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M3 22a9 9 0 0 1 18 0"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',sync:'<path d="M20 7A9 9 0 0 0 4 6L2 9m0-6v6h6M4 17a9 9 0 0 0 16 1l2-3m0 6v-6h-6"/>',food:'<path d="M5 2v7m4-7v7M2 2v5a5 5 0 0 0 10 0V2M7 12v10M20 22V2c-5 3-5 9 0 10"/>',shop:'<path d="M2 3h3l3 13h12l3-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>',house:'<path d="M2 11 12 2l10 9M5 9v13h14V9M10 22v-8h5v8"/>',travel:'<rect x="5" y="2" width="14" height="18" rx="3"/><path d="M5 7h14M5 13h14M8 20v2m8-2v2M8 17h1m6 0h1"/>',work:'<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M8 6V2h8v4M3 12h18M10 12v3h4v-3"/>'};
+const icons={copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',crownMinus:'<path d="m2 8 5 4 5-7 5 7 5-4-3 11H5L2 8Z"/><path d="M10 16h4"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',crown:'<path d="m2 8 5 4 5-7 5 7 5-4-3 11H5L2 8Z"/><path d="M5 16h14"/>',save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/>',check:'<path d="m5 12 4 4L19 6"/>',settings:'<path d="m9 3-1 3-3 1-2 3 2 2-1 3 3 2 3-1 2 2 3-2v-3l3-2-1-3-3-1-1-3z"/><circle cx="12" cy="12" r="3"/>','eye-off':'<path d="m3 3 18 18M10.6 5.1A11 11 0 0 1 12 5c6 0 10 7 10 7a19 19 0 0 1-3.1 3.8M6.1 6.1A22 22 0 0 0 2 12s4 7 10 7a12 12 0 0 0 5.9-1.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',lock:'<rect x="4" y="10" width="16" height="12" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 6v2"/>',logout:'<path d="M10 3H4v18h6m4-5 5-4-5-4m-6 4h12"/>',group:'<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M15 6h3v5M6 15v3h5"/>',     'money-out':'<path d="M3 8V6a2 2 0 0 1 2-2h12v4M3 8h17a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V8Z"/><path d="M21 12h-6v4h6m-3-2h.1"/>', 'money-in':'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M5 3h14M5 11h1m12 6h1"/><circle cx="12" cy="14" r="3"/>', filter:'<path d="M3 5h18M6 12h12M10 19h4"/>',edit:'<path d="m16 3 5 5M4 16 16 4a3 3 0 0 1 4 4L8 20l-5 1z"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',grip:'<path d="M5 7h14M5 12h14M5 17h14"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',search:'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',home:'<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h8"/>',chart:'<path d="M10 3a9 9 0 1 0 11 11H10z"/><path d="M14 2v8h8a9 9 0 0 0-8-8z"/>',report:'<path d="M6 3h12v18H6zM3 3v5h3M9 8h6M9 12h6M9 16h6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M3 22a9 9 0 0 1 18 0"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',sync:'<path d="M20 7A9 9 0 0 0 4 6L2 9m0-6v6h6M4 17a9 9 0 0 0 16 1l2-3m0 6v-6h-6"/>',food:'<path d="M5 2v7m4-7v7M2 2v5a5 5 0 0 0 10 0V2M7 12v10M20 22V2c-5 3-5 9 0 10"/>',shop:'<path d="M2 3h3l3 13h12l3-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>',house:'<path d="M2 11 12 2l10 9M5 9v13h14V9M10 22v-8h5v8"/>',travel:'<rect x="5" y="2" width="14" height="18" rx="3"/><path d="M5 7h14M5 13h14M8 20v2m8-2v2M8 17h1m6 0h1"/>',work:'<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M8 6V2h8v4M3 12h18M10 12v3h4v-3"/>'};
 Object.assign(icons,{
  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
  coffee:'<path d="M4 8h13v8a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a3 3 0 0 1 0 6h-2M7 2v3m4-3v3m4-3v3"/>',
@@ -802,7 +802,7 @@ function categoryManagementMarkup(categories,type){
 function catLine(c,children=[],expanded=false){
  return `<div class="category-line"><span class="category-list-icon" style="--category-color:${categoryColor(c)}">${icon(categorySymbol(c))}</span><span class="category-name"><span data-user-text>${esc(c.name)}</span>${children.length?`<small class="category-child-count">${children.length} ${I18N.t('danh mục con')}</small>`:''}</span><div class="row-actions">${children.length?`<button type="button" class="category-children-toggle" id="category-children-toggle-${esc(c.id)}" data-category-expand="${esc(c.id)}" aria-expanded="${expanded}" aria-controls="category-children-${esc(c.id)}" data-user-attrs aria-label="${I18N.t(expanded?'Thu gọn danh mục con của':'Xem danh mục con của')} ${esc(c.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`:''}</div></div>`;
 }
-function switchView(v,authorized=false){if(v==='categories'&&view!==v&&appPinRequired('categories')&&!authorized){showAppPasscode({onVerified:()=>switchView(v,true)});return;}if(v==='budget-settings'&&view!==v&&appPinRequired('budget')&&!budgetAuthorization){requestBudgetAuthorization(()=>switchView(v));return;}if(view==='budget-settings'&&v!==view){if(budgetSaveTimer)saveBudgetSettings();budgetAuthorization='';}const previousMode=timeMode;if(view==='app-security'&&v!==view)resetAppPinPage();if(v==='budget-settings'&&view!==v)prepareBudgetSettings();if(v==='view-settings'&&view!==v)prepareViewSettings();view=v;$('header').hidden=['profile','categories','app-security','budget-settings','view-settings'].includes(v);$('.bottom-nav').hidden=['categories','app-security','budget-settings','view-settings'].includes(v);const analytical=['charts','transactions'].includes(v);if(!analytical&&timeMode==='all')timeMode=lastPeriodMode;else if(analytical&&analyticsAll)timeMode='all';updateTimeControls();$('#search-toggle').hidden=v!=='overview';$('#grouping-toggle').hidden=!analytical;$('.period-controls').hidden=['profile','categories','app-security','budget-settings','view-settings'].includes(v);for(const id of ['overview','transactions','categories','charts','profile','app-security','budget-settings','view-settings'])$('#'+id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);if(b.dataset.view)b.setAttribute('aria-current',b.dataset.view===v?'page':'false');});$('#title').textContent={overview:'Trang chủ',transactions:'Báo cáo',categories:'Danh mục',charts:'Biểu đồ',profile:'Tôi','app-security':'Mật khẩu ứng dụng','budget-settings':'Hạn mức chi tiêu','view-settings':'Cài đặt xem'}[v];render();if(v==='profile')refreshUpgradePendingCount();if(previousMode!==timeMode)sync();}
+function switchView(v,authorized=false){if(v==='vip-upgrade'&&!auth.user)return;if(v==='vip-management'&&!auth.user?.upgrade_admin)return;if(v==='categories'&&view!==v&&appPinRequired('categories')&&!authorized){showAppPasscode({onVerified:()=>switchView(v,true)});return;}if(v==='budget-settings'&&view!==v&&appPinRequired('budget')&&!budgetAuthorization){requestBudgetAuthorization(()=>switchView(v));return;}if(view==='budget-settings'&&v!==view){if(budgetSaveTimer)saveBudgetSettings();budgetAuthorization='';}const previousMode=timeMode;if(view==='app-security'&&v!==view)resetAppPinPage();if(v==='budget-settings'&&view!==v)prepareBudgetSettings();if(v==='view-settings'&&view!==v)prepareViewSettings();view=v;$('header').hidden=['profile','categories','app-security','budget-settings','view-settings','vip-management','vip-upgrade'].includes(v);$('.bottom-nav').hidden=['categories','app-security','budget-settings','view-settings','vip-management','vip-upgrade'].includes(v);const analytical=['charts','transactions'].includes(v);if(!analytical&&timeMode==='all')timeMode=lastPeriodMode;else if(analytical&&analyticsAll)timeMode='all';updateTimeControls();$('#search-toggle').hidden=v!=='overview';$('#grouping-toggle').hidden=!analytical;$('.period-controls').hidden=['profile','categories','app-security','budget-settings','view-settings','vip-management','vip-upgrade'].includes(v);for(const id of ['overview','transactions','categories','charts','profile','app-security','budget-settings','view-settings','vip-management','vip-upgrade'])$('#'+id).hidden=id!==v;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);if(b.dataset.view)b.setAttribute('aria-current',b.dataset.view===v?'page':'false');});$('#title').textContent={overview:'Trang chủ',transactions:'Báo cáo',categories:'Danh mục',charts:'Biểu đồ',profile:'Tôi','app-security':'Mật khẩu ứng dụng','budget-settings':'Hạn mức chi tiêu','view-settings':'Cài đặt xem','vip-management':'Tài khoản VIP','vip-upgrade':'Nâng cấp tài khoản VIP'}[v];render();if(v==='vip-management')upgradeReviewLoad();if(v==='vip-upgrade')openVipUpgrade();if(v==='profile'){refreshUpgradePendingCount();refreshProfileVip();}if(previousMode!==timeMode)sync();}
 async function api(resource,method='GET',body=null,id=null,requestID=null,month=null) {
  const accountID=auth.user?.id;if(!accountID){const e=new Error('Vui lòng đăng nhập để tiếp tục.');e.code='AUTH_REQUIRED';throw e;}
  const url=new URL(apiEndpoint.href);url.searchParams.set('resource',resource);if(id&&!String(id).startsWith('local-'))url.searchParams.set('id',id);if(month)url.searchParams.set(month==='all'?'all':/^\d{4}$/.test(month)?'year':'month',month==='all'?'1':month);
@@ -1683,19 +1683,99 @@ window.addEventListener('online',sync);window.addEventListener('offline',()=>{co
 window.addEventListener('focus',sync);setInterval(()=>{if(navigator.onLine)sync();},60000);
 if('serviceWorker'in navigator&&window.isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Chưa thể lưu app offline. Hãy tải lại khi có mạng.'));
 let upgradeRequest=null,upgradeBusy=false,upgradePreviewURL=null;
+let vipAccountEpoch=null,vipApprovedAt=null;
+function renderProfileVip(){
+ const isVip=vipAccountEpoch===auth.epoch;
+ $('#profile-vip').hidden=!isVip;
+ $('#profile-standard').hidden=isVip;
+ $('#upgrade-open').hidden=isVip;
+ const tier=$('#account-tier');
+ tier.textContent=isVip?'VIP':'Tiêu chuẩn';
+ tier.classList.toggle('is-vip',isVip);
+ const approval=isVip?vipApprovedAt?.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2}:\d{2})/):null;
+ const since=$('#account-vip-since');
+ since.dateTime=approval?`${approval[1]}-${approval[2]}-${approval[3]}T${approval[4]}`:'';
+ since.textContent=approval?`${approval[3]}/${approval[2]}/${approval[1]} ${approval[4]}`:'';
+ $('#account-vip-since-row').hidden=!approval;
+}
+function applyUpgradeStatus(data){
+ vipAccountEpoch=data.request?.status==='approved'?auth.epoch:null;
+ vipApprovedAt=vipAccountEpoch===auth.epoch?data.request.reviewed_at:null;
+ renderProfileVip();
+}
+async function refreshProfileVip(){
+ if(!auth.user||upgradeBusy)return;
+ const epoch=auth.epoch;
+ try{
+  const data=await api('upgrade');
+  if(epoch===auth.epoch&&!upgradeBusy&&view!=='vip-upgrade')applyUpgradeStatus(data);
+ }catch{
+  // Keep the upgrade entry available if the status check fails.
+ }
+}
 function upgradeRender(data){
+ applyUpgradeStatus(data);
  upgradeRequest=data.request;const status=upgradeRequest?.status||'none';
- $('#upgrade-state').textContent={none:'Chưa gửi bằng chứng thanh toán',pending:'Đang chờ duyệt',rejected:'Từ chối',cancelled:'Đã huỷ yêu cầu. Bạn có thể gửi lại bằng chứng.',approved:'Đã nâng cấp tài khoản'}[status]||'';
- $('#upgrade-reason').textContent=status==='rejected'?`Lý do: ${upgradeRequest.reason}`:'';
- $('#upgrade-form').hidden=!['none','cancelled'].includes(status);$('#upgrade-cancel').hidden=!['pending','rejected'].includes(status);
+ const reason=upgradeRequest?.reason||'';
+ const revoked=status==='cancelled'&&(reason.startsWith('Lý do thu hồi: ')||reason==='Đã thu hồi quyền VIP.');
+ const notices={
+  pending:['Đã nhận bằng chứng thanh toán','Yêu cầu nâng cấp của bạn đang chờ quản trị viên xác nhận.'],
+  rejected:['Bằng chứng chưa được chấp nhận','Bạn có thể gửi lại ảnh giao dịch để được xem xét.'],
+  approved:['Đã nâng cấp VIP','Tài khoản của bạn đã được nâng cấp thành công.'],
+  revoked:['Quyền VIP đã bị thu hồi','Tài khoản đã trở về hạng Tiêu chuẩn. Bạn có thể gửi yêu cầu nâng cấp mới.']
+ };
+ const [title,detail]=notices[revoked?'revoked':status]||['',''];
+ const card=$('#upgrade-status-card');
+ card.hidden=!title;
+ card.classList.toggle('upgrade-status-warning',revoked||status==='rejected');
+ $('#upgrade-state').textContent=title;
+ $('#upgrade-status-detail').textContent=detail;
+ const revokePrefix='Lý do thu hồi: ';
+ const reasonText=status==='rejected'?reason
+  :revoked&&reason.startsWith(revokePrefix)?reason.slice(revokePrefix.length):'';
+ $('#upgrade-reason-label').textContent=revoked?'Lý do thu hồi':'Lý do từ chối';
+ $('#upgrade-reason').textContent=reasonText;
+ $('#upgrade-reason-field').hidden=!reasonText;
+ const canSubmit=['none','cancelled'].includes(status);
+ $('#upgrade-payment').hidden=!canSubmit;
+ $('#upgrade-form').hidden=!canSubmit;
+ $('#upgrade-cancel').hidden=status!=='rejected';
 }
 async function upgradeLoad(){const epoch=auth.epoch;$('#upgrade-error').textContent='';try{const data=await api('upgrade');if(epoch===auth.epoch)upgradeRender(data);}catch(e){if(epoch===auth.epoch)$('#upgrade-error').textContent=accountError(e)||e.message;}}
-$('#upgrade-open').onclick=()=>{
- upgradeRequest=null;$('#upgrade-form').hidden=true;$('#upgrade-cancel').hidden=true;$('#upgrade-state').textContent='Đang tải trạng thái…';$('#upgrade-reason').textContent='';$('#upgrade-file').value='';$('#upgrade-preview').hidden=true;
+function openVipUpgrade(){
+ upgradeRequest=null;$('#upgrade-form').hidden=true;$('#upgrade-cancel').hidden=true;$('#upgrade-status-card').hidden=true;$('#upgrade-payment').hidden=true;$('#upgrade-reason').textContent='';$('#upgrade-reason-field').hidden=true;$('#upgrade-file').value='';$('#upgrade-preview').hidden=true;
  if(upgradePreviewURL)URL.revokeObjectURL(upgradePreviewURL);upgradePreviewURL=null;
- $('#upgrade-transfer').textContent=`NANG CAP ${auth.user.id} ${auth.user.phone}`;$('#upgrade-dialog').showModal();upgradeLoad();
-};
-$('#upgrade-refresh').onclick=upgradeLoad;
+ $('#upgrade-transfer').textContent=`Nang cap phan mem quan ly chi tieu ${auth.user.phone}`;upgradeLoad();
+}
+$('#upgrade-payment').addEventListener('click',async event=>{
+ const button=event.target.closest('[data-upgrade-copy]');
+ if(!button)return;
+ const field=document.getElementById(button.dataset.upgradeCopy);
+ const value=field?.dataset.copyValue??field?.textContent.trim();
+ if(!value)return;
+ try{
+  if(navigator.clipboard?.writeText){
+   await navigator.clipboard.writeText(value);
+  }else{
+   const selection=document.createElement('textarea');
+   selection.value=value;
+   selection.readOnly=true;
+   selection.style.position='fixed';
+   selection.style.opacity='0';
+   button.after(selection);
+   try{
+    selection.select();
+    if(!document.execCommand('copy'))throw new Error('Copy failed');
+   }finally{
+    selection.remove();
+    button.focus({preventScroll:true});
+   }
+  }
+  toast('Đã sao chép.');
+ }catch{
+  toast('Không thể sao chép. Bạn có thể chọn và sao chép thông tin thủ công.');
+ }
+});
 $('#upgrade-file').onchange=()=>{if(upgradePreviewURL)URL.revokeObjectURL(upgradePreviewURL);const file=$('#upgrade-file').files?.[0];upgradePreviewURL=file?URL.createObjectURL(file):null;$('#upgrade-preview').hidden=!file;if(file)$('#upgrade-preview').src=upgradePreviewURL;};
 async function upgradePrepare(file){
  if(!file||file.size>8*1024*1024||!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('Chọn ảnh JPG, PNG hoặc WebP nhỏ hơn 8 MB.');
@@ -1705,7 +1785,7 @@ async function upgradePrepare(file){
 }
 async function upgradeMutate(method){
  if(upgradeBusy)return;upgradeBusy=true;const epoch=auth.epoch,id=upgradeRequest?.id;$('#upgrade-submit').disabled=true;$('#upgrade-cancel').disabled=true;$('#upgrade-error').textContent='';
- try{const body=method==='POST'?{image:await upgradePrepare($('#upgrade-file').files?.[0])}:null;if(epoch!==auth.epoch)return;const data=await api('upgrade',method,body,id);if(epoch===auth.epoch){upgradeRender(data);$('#upgrade-file').value='';$('#upgrade-preview').hidden=true;toast(method==='POST'?'Đã gửi bằng chứng. Đang chờ duyệt.':'Đã huỷ yêu cầu. Bạn có thể gửi lại bằng chứng.');}}
+ try{const body=method==='POST'?{image:await upgradePrepare($('#upgrade-file').files?.[0])}:null;if(epoch!==auth.epoch)return;const data=await api('upgrade',method,body,id);if(epoch===auth.epoch){upgradeRender(data);$('#upgrade-file').value='';$('#upgrade-preview').hidden=true;toast(method==='POST'?'Đã gửi bằng chứng. Đang chờ duyệt.':'Bạn có thể gửi bằng chứng mới.');}}
  catch(e){if(epoch===auth.epoch){$('#upgrade-error').textContent=accountError(e)||e.message;if(e.status===409)await upgradeLoad();}}finally{upgradeBusy=false;$('#upgrade-submit').disabled=false;$('#upgrade-cancel').disabled=false;}
 }
 $('#upgrade-form').onsubmit=e=>{e.preventDefault();upgradeMutate('POST');};$('#upgrade-cancel').onclick=()=>upgradeMutate('DELETE');
@@ -1726,20 +1806,181 @@ async function refreshUpgradePendingCount(){
   }
  }
 }
+let vipManagementVersion=0;
 async function upgradeReviewLoad(){
- refreshUpgradePendingCount();
- const epoch=auth.epoch;$('#upgrade-review-list').replaceChildren();$('#upgrade-review-error').textContent='Đang tải…';
- try{const rows=await api('upgrade_review');if(epoch!==auth.epoch)return;$('#upgrade-review-error').textContent=rows.length?'':'Chưa có yêu cầu.';
- for(const row of rows){const card=document.createElement('article');card.className='upgrade-review-card';const title=document.createElement('strong');title.textContent=`${row.display_name} · ${row.phone}`;const state=document.createElement('p');state.textContent=`50.000đ · ${{pending:'Đang chờ duyệt',approved:'Đã duyệt',rejected:'Từ chối'}[row.status]} · ${row.created_at}`;card.append(title,state);
- const button=document.createElement('button');button.textContent='Xem bằng chứng';button.onclick=async()=>{button.disabled=true;try{const url=new URL('api/finance/index.php',location.href);url.search=new URLSearchParams({resource:'upgrade_proof',id:row.id});const response=await fetch(url,{credentials:'same-origin',cache:'no-store',headers:{'X-Account-ID':String(auth.user.id)}});if(!response.ok)throw new Error('Không thể tải bằng chứng.');const blob=await response.blob();if(epoch!==auth.epoch)return;const img=document.createElement('img');img.alt='Bằng chứng thanh toán';const src=URL.createObjectURL(blob);img.onload=img.onerror=()=>URL.revokeObjectURL(src);img.src=src;button.replaceWith(img);}catch(e){$('#upgrade-review-error').textContent=e.message;button.disabled=false;}};card.append(button);
- if(row.status==='pending'){const reason=document.createElement('textarea');reason.maxLength=500;reason.placeholder='Lý do từ chối';reason.setAttribute('aria-label','Lý do từ chối');card.append(reason);for(const [status,label] of [['approved','Duyệt nâng cấp'],['rejected','Từ chối']]){const action=document.createElement('button');action.textContent=label;action.onclick=async()=>{const buttons=card.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);try{await api('upgrade_review','PUT',{id:row.id,status,reason:reason.value.trim()});if(epoch===auth.epoch)await upgradeReviewLoad();}catch(e){if(epoch===auth.epoch)$('#upgrade-review-error').textContent=accountError(e)||e.message;}finally{buttons.forEach(b=>b.disabled=false);}};card.append(action);}}
- else if(row.reason){const reason=document.createElement('p');reason.textContent=row.reason;card.append(reason);}$('#upgrade-review-list').append(card);}
- }catch(e){if(epoch===auth.epoch)$('#upgrade-review-error').textContent=accountError(e)||e.message;}
+ const epoch=auth.epoch,version=++vipManagementVersion;
+ const pendingList=$('#upgrade-review-list'),vipList=$('#vip-accounts-list');
+ const message=$('#upgrade-review-error');
+ pendingList.replaceChildren();
+ vipList.replaceChildren();
+ message.textContent='Đang tải…';
+ try{
+  const {pending,approved}=await api('vip_accounts');
+  if(epoch!==auth.epoch||version!==vipManagementVersion)return;
+  message.textContent='';
+  renderVipManagementList(pendingList,pending,'Chưa có yêu cầu chờ duyệt.',epoch);
+  renderVipManagementList(vipList,approved,'Chưa có tài khoản VIP.',epoch);
+  refreshUpgradePendingCount();
+ }catch(e){
+  if(epoch===auth.epoch&&version===vipManagementVersion)message.textContent=accountError(e)||e.message;
+ }
 }
-$('#upgrade-review-open').onclick=()=>{$('#upgrade-review-list').replaceChildren();$('#upgrade-review-dialog').showModal();upgradeReviewLoad();};$('#upgrade-review-refresh').onclick=upgradeReviewLoad;
+const vipActionDialog=$('#vip-action-dialog');
+const vipActionViewport=window.visualViewport;
+function positionVipRejection(){
+ if(!vipActionDialog.open||$('#vip-action-reason').disabled)return;
+ const keyboardOpen=vipActionViewport&&window.innerHeight-vipActionViewport.height>100;
+ vipActionDialog.classList.toggle('vip-action-keyboard',Boolean(keyboardOpen));
+ if(!keyboardOpen)return;
+ const bottom=Math.max(0,window.innerHeight-vipActionViewport.offsetTop-vipActionViewport.height);
+ vipActionDialog.style.setProperty('--vip-keyboard-bottom',`${bottom}px`);
+ vipActionDialog.style.setProperty('--vip-visible-height',`${vipActionViewport.height}px`);
+}
+vipActionViewport?.addEventListener('resize',positionVipRejection);
+vipActionViewport?.addEventListener('scroll',positionVipRejection);
+
+function confirmVipAction(row,action,onConfirm){
+ const dialog=$('#vip-action-dialog');
+ const form=$('#vip-action-form');
+ const reason=$('#vip-action-reason');
+ const rejection=action==='Từ chối';
+ const approving=action==='Duyệt nâng cấp';
+ $('#vip-action-title').textContent=rejection?'Từ chối nâng cấp tài khoản':approving?'Duyệt nâng cấp tài khoản':action;
+ $('#vip-action-account').textContent=`${row.display_name} · ${row.phone}`;
+ const actionIcon=icon(approving?'check':'close');
+ dialog.classList.toggle('vip-action-danger',!approving);
+ $('#vip-action-confirm-icon').innerHTML=actionIcon;
+ $('#vip-action-confirm-label').textContent=rejection?'Từ chối nâng cấp':action;
+ const reasonLabel=rejection?'Lý do từ chối':'Lý do thu hồi';
+ $('#vip-action-reason-label').textContent=reasonLabel;
+ $('#vip-action-reason-field').hidden=approving;
+ reason.disabled=approving;
+ reason.required=!approving;
+ reason.maxLength=rejection?500:480;
+ reason.value='';
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const text=reason.value.trim();
+  if(reason.required&&!text){
+   reason.setCustomValidity(`Vui lòng nhập ${reasonLabel.toLowerCase()}.`);
+   reason.reportValidity();
+   return;
+  }
+  dialog.close();
+  onConfirm(text);
+ };
+ reason.setCustomValidity('');
+ dialog.showModal();
+ (approving?$('#vip-action-title'):reason).focus({preventScroll:true});
+ positionVipRejection();
+}
+$('#vip-action-reason').oninput=event=>event.target.setCustomValidity('');
+vipActionDialog.onclose=()=>{
+ $('#vip-action-form').onsubmit=null;
+ vipActionDialog.classList.remove('vip-action-keyboard');
+};
+
+function renderVipManagementList(list,rows,emptyText,epoch){
+ if(!rows.length){
+  const empty=document.createElement('p');
+  empty.className='vip-management-empty';
+  empty.textContent=emptyText;
+  list.append(empty);
+ }
+ for(const row of rows){
+  const card=document.createElement('article');
+  card.className='upgrade-review-card';
+  const title=document.createElement('strong');
+  title.textContent=row.display_name;
+  const phone=document.createElement('p');
+  phone.className='vip-account-phone';
+  phone.textContent=row.phone;
+  const detail=document.createElement('p');
+  detail.textContent=row.status==='pending'?`50.000đ · ${row.created_at}`:`Đã duyệt · ${row.reviewed_at||row.created_at}`;
+  const identity=document.createElement('div');
+  identity.className='vip-account-identity';
+  identity.append(title,phone);
+  const badge=document.createElement('span');
+  badge.className=`vip-list-badge ${row.status}`;
+  badge.textContent=row.status==='pending'?'Chờ duyệt':'VIP';
+  const header=document.createElement('div');
+  header.className='vip-account-header';
+  header.append(identity,badge);
+  detail.className='vip-account-detail';
+  card.append(header,detail);
+  const actions=document.createElement('div');
+  actions.className='vip-card-actions';
+
+  const addAction=(label,handler,container=actions,iconName)=>{
+   const button=document.createElement('button');
+   button.type='button';
+   if(iconName)button.innerHTML=icon(iconName);
+   button.append(document.createTextNode(label));
+   button.onclick=handler;
+   container.append(button);
+   return button;
+  };
+  const mutate=async(resource,method,body,id)=>{
+   const buttons=card.querySelectorAll('button');
+   buttons.forEach(button=>button.disabled=true);
+   $('#upgrade-review-error').textContent='';
+   try{
+    await api(resource,method,body,id);
+    if(epoch!==auth.epoch)return;
+    refreshProfileVip();
+    await upgradeReviewLoad();
+   }catch(e){
+    if(epoch!==auth.epoch)return;
+    if(e.status===409)await upgradeReviewLoad();
+    if(epoch===auth.epoch)$('#upgrade-review-error').textContent=accountError(e)||e.message;
+   }finally{
+    buttons.forEach(button=>button.disabled=false);
+   }
+  };
+
+  if(row.status==='approved'){
+   addAction('Thu hồi VIP',()=>confirmVipAction(row,'Thu hồi VIP',reason=>{
+    mutate('vip_accounts','DELETE',{reason},row.id);
+   }),actions,'crownMinus').classList.add('vip-revoke','vip-revoke-account');
+  }else{
+   const proof=addAction('Xem bằng chứng',async()=>{
+    proof.disabled=true;
+    try{
+     const url=new URL(apiEndpoint.href);
+     url.search=new URLSearchParams({resource:'upgrade_proof',id:row.id});
+     const response=await fetch(url,{credentials:'same-origin',cache:'no-store',headers:{'X-Account-ID':String(auth.user.id)}});
+     if(!response.ok)throw new Error('Không thể tải bằng chứng.');
+     const blob=await response.blob();
+     if(epoch!==auth.epoch||!proof.isConnected)return;
+     const image=document.createElement('img');
+     image.alt='Bằng chứng thanh toán';
+     const src=URL.createObjectURL(blob);
+     image.onload=image.onerror=()=>URL.revokeObjectURL(src);
+     image.src=src;
+     proof.replaceWith(image);
+    }catch(e){
+     if(epoch===auth.epoch)$('#upgrade-review-error').textContent=e.message;
+     proof.disabled=false;
+    }
+   },card);
+   proof.classList.add('vip-proof-button');
+   for(const [status,label] of [['approved','Duyệt nâng cấp'],['rejected','Từ chối']]){
+    const approving=status==='approved';
+    addAction(label,()=>confirmVipAction(row,label,reason=>{
+     mutate('upgrade_review','PUT',{id:row.id,status,reason});
+    }),actions,approving?'check':'close').classList.add(approving?'primary':'vip-revoke');
+   }
+  }
+  card.append(actions);
+  list.append(card);
+ }
+}
 setInterval(()=>{
- if(auth.user&&$('#upgrade-dialog').open&&!upgradeBusy)upgradeLoad();
- if(view==='profile'&&!document.hidden)refreshUpgradePendingCount();
+ if(auth.user&&view==='vip-upgrade'&&!document.hidden&&!upgradeBusy)upgradeLoad();
+ if(view==='profile'&&!document.hidden){
+  refreshUpgradePendingCount();
+  refreshProfileVip();
+ }
 },30000);
 
 let authMode='login';
@@ -1749,6 +1990,7 @@ function phoneLabel(phone){return String(phone||'');}
 function cacheProfile(user){try{localStorage.setItem(activeAccountKey,JSON.stringify(user));}catch{}}
 function renderProfile(){
  if(!auth.user)return;
+ renderProfileVip();
  $('#upgrade-review-menu').hidden=!auth.user.upgrade_admin;
  $('#profile-name').textContent=auth.user.display_name||'Người dùng';$('#profile-phone').textContent=phoneLabel(auth.user.phone);
  const avatar=typeof auth.user.avatar==='string'&&/^uploads\/avatars\/[a-f0-9]{48}\.jpg$/.test(auth.user.avatar)?new URL(auth.user.avatar,location.href).href:null;
@@ -1765,6 +2007,10 @@ function setAuthMode(mode){
  document.querySelectorAll('[data-auth-mode]').forEach(b=>{const selected=b.dataset.authMode===authMode;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});
 }
 function lockAccount(message=''){
+ $('#vip-management').hidden=true;
+ $('#vip-upgrade').hidden=true;
+ $('#upgrade-review-list').replaceChildren();
+ $('#vip-accounts-list').replaceChildren();
  $('#upgrade-pending-count').hidden=true;
  $('#upgrade-pending-count').textContent='';
  clearRecentTransactionAmounts();
@@ -1840,7 +2086,10 @@ $('#auth-form').onsubmit=async event=>{
  catch(error){$('#auth-error').textContent=error.message||'Không thể kết nối máy chủ.';}
  finally{auth.busy=false;submit.disabled=false;submit.removeAttribute('aria-busy');submit.textContent=submitLabel;}
 };
-$('#profile-edit').onclick=()=>{if(!auth.user)return;$('#profile-display-name').value=auth.user.display_name;$('#profile-phone-readonly').value=phoneLabel(auth.user.phone);$('#profile-error').textContent='';$('#profile-dialog').showModal();$('#profile-dialog-title').focus({preventScroll:true});};
+$('#profile .profile-heading').addEventListener('click',event=>{
+ if(!event.target.closest('button'))$('#profile-edit').click();
+});
+$('#profile-edit').onclick=()=>{if(!auth.user)return;$('#profile-display-name').value=auth.user.display_name;$('#profile-phone-readonly').value=phoneLabel(auth.user.phone);$('#profile-error').textContent='';$('#profile-dialog').showModal();refreshProfileVip();$('#profile-dialog-title').focus({preventScroll:true});};
 $('#profile-form').onsubmit=async event=>{event.preventDefault();$('#profile-save').disabled=true;$('#profile-error').textContent='';try{const response=await authFetch('auth_profile','PUT',{display_name:$('#profile-display-name').value.trim()});updateAccountProfile(response);toast('Đã cập nhật hồ sơ.');}catch(error){$('#profile-error').textContent=accountError(error)||error.message;}finally{$('#profile-save').disabled=false;}};
 $('#change-password').onclick=()=>{for(const id of ['current-password','new-password','confirm-password'])$('#'+id).value='';$('#password-error').textContent='';$('#password-dialog').showModal();$('#password-title').focus({preventScroll:true});};
 $('#password-form').onsubmit=async event=>{event.preventDefault();const password=$('#new-password').value;if(password!==$('#confirm-password').value){$('#password-error').textContent='Mật khẩu nhập lại không khớp.';return;}if(new TextEncoder().encode(password).length>72){$('#password-error').textContent='Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte.';return;}$('#password-save').disabled=true;$('#password-error').textContent='';try{const response=await authFetch('auth_password','PUT',{current_password:$('#current-password').value,new_password:password});clearPinSession();updateAccountProfile(response);$('#password-dialog').close();for(const id of ['current-password','new-password','confirm-password'])$('#'+id).value='';toast('Đã đổi mật khẩu.');}catch(error){$('#password-error').textContent=accountError(error)||error.message;}finally{$('#password-save').disabled=false;}};
