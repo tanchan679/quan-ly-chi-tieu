@@ -58,15 +58,17 @@ function handleUpgrade(string $resource,string $method,array $body,array $user):
   $db->commit();out(['status'=>$status]);
  }
  if($method==='GET')out(['request'=>run("SELECT $fields FROM ct_upgrade_requests WHERE user_id=?",[$uid])->fetch()?:null,'amount'=>50000]);
- if(!in_array($method,['POST','DELETE'],true))fail('Phương thức không hỗ trợ.',405);
- if($method==='POST')[$bytes,$mime]=upgradeImage($body['image']??null);
+ if(!in_array($method,['POST','PUT','DELETE'],true))fail('Phương thức không hỗ trợ.',405);
+ if($method!=='DELETE')[$bytes,$mime]=upgradeImage($body['image']??null);
  $db->beginTransaction();run('SELECT id FROM ct_users WHERE id=? FOR UPDATE',[$uid]);
  $old=run('SELECT id,status FROM ct_upgrade_requests WHERE user_id=?',[$uid])->fetch();
  if($method==='DELETE'){
   if(!$old||(int)$old['id']!==positiveID($_GET['id']??null)||!in_array($old['status'],['pending','rejected'],true))fail('Yêu cầu đã thay đổi hoặc không thể huỷ.',409);
   run("UPDATE ct_upgrade_requests SET status='cancelled',proof=NULL,proof_mime=NULL WHERE user_id=?",[$uid]);
  }else{
-  if($old&&$old['status']!=='cancelled')fail('Vui lòng huỷ yêu cầu cũ trước khi gửi lại.',409);
+  if($method==='PUT'){
+   if(!$old||(int)$old['id']!==positiveID($_GET['id']??null)||$old['status']!=='pending')fail('Yêu cầu đã thay đổi. Vui lòng tải lại.',409);
+  }elseif($old&&$old['status']!=='cancelled')fail('Vui lòng huỷ yêu cầu cũ trước khi gửi lại.',409);
   if($old)run('DELETE FROM ct_upgrade_requests WHERE user_id=?',[$uid]);
   run("INSERT INTO ct_upgrade_requests(user_id,status,proof,proof_mime) VALUES(?,'pending',?,?)",[$uid,$bytes,$mime]);
  }

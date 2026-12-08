@@ -44,3 +44,703 @@ Object.assign(UI_MESSAGES,{
 });
 
 Object.assign(UI_MESSAGES,{"Danh mục con được gộp về danh mục cha.":{"en":"Child categories are grouped under their parent category.","zh":"子类别合并到所属父类别。"}});
+
+// VIP and account UI labels, including proof-loading states.
+Object.assign(UI_MESSAGES, {
+  "Tháng trước": {
+    "en": "Previous month",
+    "zh": "上个月"
+  },
+  "Quay lại": {
+    "en": "Back",
+    "zh": "返回"
+  },
+  "Loại danh mục": {
+    "en": "Category type",
+    "zh": "分类类型"
+  },
+  "Nhấn giữ để sắp xếp": {
+    "en": "Press and hold to reorder",
+    "zh": "长按排序"
+  },
+  "Chi tiết tài khoản": {
+    "en": "Account details",
+    "zh": "账户详情"
+  },
+  "Tiêu chuẩn": {
+    "en": "Standard",
+    "zh": "标准"
+  },
+  "Ứng dụng thuộc hệ sinh thái": {
+    "en": "Part of the ecosystem",
+    "zh": "应用属于以下生态系统"
+  },
+  "Cài đặt ẩn số tiền": {
+    "en": "Amount visibility settings",
+    "zh": "金额显示设置"
+  },
+  "Luôn ẩn tiền chi": {
+    "en": "Always hide expense amounts",
+    "zh": "始终隐藏支出金额"
+  },
+  "Luôn ẩn tiền thu": {
+    "en": "Always hide income amounts",
+    "zh": "始终隐藏收入金额"
+  },
+  "Cài đặt xem báo cáo": {
+    "en": "Report display settings",
+    "zh": "报表显示设置"
+  },
+  "Ẩn biến động thu chi": {
+    "en": "Hide income and expense trends",
+    "zh": "隐藏收支趋势"
+  },
+  "Ẩn thu chi theo lịch": {
+    "en": "Hide the income and expense calendar",
+    "zh": "隐藏收支日历"
+  },
+  "Ẩn phân bổ chi tiêu": {
+    "en": "Hide expense breakdown",
+    "zh": "隐藏支出分布"
+  },
+  "Ẩn nguồn thu nhập": {
+    "en": "Hide income sources",
+    "zh": "隐藏收入来源"
+  },
+  "Ẩn hạn mức chi tiêu theo danh mục": {
+    "en": "Hide category spending limits",
+    "zh": "隐藏分类支出限额"
+  },
+  "✓ Lưu thành công": {
+    "en": "✓ Saved successfully",
+    "zh": "✓ 保存成功"
+  },
+  "Xác thực bằng sinh trắc học": {
+    "en": "Authenticate with biometrics",
+    "zh": "使用生物识别验证"
+  },
+  "Nhập lại mật khẩu ứng dụng": {
+    "en": "Re-enter your app passcode",
+    "zh": "重新输入应用密码"
+  },
+  "Áp dụng với giao dịch đã qua 2 phút.": {
+    "en": "Applies to transactions older than 2 minutes.",
+    "zh": "适用于超过两分钟的交易。"
+  },
+  "Chờ duyệt VIP": {
+    "en": "Pending VIP requests",
+    "zh": "待审核的 VIP 申请"
+  },
+  "Danh sách tài khoản VIP": {
+    "en": "VIP account list",
+    "zh": "VIP 账户列表"
+  },
+  "Tài khoản VIP": {
+    "en": "VIP accounts",
+    "zh": "VIP 账户"
+  },
+  "Nâng cấp tài khoản VIP": {
+    "en": "Upgrade to VIP",
+    "zh": "升级为 VIP"
+  },
+  "Lý do thu hồi": {
+    "en": "Reason for revocation",
+    "zh": "撤销原因"
+  },
+  "Ảnh bằng chứng thanh toán": {
+    "en": "Payment proof image",
+    "zh": "付款凭证图片"
+  },
+  "Xem ảnh bằng chứng kích thước lớn": {
+    "en": "View full-size proof image",
+    "zh": "查看大图"
+  },
+  "Bằng chứng thanh toán đã gửi": {
+    "en": "Submitted payment proof",
+    "zh": "已提交的付款凭证"
+  },
+  "Cập nhật bằng chứng": {
+    "en": "Update proof",
+    "zh": "更新凭证"
+  },
+  "Thông tin chuyển khoản": {
+    "en": "Bank transfer details",
+    "zh": "银行转账信息"
+  },
+  "Quét mã QR rồi kiểm tra tên người nhận và số tiền trong ứng dụng ngân hàng trước khi xác nhận.": {
+    "en": "Scan the QR code, then verify the recipient name and amount in your banking app before confirming.",
+    "zh": "扫描二维码后，请在银行应用中核对收款人姓名和金额，再确认转账。"
+  },
+  "Mã QR thanh toán Vietcombank": {
+    "en": "Vietcombank payment QR code",
+    "zh": "Vietcombank 付款二维码"
+  },
+  "Sao chép ngân hàng": {
+    "en": "Copy bank name",
+    "zh": "复制银行名称"
+  },
+  "Sao chép": {
+    "en": "Copy",
+    "zh": "复制"
+  },
+  "Số tài khoản": {
+    "en": "Account number",
+    "zh": "账号"
+  },
+  "Sao chép số tài khoản": {
+    "en": "Copy account number",
+    "zh": "复制账号"
+  },
+  "Chủ tài khoản": {
+    "en": "Account holder",
+    "zh": "账户持有人"
+  },
+  "Sao chép chủ tài khoản": {
+    "en": "Copy account holder name",
+    "zh": "复制账户持有人姓名"
+  },
+  "50.000đ": {
+    "en": "₫50,000",
+    "zh": "50,000 越南盾"
+  },
+  "Sao chép số tiền": {
+    "en": "Copy amount",
+    "zh": "复制金额"
+  },
+  "Nội dung chuyển khoản": {
+    "en": "Transfer reference",
+    "zh": "转账附言"
+  },
+  "Sao chép nội dung chuyển khoản": {
+    "en": "Copy transfer reference",
+    "zh": "复制转账附言"
+  },
+  "Vui lòng ghi chính xác nội dung chuyển khoản và số tiền. Nếu ghi sai, yêu cầu có thể không được duyệt vì không xác định được tài khoản cần nâng cấp.": {
+    "en": "Enter the exact transfer reference and amount. Incorrect details may prevent approval if the account to upgrade cannot be identified.",
+    "zh": "请准确填写转账附言和金额。信息有误时，可能因无法识别要升级的账户而导致申请未获批准。"
+  },
+  "Gửi bằng chứng thanh toán": {
+    "en": "Submit payment proof",
+    "zh": "提交付款凭证"
+  },
+  "Đã thanh toán, quý khách vui lòng gửi ảnh biên lai hoặc ảnh chụp giao dịch để chúng tôi xác nhận và nâng cấp tài khoản nhanh chóng. Thông tin này cũng là cơ sở để đối chiếu giao dịch và hỗ trợ chuyển quyền VIP sang tài khoản khác khi cần thiết, đảm bảo quyền lợi của quý khách! Trân trọng cảm ơn!": {
+    "en": "After paying, please send a photo of your receipt or a transaction screenshot so we can verify the payment and upgrade your account promptly. We can also use this proof to reconcile the transaction or help transfer VIP access to another account if needed. Thank you.",
+    "zh": "付款后，请上传收据照片或交易截图，以便我们核实付款并尽快升级您的账户。如有需要，我们也可凭此核对交易或协助将 VIP 权益转移到其他账户。感谢您的配合！"
+  },
+  "Ảnh giao dịch": {
+    "en": "Transaction image",
+    "zh": "交易图片"
+  },
+  "JPG, PNG hoặc WebP · Tối đa 8 MB": {
+    "en": "JPG, PNG, or WebP · Up to 8 MB",
+    "zh": "JPG、PNG 或 WebP · 最大 8 MB"
+  },
+  "Ảnh bằng chứng đã chọn": {
+    "en": "Selected proof image",
+    "zh": "已选择的凭证图片"
+  },
+  "Gửi bằng chứng": {
+    "en": "Submit proof",
+    "zh": "提交凭证"
+  },
+  "Gửi lại bằng chứng": {
+    "en": "Resubmit proof",
+    "zh": "重新提交凭证"
+  },
+  "Lý do từ chối": {
+    "en": "Reason for rejection",
+    "zh": "拒绝原因"
+  },
+  "Hạng tài khoản": {
+    "en": "Account tier",
+    "zh": "账户等级"
+  },
+  "Lên VIP ngày": {
+    "en": "VIP since",
+    "zh": "VIP 开通时间"
+  },
+  "Lưu thay đổi": {
+    "en": "Save changes",
+    "zh": "保存更改"
+  },
+  "Lưu cài đặt": {
+    "en": "Save settings",
+    "zh": "保存设置"
+  },
+  "Không thể tải bằng chứng.": {
+    "en": "Could not load the proof image.",
+    "zh": "无法加载凭证图片。"
+  },
+  "Đang tải ảnh bằng chứng…": {
+    "en": "Loading proof image…",
+    "zh": "正在加载凭证图片…"
+  },
+  "Đã nhận bằng chứng thanh toán": {
+    "en": "Payment proof received",
+    "zh": "已收到付款凭证"
+  },
+  "Thanh toán nâng cấp của bạn đã được gửi, đang chờ quản trị viên xác nhận.": {
+    "en": "Your upgrade payment has been submitted and is awaiting administrator review.",
+    "zh": "您的升级付款已提交，正在等待管理员确认。"
+  },
+  "Bằng chứng chưa được chấp nhận": {
+    "en": "Proof was not accepted",
+    "zh": "凭证未获通过"
+  },
+  "Bạn có thể gửi lại ảnh giao dịch để được xem xét.": {
+    "en": "You can submit another transaction image for review.",
+    "zh": "您可以重新提交交易图片以供审核。"
+  },
+  "Đã nâng cấp VIP": {
+    "en": "VIP upgrade complete",
+    "zh": "VIP 升级成功"
+  },
+  "Tài khoản của bạn đã được nâng cấp thành công.": {
+    "en": "Your account was upgraded successfully.",
+    "zh": "您的账户已成功升级。"
+  },
+  "Quyền VIP đã bị thu hồi": {
+    "en": "VIP access revoked",
+    "zh": "VIP 权益已撤销"
+  },
+  "Tài khoản đã trở về hạng Tiêu chuẩn. Bạn có thể gửi yêu cầu nâng cấp mới.": {
+    "en": "Your account has returned to the Standard tier. You can submit a new upgrade request.",
+    "zh": "您的账户已恢复为标准等级。您可以重新提交升级申请。"
+  },
+  "Hủy cập nhật": {
+    "en": "Cancel update",
+    "zh": "取消更新"
+  },
+  "Cập nhật bằng chứng thanh toán": {
+    "en": "Update payment proof",
+    "zh": "更新付款凭证"
+  },
+  "Lưu bằng chứng mới": {
+    "en": "Save new proof",
+    "zh": "保存新凭证"
+  },
+  "Đã sao chép.": {
+    "en": "Copied.",
+    "zh": "已复制。"
+  },
+  "Không thể sao chép. Bạn có thể chọn và sao chép thông tin thủ công.": {
+    "en": "Could not copy. Select and copy the information manually.",
+    "zh": "无法复制。您可以手动选中并复制信息。"
+  },
+  "Chọn ảnh JPG, PNG hoặc WebP nhỏ hơn 8 MB.": {
+    "en": "Choose a JPG, PNG, or WebP image under 8 MB.",
+    "zh": "请选择小于 8 MB 的 JPG、PNG 或 WebP 图片。"
+  },
+  "Ảnh còn quá lớn. Hãy chọn ảnh nhỏ hơn.": {
+    "en": "The image is still too large. Choose a smaller image.",
+    "zh": "图片仍然过大，请选择较小的图片。"
+  },
+  "Đã gửi bằng chứng. Đang chờ duyệt.": {
+    "en": "Proof submitted. Awaiting review.",
+    "zh": "凭证已提交，等待审核。"
+  },
+  "Đã cập nhật bằng chứng. Đang chờ duyệt.": {
+    "en": "Proof updated. Awaiting review.",
+    "zh": "凭证已更新，等待审核。"
+  },
+  "Bạn có thể gửi bằng chứng mới.": {
+    "en": "You can submit new proof.",
+    "zh": "您可以提交新的凭证。"
+  },
+  "chờ duyệt": {
+    "en": "pending review",
+    "zh": "待审核"
+  },
+  "Đang tải…": {
+    "en": "Loading…",
+    "zh": "正在加载…"
+  },
+  "Chưa có yêu cầu chờ duyệt.": {
+    "en": "No requests are pending review.",
+    "zh": "暂无待审核申请。"
+  },
+  "Chưa có tài khoản VIP.": {
+    "en": "No VIP accounts yet.",
+    "zh": "暂无 VIP 账户。"
+  },
+  "Từ chối": {
+    "en": "Reject",
+    "zh": "拒绝"
+  },
+  "Duyệt nâng cấp": {
+    "en": "Approve upgrade",
+    "zh": "批准升级"
+  },
+  "Từ chối nâng cấp tài khoản": {
+    "en": "Reject account upgrade",
+    "zh": "拒绝账户升级"
+  },
+  "Duyệt nâng cấp tài khoản": {
+    "en": "Approve account upgrade",
+    "zh": "批准账户升级"
+  },
+  "Từ chối nâng cấp": {
+    "en": "Reject upgrade",
+    "zh": "拒绝升级"
+  },
+  "Vui lòng nhập lý do từ chối.": {
+    "en": "Enter a reason for rejection.",
+    "zh": "请输入拒绝原因。"
+  },
+  "Vui lòng nhập lý do thu hồi.": {
+    "en": "Enter a reason for revocation.",
+    "zh": "请输入撤销原因。"
+  },
+  "Đã duyệt": {
+    "en": "Approved",
+    "zh": "已批准"
+  },
+  "Chờ duyệt": {
+    "en": "Pending review",
+    "zh": "待审核"
+  },
+  "Thu hồi VIP": {
+    "en": "Revoke VIP access",
+    "zh": "撤销 VIP 权益"
+  },
+  "Xem bằng chứng": {
+    "en": "View proof",
+    "zh": "查看凭证"
+  },
+  "Bằng chứng thanh toán": {
+    "en": "Payment proof",
+    "zh": "付款凭证"
+  },
+  "Vui lòng chọn ảnh JPG, PNG hoặc WebP.": {
+    "en": "Select a JPG, PNG, or WebP image.",
+    "zh": "请选择 JPG、PNG 或 WebP 图片。"
+  },
+  "Ảnh bằng chứng phải nhỏ hơn 1,5 MB.": {
+    "en": "The proof image must be under 1.5 MB.",
+    "zh": "凭证图片必须小于 1.5 MB。"
+  },
+  "Ảnh không hợp lệ hoặc lớn hơn 4096 pixel.": {
+    "en": "The image is invalid or exceeds 4,096 pixels per side.",
+    "zh": "图片无效或单边超过 4096 像素。"
+  },
+  "Không thể đọc ảnh bằng chứng.": {
+    "en": "Could not read the proof image.",
+    "zh": "无法读取凭证图片。"
+  },
+  "Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn.": {
+    "en": "The image is too large. Choose a smaller image.",
+    "zh": "图片过大，请选择较小的图片。"
+  },
+  "Không tìm thấy bằng chứng.": {
+    "en": "Proof not found.",
+    "zh": "未找到凭证。"
+  },
+  "Bạn không có quyền duyệt nâng cấp.": {
+    "en": "You do not have permission to review upgrades.",
+    "zh": "您无权审核升级申请。"
+  },
+  "Bạn không có quyền quản lý tài khoản VIP.": {
+    "en": "You do not have permission to manage VIP accounts.",
+    "zh": "您无权管理 VIP 账户。"
+  },
+  "Vui lòng nhập lý do thu hồi VIP.": {
+    "en": "Enter a reason for revoking VIP access.",
+    "zh": "请输入撤销 VIP 权益的原因。"
+  },
+  "Tài khoản không còn ở trạng thái VIP.": {
+    "en": "The account is no longer VIP.",
+    "zh": "该账户已不是 VIP。"
+  },
+  "Vui lòng chọn kết quả và nhập lý do từ chối.": {
+    "en": "Choose an outcome and provide a reason if rejecting.",
+    "zh": "请选择审核结果，拒绝时请填写原因。"
+  },
+  "Không tìm thấy yêu cầu.": {
+    "en": "Request not found.",
+    "zh": "未找到申请。"
+  },
+  "Yêu cầu đã thay đổi. Vui lòng tải lại.": {
+    "en": "The request changed. Reload and try again.",
+    "zh": "申请已变更，请重新加载后重试。"
+  },
+  "Yêu cầu đã thay đổi hoặc không thể huỷ.": {
+    "en": "The request changed or cannot be canceled.",
+    "zh": "申请已变更或无法取消。"
+  },
+  "Vui lòng huỷ yêu cầu cũ trước khi gửi lại.": {
+    "en": "Cancel the previous request before submitting again.",
+    "zh": "请先取消原申请，再重新提交。"
+  },
+  "Máy chủ chưa lưu được cài đặt xem.": {
+    "en": "The server could not save the display settings.",
+    "zh": "服务器未能保存显示设置。"
+  },
+  "Đã lưu trên máy. Chờ kết nối mạng để đồng bộ cài đặt.": {
+    "en": "Saved on this device. Settings will sync when connected.",
+    "zh": "已保存在此设备上，联网后将同步设置。"
+  },
+  "Màu tùy chỉnh": {
+    "en": "Custom color",
+    "zh": "自定义颜色"
+  },
+  "Xem danh mục con": {
+    "en": "View subcategories",
+    "zh": "查看子分类"
+  },
+  "Tháng trong lịch thu chi": {
+    "en": "Month in the income and expense calendar",
+    "zh": "收支日历月份"
+  },
+  "Đang lưu…": {
+    "en": "Saving…",
+    "zh": "正在保存…"
+  },
+  "Bấm để sửa; nhấn giữ để sắp xếp; dùng Enter để sửa, phím lên hoặc xuống để sắp xếp.": {
+    "en": "Click or press Enter to edit. Press and hold or use the up and down keys to reorder.",
+    "zh": "点击或按回车键编辑。长按或使用上下方向键排序。"
+  },
+  "Thu gọn danh mục con của": {
+    "en": "Collapse subcategories of",
+    "zh": "收起子分类："
+  },
+  "Xem danh mục con của": {
+    "en": "View subcategories of",
+    "zh": "查看子分类："
+  },
+  "Thuộc danh mục cha": {
+    "en": "Parent category",
+    "zh": "父分类"
+  },
+  "Danh mục phụ hoặc con": {
+    "en": "Secondary category or subcategory",
+    "zh": "次要分类或子分类"
+  },
+  "Không tìm thấy danh mục.": {
+    "en": "Category not found.",
+    "zh": "未找到分类。"
+  },
+  "Danh mục cha không hợp lệ.": {
+    "en": "Invalid parent category.",
+    "zh": "父分类无效。"
+  },
+  "Hãy chuyển hoặc xóa danh mục con trước.": {
+    "en": "Move or delete the subcategories first.",
+    "zh": "请先移动或删除子分类。"
+  },
+  "Hãy chuyển hoặc xóa danh mục con trước": {
+    "en": "Move or delete the subcategories first",
+    "zh": "请先移动或删除子分类"
+  },
+  "Giao dịch đã qua 2 phút. Nhập mật khẩu ứng dụng để sửa giao dịch.": {
+    "en": "This transaction is more than 2 minutes old. Enter your app passcode to edit it.",
+    "zh": "这笔交易已超过两分钟。请输入应用密码以编辑。"
+  },
+  "Giao dịch đã quá 2 phút. Cần cài đặt mật khẩu ứng dụng trước để có thể sửa giao dịch.": {
+    "en": "This transaction is more than 2 minutes old. Set an app passcode before editing it.",
+    "zh": "这笔交易已超过两分钟。请先设置应用密码再编辑。"
+  },
+  "Cài mật khẩu ứng dụng trước để mở Cài đặt xem.": {
+    "en": "Set an app passcode before opening Display settings.",
+    "zh": "请先设置应用密码，再打开显示设置。"
+  },
+  "Không có kết nối mạng, không thể lưu cài đặt!": {
+    "en": "Could not save settings while offline.",
+    "zh": "离线时无法保存设置。"
+  },
+  "✓ Đã lưu cài đặt": {
+    "en": "✓ Settings saved",
+    "zh": "✓ 设置已保存"
+  },
+  "Đang luôn ẩn cả thu và chi. Nhấn giữ nút để tắt tuỳ chọn.": {
+    "en": "Income and expenses are always hidden. Press and hold the button to turn this off.",
+    "zh": "收支金额已设为始终隐藏。长按按钮可关闭此选项。"
+  },
+  "Không có kết nối mạng, không thể xác thực!": {
+    "en": "Could not authenticate while offline.",
+    "zh": "离线时无法验证身份。"
+  },
+  "Chưa bật sinh trắc học trên thiết bị này. Vui lòng nhập mật khẩu tài khoản.": {
+    "en": "Biometrics are not enabled on this device. Enter your account password.",
+    "zh": "此设备尚未启用生物识别。请输入账户密码。"
+  },
+  "Xác thực sinh trắc học chưa thành công. Hãy thử lại hoặc nhập mật khẩu tài khoản.": {
+    "en": "Biometric authentication failed. Try again or enter your account password.",
+    "zh": "生物识别验证失败。请重试或输入账户密码。"
+  },
+  "Đang mất mạng. Kết nối lại để xác thực.": {
+    "en": "You are offline. Reconnect to authenticate.",
+    "zh": "当前处于离线状态，请重新连接以验证身份。"
+  },
+  "Đang mất mạng. Vui lòng kết nối lại để tiếp tục.": {
+    "en": "You are offline. Reconnect to continue.",
+    "zh": "当前处于离线状态，请重新连接后继续。"
+  },
+  "Không tìm thấy API trên server. Kiểm tra thư mục api/finance.": {
+    "en": "API not found on the server. Check the api/finance directory.",
+    "zh": "服务器上未找到 API，请检查 api/finance 目录。"
+  },
+  "API không trả về JSON hợp lệ. Kiểm tra cấu hình PHP trên server.": {
+    "en": "The API returned invalid JSON. Check the server PHP configuration.",
+    "zh": "API 返回了无效的 JSON，请检查服务器 PHP 配置。"
+  },
+  "API không trả về dữ liệu hợp lệ.": {
+    "en": "The API returned invalid data.",
+    "zh": "API 返回了无效数据。"
+  },
+  "Mất kết nối mạng hoặc không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.": {
+    "en": "Network or server connection lost. Check your connection and try again.",
+    "zh": "网络或服务器连接中断。请检查连接后重试。"
+  },
+  "Không thể kết nối API trên server.": {
+    "en": "Could not connect to the server API.",
+    "zh": "无法连接服务器 API。"
+  },
+  "Chưa đồng bộ được cài đặt xem. Kiểm tra mạng trước khi đăng xuất.": {
+    "en": "Display settings could not sync. Check your connection before signing out.",
+    "zh": "显示设置未能同步。请在退出前检查网络连接。"
+  },
+  "Ví bật chế độ sinh tồn!": {
+    "en": "Wallet survival mode is on!",
+    "zh": "钱包开启生存模式！"
+  },
+  "Nửa ví đã rời cuộc chơi!": {
+    "en": "Half your budget is already gone!",
+    "zh": "一半预算已经花掉了！"
+  },
+  "Tiền đi thì dễ, tiền về hơi lâu. Nửa còn lại tiêu từ tốn nhé!": {
+    "en": "Money goes out faster than it comes in. Take it easy with the other half.",
+    "zh": "花钱容易赚钱难，剩下的一半慢慢花吧！"
+  },
+  "Ví vừa hụt một góc!": {
+    "en": "The wallet is already a little lighter!",
+    "zh": "钱包已经轻了一点！"
+  },
+  "Mới khởi động mà một phần tư hạn mức đã ra đi rồi nha.": {
+    "en": "You have just started and a quarter of the limit is already gone.",
+    "zh": "刚开始就花掉了四分之一的限额。"
+  }
+});
+
+// Generated labels and server messages used across app screens.
+Object.assign(UI_MESSAGES, {
+  "Ngày trước": {
+    "en": "Previous day",
+    "zh": "前一天"
+  },
+  "Ngày sau": {
+    "en": "Next day",
+    "zh": "后一天"
+  },
+  "Tháng sau": {
+    "en": "Next month",
+    "zh": "下个月"
+  },
+  "Năm trước": {
+    "en": "Previous year",
+    "zh": "上一年"
+  },
+  "Năm sau": {
+    "en": "Next year",
+    "zh": "下一年"
+  },
+  "(Bị ẩn)": {
+    "en": "(Hidden)",
+    "zh": "（已隐藏）"
+  },
+  "Đang ẩn cả tiền thu và tiền chi.": {
+    "en": "Income and expense amounts are hidden.",
+    "zh": "收支金额均已隐藏。"
+  },
+  "Chưa tải": {
+    "en": "Not loaded yet",
+    "zh": "尚未加载"
+  },
+  "Chưa tải dữ liệu của tháng này.": {
+    "en": "This month’s data has not been loaded yet.",
+    "zh": "本月数据尚未加载。"
+  },
+  "Gộp danh mục con vào danh mục cha, mỗi giao dịch chỉ tính một lần.": {
+    "en": "Subcategories are included in their parent categories. Each transaction is counted once.",
+    "zh": "子分类计入父分类，每笔交易只统计一次。"
+  },
+  "Tổng ": {
+    "en": "Total ",
+    "zh": "共 "
+  },
+  "Không có danh mục cha": {
+    "en": "No parent category",
+    "zh": "无父分类"
+  },
+  "D.mục phụ/con": {
+    "en": "Secondary or child category",
+    "zh": "次级或子分类"
+  },
+  "Sửa danh mục thu": {
+    "en": "Edit income category",
+    "zh": "编辑收入分类"
+  },
+  "Sửa danh mục chi": {
+    "en": "Edit expense category",
+    "zh": "编辑支出分类"
+  },
+  "Thêm danh mục thu": {
+    "en": "Add income category",
+    "zh": "添加收入分类"
+  },
+  "Thêm danh mục chi": {
+    "en": "Add expense category",
+    "zh": "添加支出分类"
+  },
+  "danh mục con": {
+    "en": "subcategories",
+    "zh": "个子分类"
+  },
+  "Chọn ảnh": {
+    "en": "Choose image",
+    "zh": "选择图片"
+  },
+  "Chưa chọn ảnh": {
+    "en": "No image selected",
+    "zh": "尚未选择图片"
+  },
+  "Đã thu hồi quyền VIP.": {
+    "en": "VIP access revoked.",
+    "zh": "VIP 权益已撤销。"
+  },
+  "Đi lại": {
+    "en": "Transport",
+    "zh": "交通"
+  },
+  "Vui lòng nhập lại mật khẩu ứng dụng.": {
+    "en": "Re-enter your app passcode.",
+    "zh": "请重新输入应用密码。"
+  },
+  "Cài đặt yêu cầu mật khẩu không hợp lệ.": {
+    "en": "Invalid passcode requirement settings.",
+    "zh": "密码验证设置无效。"
+  },
+  "Danh mục đang có danh mục con. Hãy chuyển hoặc xóa danh mục con trước.": {
+    "en": "This category has subcategories. Move or delete them first.",
+    "zh": "此分类下有子分类，请先移动或删除子分类。"
+  },
+  "Server chưa kết nối được MySQL. Kiểm tra cấu hình database của server.": {
+    "en": "The server could not connect to MySQL. Check the server database configuration.",
+    "zh": "服务器无法连接 MySQL，请检查服务器数据库配置。"
+  },
+  "Database trên server chưa được nâng cấp. Vui lòng chạy install.php.": {
+    "en": "The server database has not been upgraded. Run install.php.",
+    "zh": "服务器数据库尚未升级，请运行 install.php。"
+  },
+  "Server chưa xử lý được Face ID. Kiểm tra thư mục vendor, PHP 8.0 trở lên và bảng ct_webauthn_credentials.": {
+    "en": "The server could not process Face ID. Check the vendor directory, PHP 8.0 or later, and the ct_webauthn_credentials table.",
+    "zh": "服务器无法处理 Face ID。请检查 vendor 目录、PHP 8.0 或更高版本和 ct_webauthn_credentials 表。"
+  },
+  "Máy chủ không thể xử lý yêu cầu. Vui lòng kiểm tra log PHP.": {
+    "en": "The server could not process the request. Check the PHP logs.",
+    "zh": "服务器无法处理请求，请检查 PHP 日志。"
+  },
+  "Cài đặt xem không hợp lệ.": {
+    "en": "Invalid display settings.",
+    "zh": "显示设置无效。"
+  }
+});

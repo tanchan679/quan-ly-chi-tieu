@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fa"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Sổ Thu Chi">
-<link rel="icon" type="image/png" href="./icons/favicon-v3.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/apple-touch-icon-v3.png"><link rel="stylesheet" href="./style.css?v=512"><title>Sổ Thu Chi</title>
+<link rel="icon" type="image/png" href="./icons/favicon-v3.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/apple-touch-icon-v3.png"><link rel="stylesheet" href="./style.css?v=531"><title>Sổ Thu Chi</title>
 </head>
 <body>
 <div id="app-loading" class="app-loading" role="status" aria-live="polite" aria-label="Đang tải ứng dụng"><img src="./icons/app-192-v3.png" alt="" width="76" height="76"><h1>Sổ Thu Chi</h1><span class="app-loading-spinner" aria-hidden="true"></span><p id="app-loading-label">Đang mở ứng dụng…</p></div>
@@ -56,14 +56,26 @@
 <div class="category-subnav"><button type="button" class="icon-button" data-view="profile" aria-label="Quay lại">‹</button><h2 id="upgrade-title">Nâng cấp tài khoản VIP</h2><span></span></div>
 <div class="category-grid">
 <div class="upgrade-content">
-<div id="upgrade-status-card" class="panel upgrade-status-card" role="status" hidden>
-<strong id="upgrade-state"></strong>
-<p id="upgrade-status-detail"></p>
-</div>
+<div id="upgrade-status-card" class="panel upgrade-status-card" hidden>
+<div role="status"><strong id="upgrade-state"></strong>
+<p id="upgrade-status-detail"></p></div>
 <section id="upgrade-reason-field" aria-labelledby="upgrade-reason-label" hidden>
 <h3 id="upgrade-reason-label">Lý do thu hồi</h3>
 <div id="upgrade-reason" data-user-text></div>
 </section>
+<div id="upgrade-proof-actions" hidden>
+<div id="upgrade-saved-proof-panel">
+<h3>Ảnh bằng chứng thanh toán</h3>
+<div id="upgrade-proof-loading" class="proof-loading" role="status" hidden>Đang tải ảnh bằng chứng…</div>
+<button type="button" id="upgrade-enlarge-proof" aria-label="Xem ảnh bằng chứng kích thước lớn" hidden>
+<img id="upgrade-saved-proof" class="upgrade-preview" alt="Bằng chứng thanh toán đã gửi">
+</button>
+</div>
+<div class="upgrade-proof-buttons">
+<button type="button" id="upgrade-edit-proof" class="upgrade-copy" aria-controls="upgrade-form" aria-expanded="false"><span data-icon="edit" aria-hidden="true"></span><span id="upgrade-edit-proof-label">Cập nhật bằng chứng</span></button>
+</div>
+</div>
+</div>
 <section id="upgrade-payment" class="panel upgrade-step" aria-labelledby="upgrade-payment-title" hidden>
 <div class="upgrade-step-heading">
 <span class="upgrade-step-icon" data-icon="wallet" aria-hidden="true"></span>
@@ -83,11 +95,13 @@
 <form id="upgrade-form" class="panel upgrade-step" hidden>
 <div class="upgrade-step-heading">
 <span class="upgrade-step-icon" data-icon="report" aria-hidden="true"></span>
-<h3>Gửi bằng chứng thanh toán</h3>
+<h3 id="upgrade-proof-title">Gửi bằng chứng thanh toán</h3>
 </div>
-<p>Nếu bạn đã thanh toán, vui lòng gửi ảnh biên lai hoặc ảnh chụp giao dịch. Bằng chứng giúp xác nhận khoản thanh toán và phục vụ đối chiếu khi cần.</p>
-<label class="field">Ảnh giao dịch
-<input type="file" id="upgrade-file" accept="image/jpeg,image/png,image/webp" aria-describedby="upgrade-file-help" required>
+<p>Đã thanh toán, quý khách vui lòng gửi ảnh biên lai hoặc ảnh chụp giao dịch để chúng tôi xác nhận và nâng cấp tài khoản nhanh chóng. Thông tin này cũng là cơ sở để đối chiếu giao dịch và hỗ trợ chuyển quyền VIP sang tài khoản khác khi cần thiết, đảm bảo quyền lợi của quý khách! Trân trọng cảm ơn!</p>
+<label class="field upgrade-file-field">
+<span>Ảnh giao dịch</span>
+<input class="sr-only" type="file" id="upgrade-file" accept="image/jpeg,image/png,image/webp" aria-describedby="upgrade-file-help" required>
+<span class="upgrade-file-picker"><span class="upgrade-file-button">Chọn ảnh</span><span id="upgrade-file-empty">Chưa chọn ảnh</span><span id="upgrade-file-name" data-user-text hidden></span></span>
 </label>
 <p id="upgrade-file-help" class="upgrade-help">JPG, PNG hoặc WebP · Tối đa 8 MB</p>
 <img id="upgrade-preview" class="upgrade-preview" alt="Ảnh bằng chứng đã chọn" hidden>
@@ -103,13 +117,20 @@
 <dialog id="budget-keypad-dialog" class="budget-keypad-dialog" aria-labelledby="budget-keypad-title"><div class="dialog-head"><h2 id="budget-keypad-title" tabindex="-1">Hạn mức chi tiêu</h2><button type="button" class="icon-button" data-close-account="budget-keypad-dialog" aria-label="Đóng">×</button></div><div class="amount-line"><span id="budget-keypad-currency" data-user-text></span><output id="budget-keypad-amount" aria-live="polite"></output></div><div id="budget-keypad" class="keypad"><button type="button" data-budget-key="7">7</button><button type="button" data-budget-key="8">8</button><button type="button" data-budget-key="9">9</button><button type="button" data-budget-key="clear" class="key-small">Xóa hết</button><button type="button" data-budget-key="4">4</button><button type="button" data-budget-key="5">5</button><button type="button" data-budget-key="6">6</button><button type="button" data-budget-key="back" aria-label="Xóa chữ số">⌫</button><button type="button" data-budget-key="1">1</button><button type="button" data-budget-key="2">2</button><button type="button" data-budget-key="3">3</button><button type="button" data-budget-key="." aria-label="Dấu thập phân">,</button><button type="button" data-budget-key="0">0</button><button type="button" data-budget-key="000">000</button><button type="button" data-budget-key="done" class="confirm-key" aria-label="Xong">✓</button></div></dialog>
 
 
+<dialog id="upgrade-proof-dialog" aria-labelledby="upgrade-proof-dialog-title">
+<div class="dialog-head">
+<h2 id="upgrade-proof-dialog-title" tabindex="-1" autofocus>Ảnh bằng chứng thanh toán</h2>
+<button type="button" class="icon-button" data-close-account="upgrade-proof-dialog" aria-label="Đóng"><span data-icon="close" aria-hidden="true"></span></button>
+</div>
+<img id="upgrade-proof-full-image" alt="Bằng chứng thanh toán đã gửi">
+</dialog>
 <dialog id="vip-action-dialog" aria-labelledby="vip-action-title" aria-describedby="vip-action-account">
 <form id="vip-action-form">
 <div class="dialog-head">
 <h2 id="vip-action-title" tabindex="-1" autofocus></h2>
 <button type="button" class="icon-button" data-close-account="vip-action-dialog" aria-label="Đóng"><span data-icon="close"></span></button>
 </div>
-<p id="vip-action-account"></p>
+<p id="vip-action-account" data-user-text></p>
 <label class="field" id="vip-action-reason-field" hidden><span id="vip-action-reason-label">Lý do từ chối</span><textarea id="vip-action-reason" maxlength="500" disabled></textarea></label>
 <div class="dialog-actions">
 <button type="submit" class="primary" id="vip-action-confirm"><span id="vip-action-confirm-icon"></span><span id="vip-action-confirm-label"></span></button>
@@ -131,5 +152,5 @@
 <dialog id="transaction-calendar" class="transaction-calendar" aria-label="Chọn ngày giao dịch" tabindex="-1" autofocus><div class="calendar-heading"><button type="button" id="calendar-period" aria-expanded="false"><span id="calendar-period-label"></span><span aria-hidden="true">⌄</span></button><div class="calendar-arrows"><button type="button" id="calendar-prev" aria-label="Tháng trước">‹</button><button type="button" id="calendar-next" aria-label="Tháng sau">›</button></div></div><div id="calendar-period-options" class="calendar-period-options" hidden><select id="calendar-month" aria-label="Chọn tháng"></select><select id="calendar-year" aria-label="Chọn năm"></select></div><div id="calendar-weekdays" class="calendar-weekdays" aria-hidden="true"></div><div id="calendar-days" class="calendar-days" role="group" aria-label="Chọn ngày giao dịch"></div><div class="calendar-footer"><span id="calendar-selected-date" aria-live="polite"></span><div class="calendar-footer-actions"><button type="button" id="calendar-cancel">Hủy</button><button type="button" id="calendar-confirm" class="primary">Xác nhận</button></div></div></dialog>
 <dialog id="editor-error-dialog" class="editor-error-dialog" aria-labelledby="editor-error-title" aria-describedby="editor-error-message"><span class="editor-error-symbol" aria-hidden="true">!</span><h2 id="editor-error-title" tabindex="-1">Chưa lưu được giao dịch</h2><p id="editor-error-message" role="alert"></p><button type="button" id="editor-error-dismiss" class="primary">Đã hiểu</button></dialog>
 <dialog id="editor"><form id="edit-form"><div class="dialog-head"><h2 id="editor-title"></h2><button type="button" class="icon-button" id="close" aria-label="Đóng">✕</button><button type="button" id="delete-transaction" class="detail-delete" data-delete="transactions" hidden>Xóa</button></div><div id="fields"></div><p id="form-error" role="alert"></p><div class="dialog-actions"><button type="button" id="delete-category" class="category-delete" data-delete="categories" hidden>Xóa danh mục</button><button type="button" id="cancel">Hủy</button><button class="primary" id="save" type="submit">Lưu</button></div></form></dialog>
-<div id="toast" role="status" hidden></div><script src="./translations.js?v=512"></script><script src="./i18n.js?v=512"></script><script type="module" src="./app.js?v=512"></script>
+<div id="toast" role="status" hidden></div><script src="./translations.js?v=531"></script><script src="./i18n.js?v=531"></script><script type="module" src="./app.js?v=531"></script>
 </body></html>

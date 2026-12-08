@@ -1047,23 +1047,27 @@ header:has(.period-controls){padding-bottom:6px}
 }
 #upgrade-reason-field {
     display: grid;
-    gap: 6px;
-    margin: 4px 0;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
 }
 #upgrade-reason-label {
     margin: 0;
-    color: var(--secondary);
-    font-size: 13px;
-    font-weight: 650;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
 }
 #upgrade-reason {
-    min-height: 52px;
     padding: 10px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 9px;
     background: var(--surface2);
-    background: color-mix(in srgb, var(--surface) 94%, var(--text));
+    background: color-mix(in srgb, var(--surface) 95%, var(--text));
+    color: var(--text);
     font-size: 13px;
+    line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
@@ -1110,15 +1114,6 @@ header:has(.period-controls){padding-bottom:6px}
 }
 #vip-upgrade .field {
     margin: 0;
-}
-#upgrade-file::file-selector-button {
-    margin-inline-end: 8px;
-    padding: 6px 9px;
-    border: 0;
-    border-radius: 7px;
-    background: var(--blue-soft);
-    color: var(--blue);
-    font: inherit;
 }
 #vip-upgrade .upgrade-status-card {
     border-inline-start: 3px solid var(--blue);
@@ -1322,4 +1317,161 @@ html:has(#vip-action-dialog[open] #vip-action-reason:enabled) {
 .upgrade-copy svg {
     width: 14px;
     height: 14px;
+}
+
+#vip-upgrade #upgrade-form {
+    border-color: color-mix(in srgb, var(--blue) 30%, var(--line));
+    border-top: 3px solid var(--blue);
+    box-shadow: var(--shadow);
+}
+#upgrade-form .upgrade-step-heading h3 {
+    color: var(--blue);
+    font-size: 16px;
+}
+#upgrade-form .field {
+    padding: 10px 12px;
+    border: 1px dashed color-mix(in srgb, var(--blue) 45%, var(--line));
+    border-radius: 12px;
+    background: var(--blue-soft);
+    color: var(--text);
+    font-weight: 600;
+}
+.upgrade-file-field {
+    cursor: pointer;
+}
+.upgrade-file-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--secondary);
+    font-size: 13px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+.upgrade-file-button {
+    flex-shrink: 0;
+    padding: 6px 9px;
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--blue);
+    font-weight: 650;
+}
+#upgrade-file:focus-visible + .upgrade-file-picker .upgrade-file-button {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+
+.upgrade-proof-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+#upgrade-saved-proof {
+    width: 100%;
+    margin: 0;
+    border-radius: 10px;
+}
+
+#upgrade-proof-actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+#upgrade-saved-proof-panel h3 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+#vip-upgrade .upgrade-status-pending {
+    border-inline-start: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+.upgrade-status-pending #upgrade-state {
+    display: block;
+    margin-bottom: 4px;
+    color: #075985;
+    font-size: 16px;
+    font-weight: 750;
+    line-height: 1.4;
+}
+.upgrade-status-pending #upgrade-proof-actions {
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+}
+
+#upgrade-proof-actions .upgrade-proof-buttons {
+    justify-content: flex-end;
+}
+#upgrade-edit-proof {
+    min-height: 40px;
+    padding-inline: 12px;
+    gap: 7px;
+    border: 1px solid color-mix(in srgb, var(--blue) 20%, var(--line));
+    border-radius: 10px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-size: 13px;
+}
+#upgrade-edit-proof svg {
+    width: 16px;
+    height: 16px;
+}
+
+:root[data-theme=dark] .upgrade-status-pending #upgrade-state {
+    color: #7dd3fc;
+}
+#upgrade-enlarge-proof:not([hidden]) {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface2);
+    cursor: zoom-in;
+}
+#upgrade-proof-dialog {
+    width: min(760px, calc(100% - 24px));
+    padding: 14px;
+}
+#upgrade-proof-dialog .dialog-head {
+    margin-bottom: 8px;
+}
+#upgrade-proof-full-image {
+    display: block;
+    width: 100%;
+    max-height: 75dvh;
+    object-fit: contain;
+}
+
+.proof-loading:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--secondary);
+    font-size: 13px;
+}
+#upgrade-proof-loading:not([hidden]) {
+    min-height: 76px;
+    width: 100%;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--surface2);
+}
+.proof-loading::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--line);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: proof-loading-spin .7s linear infinite;
+}
+@keyframes proof-loading-spin {
+    to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .proof-loading::before { animation: none; }
 }
