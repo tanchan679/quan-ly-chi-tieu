@@ -744,3 +744,50 @@ Object.assign(UI_MESSAGES, {
     "zh": "显示设置无效。"
   }
 });
+
+Object.assign(UI_MESSAGES, {
+    "Tìm tài khoản VIP theo tên hoặc số điện thoại": {"en": "Search VIP accounts by name or phone number", "zh": "按姓名或手机号搜索 VIP 账户"},
+    "Tìm theo tên hoặc số điện thoại": {"en": "Search by name or phone number", "zh": "按姓名或手机号搜索"},
+    "Chọn trang": {"en": "Select page", "zh": "选择页码"},
+    "tài khoản VIP": {"en": "VIP accounts", "zh": "个 VIP 账户"},
+    "Kết quả:": {"en": "Results:", "zh": "结果："},
+    "Không tìm thấy tài khoản VIP phù hợp.": {"en": "No matching VIP accounts.", "zh": "未找到匹配的 VIP 账户。"}
+});
+
+Object.assign(UI_MESSAGES, {
+    "Thời gian thu hồi": {"en": "Revoked at", "zh": "撤销时间"}
+});
+
+Object.assign(UI_MESSAGES, {
+    "Lịch sử VIP": {"en": "VIP history", "zh": "VIP 历史记录"},
+    "Chưa có lịch sử VIP.": {"en": "No VIP history yet.", "zh": "暂无 VIP 历史记录。"},
+    "Hủy duyệt": {"en": "Rejected", "zh": "已拒绝"},
+    "Đã thu hồi VIP": {"en": "VIP revoked", "zh": "已撤销 VIP"},
+    "Xem thêm": {"en": "Show more", "zh": "查看更多"}
+});
+
+Object.assign(UI_MESSAGES, {
+    "Không tìm thấy lịch sử VIP phù hợp.": {"en": "No matching VIP history entries.", "zh": "未找到匹配的 VIP 历史记录。"}
+});
+
+Object.assign(UI_MESSAGES, {
+    "Lịch sử nâng cấp VIP": {"en": "VIP upgrade history", "zh": "VIP 升级历史"},
+    "Xem bằng chứng thanh toán": {"en": "View payment proof", "zh": "查看付款凭证"}
+});
+
+Object.assign(UI_MESSAGES, {
+    "Admin": {"en": "Admin", "zh": "管理员"},
+    "Cài đặt nâng cấp VIP": {"en": "VIP upgrade settings", "zh": "VIP 升级设置"},
+    "Số ngày kể từ khi tạo tài khoản": {"en": "Days since account creation", "zh": "自账户创建起的天数"},
+    "Khi đủ số ngày này, tài khoản Tiêu chuẩn có thể nâng cấp VIP và bắt đầu áp dụng giới hạn tính năng.": {"en": "After this many days, Standard accounts can upgrade to VIP and feature limits take effect.", "zh": "达到此天数后，标准账户可以升级为 VIP，功能限制随即生效。"},
+    "Tài khoản Tiêu chuẩn bị hạn chế tính năng": {"en": "Standard account features are limited", "zh": "标准账户功能受限"},
+    "Nâng cấp VIP để sử dụng Biểu đồ, Báo cáo và xem dữ liệu theo Năm hoặc Tất cả.": {"en": "Upgrade to VIP to use Charts and Reports and view data by year or for all time.", "zh": "升级为 VIP，即可使用图表和报表，并查看年度或全部数据。"},
+    "Nâng cấp VIP để xem dữ liệu theo Năm hoặc Tất cả.": {"en": "Upgrade to VIP to view data by year or for all time.", "zh": "升级为 VIP，即可查看年度或全部数据。"},
+    "Tài khoản chưa đủ thời gian để nâng cấp VIP.": {"en": "This account is not old enough to upgrade to VIP yet.", "zh": "此账户尚未达到升级 VIP 所需的注册时长。"},
+    "Số ngày phải là số nguyên từ 0 đến 36.500.": {"en": "Enter a whole number from 0 to 36,500.", "zh": "请输入 0 至 36,500 之间的整数。"}
+});
+
+Object.assign(UI_MESSAGES, {
+    "Nâng cấp tài khoản": {"en": "Upgrade account", "zh": "升级账户"},
+    "Tính năng này hiện được giới hạn với tài khoản hạng Tiêu chuẩn. Bạn có thể nâng cấp lên VIP để sử dụng nhé!": {"en": "This feature is limited on Standard accounts. You can upgrade to VIP to use it.", "zh": "标准账户暂时无法使用此功能。您可以升级为 VIP 后使用。"}
+});

@@ -214,11 +214,11 @@ button.profile-heading{width:calc(100% - 36px);text-align:left;color:var(--text)
     cursor: pointer;
 }
 .profile-heading .profile-avatar {
-    width: 64px;
-    height: 64px;
+    width: 60px;
+    height: 60px;
 }
-.profile-heading .profile-avatar svg{width:32px;height:32px}
-.profile-heading .profile-identity{display:grid;gap:3px}
+.profile-heading .profile-avatar svg{width:30px;height:30px}
+.profile-heading .profile-identity{display:grid;gap:1px}
 .profile-heading h2{margin:0 0 3px;line-height:1.25}
 .profile-heading p{line-height:1.35}
 .profile-chevron{font-size:27px;font-weight:300;color:var(--muted);margin-left:auto}
@@ -586,12 +586,13 @@ button.entry-date-row#quick-date-open{width:100%;text-align:left;cursor:pointer;
 #money-privacy-dialog>.dialog-head{position:relative;display:block;height:34px;min-height:34px;margin:0 0 10px;padding:0;transform:none}
 #money-privacy-dialog #money-privacy-title{position:absolute;top:0;left:0;padding:0;margin:0;font-size:17px;line-height:24px;outline:none}
 #money-privacy-dialog #money-privacy-close{position:absolute;top:0;right:-8px;display:grid;place-items:center;width:36px;height:34px;min-width:36px;min-height:34px;padding:0;line-height:1}
-#money-privacy-dialog #money-privacy-close svg{width:24px;height:24px}
+#money-privacy-dialog #money-privacy-close svg,
+#vip-period-limit [data-close-account="vip-period-limit"] svg{width:21px;height:21px}
 #money-privacy-dialog .money-privacy-choice{padding-top:10px;padding-bottom:10px}
 #money-privacy-save{width:auto;margin:0 0 0 auto;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;min-height:44px}
 #money-privacy-save svg{width:18px;height:18px}
 
-dialog:not(#editor):not(#money-privacy-dialog):not(#report-day-dialog):not(#chart-detail-dialog):not(.budget-keypad-dialog):not(.passcode-dialog):not(.account-detail):has(>.dialog-head),dialog:not(#editor):not(#money-privacy-dialog):not(#report-day-dialog):not(#chart-detail-dialog):not(.budget-keypad-dialog):not(.passcode-dialog):not(.account-detail):has(>form>.dialog-head){padding-top:10px}
+dialog:not(#editor):not(#money-privacy-dialog):not(#report-day-dialog):not(#chart-detail-dialog):not(#vip-period-limit):not(.budget-keypad-dialog):not(.passcode-dialog):not(.account-detail):has(>.dialog-head),dialog:not(#editor):not(#money-privacy-dialog):not(#report-day-dialog):not(#chart-detail-dialog):not(.budget-keypad-dialog):not(.passcode-dialog):not(.account-detail):has(>form>.dialog-head){padding-top:10px}
 
 #view-settings .security-toggle-copy strong{font-weight:400}
 #view-settings .view-settings-heading{margin:0 2px 10px}
@@ -941,7 +942,9 @@ header:has(.period-controls){padding-bottom:6px}
 
 .profile-name-button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0;text-align:left;min-height:32px;color:var(--text)}
 .profile-name-button h2{margin:0;min-width:0}
-.profile-heading .upgrade-sparkle {
+.profile-heading .upgrade-sparkle,
+.vip-limit-panel .upgrade-sparkle,
+#vip-period-upgrade {
     grid-column: 1 / -1;
     gap: 8px;
     min-height: 44px;
@@ -953,9 +956,6 @@ header:has(.period-controls){padding-bottom:6px}
     box-shadow: 0 2px 10px #dfad3420;
 }
 
-#upgrade-review-open {
-    gap: 8px;
-}
 .upgrade-review-label {
     flex: 1;
     min-width: 0;
@@ -969,7 +969,8 @@ header:has(.period-controls){padding-bottom:6px}
     font-size: 11px;
     font-weight: 650;
 }
-#upgrade-review-open .profile-chevron {
+#vip-admin-group .profile-chevron {
+    font-size: 21px;
     line-height: 1;
 }
 
@@ -992,6 +993,7 @@ header:has(.period-controls){padding-bottom:6px}
     white-space: nowrap;
 }
 .profile-standard {
+    padding-block: 2px;
     border-color: var(--blue);
     background: var(--blue-soft);
     color: var(--blue);
@@ -1009,15 +1011,18 @@ header:has(.period-controls){padding-bottom:6px}
     margin-inline: auto;
 }
 #vip-upgrade .upgrade-content {
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding: 0;
 }
 #vip-upgrade .upgrade-step,
 #vip-upgrade .upgrade-status-card {
+    min-width: 0;
     margin: 0;
 }
 #vip-upgrade .upgrade-step:not([hidden]) {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
 }
 #vip-upgrade [hidden] {
@@ -1094,6 +1099,11 @@ header:has(.period-controls){padding-bottom:6px}
     gap: 10px;
     margin: 0;
     font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.upgrade-payment-details dd strong,
+#upgrade-file-name {
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 .upgrade-copy {
@@ -1218,21 +1228,36 @@ header:has(.period-controls){padding-bottom:6px}
 }
 
 #vip-action-dialog {
+    --vip-dialog-height: 90dvh;
     position: fixed;
     width: min(400px, calc(100% - 28px));
+    max-height: var(--vip-dialog-height);
+    padding: 0;
+    overflow: hidden;
     overscroll-behavior: contain;
 }
 html:has(#vip-action-dialog[open] #vip-action-reason:enabled) {
     overflow: hidden;
 }
 #vip-action-dialog.vip-action-keyboard {
+    --vip-dialog-height: calc(var(--vip-visible-height) - 16px);
     inset: auto 0 calc(var(--vip-keyboard-bottom) + 8px);
     margin: 0 auto;
-    box-sizing: border-box;
-    max-height: calc(var(--vip-visible-height) - 16px);
+}
+#vip-action-form {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: calc(var(--vip-dialog-height) - 2px);
 }
 #vip-action-dialog .dialog-head {
-    margin-bottom: 12px;
+    margin: 0;
+    padding: 10px 12px 4px 16px;
+}
+.vip-action-body {
+    min-height: 0;
+    padding: 0 16px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 #vip-action-dialog.vip-action-danger #vip-action-confirm {
     background: var(--red);
@@ -1241,12 +1266,22 @@ html:has(#vip-action-dialog[open] #vip-action-reason:enabled) {
     outline: none;
 }
 #vip-action-account {
+    margin: 0;
     padding: 10px 12px;
     border-radius: 10px;
     background: var(--surface2);
 }
+#vip-action-reason-field {
+    margin: 12px 0 0;
+}
 #vip-action-dialog .dialog-actions {
-    gap: 8px;
+    margin: 0;
+    padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+}
+#vip-action-confirm {
+    width: 100%;
 }
 
 #profile-vip {
@@ -1337,7 +1372,14 @@ html:has(#vip-action-dialog[open] #vip-action-reason:enabled) {
     font-weight: 600;
 }
 .upgrade-file-field {
+    position: relative;
     cursor: pointer;
+}
+#upgrade-form #upgrade-file {
+    inset: 0 auto auto 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
 }
 .upgrade-file-picker {
     display: flex;
@@ -1474,4 +1516,237 @@ html:has(#vip-action-dialog[open] #vip-action-reason:enabled) {
 }
 @media (prefers-reduced-motion: reduce) {
     .proof-loading::before { animation: none; }
+}
+
+.vip-accounts-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.vip-management-section .vip-accounts-heading h3 {
+    margin: 0;
+}
+.vip-accounts-tools:not([hidden]) {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+.vip-accounts-tools input {
+    width: 100%;
+    background: var(--surface);
+    font-size: 14px;
+}
+#vip-accounts-results {
+    margin: 0;
+    color: var(--secondary);
+    font-size: 12px;
+}
+.vip-accounts-pagination:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+    color: var(--secondary);
+    font-size: 13px;
+}
+#vip-accounts-page {
+    padding: 6px 8px;
+}
+
+.upgrade-status-time:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin: 10px 0 0;
+    font-size: 13px;
+}
+.upgrade-status-time dt {
+    color: var(--secondary);
+}
+.upgrade-status-time dd {
+    margin: 0;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.vip-history-content {
+    max-width: 600px;
+    margin-inline: auto;
+}
+.vip-history-entry {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+.vip-history-entry strong {
+    overflow-wrap: anywhere;
+}
+.vip-history-entry .approved {
+    background: var(--green-soft);
+    color: var(--green);
+}
+.vip-history-entry .rejected {
+    background: #ffedc9;
+    color: #754500;
+}
+:root[data-theme=dark] .vip-history-entry .rejected {
+    background: #45341b;
+    color: #ffd68f;
+}
+.vip-history-entry .revoked {
+    background: var(--red-soft);
+    color: var(--red);
+}
+.vip-history-reason {
+    margin: 2px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface2);
+    font-size: 13px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+#vip-history-more {
+    width: 100%;
+    min-height: 40px;
+}
+
+.vip-history-search {
+    position: relative;
+    margin-bottom: 14px;
+}
+.vip-history-search-icon {
+    position: absolute;
+    inset-inline-start: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--blue);
+    pointer-events: none;
+}
+.vip-history-search-icon svg {
+    width: 18px;
+    height: 18px;
+}
+.vip-history-search input {
+    width: 100%;
+    min-height: 46px;
+    padding-inline-start: 38px;
+    border-color: var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: 16px;
+}
+
+html:has(#vip-upgrade:not([hidden])),
+body:has(#vip-upgrade:not([hidden])) {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+#vip-upgrade:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+    padding: 0 0 env(safe-area-inset-bottom);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y pinch-zoom;
+    background: var(--bg);
+}
+#vip-upgrade .category-subnav h2,
+#vip-history .category-subnav h2 {
+    min-width: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+#vip-upgrade .category-subnav > *:not(h2),
+#vip-history .category-subnav > *:not(h2) {
+    flex-shrink: 0;
+}
+#vip-upgrade .primary {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#vip-management [data-view="vip-history"] {
+    color: var(--red);
+}
+
+.vip-proof-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+.vip-history-entry .vip-proof-button {
+    margin-top: 4px;
+}
+.vip-proof-button svg {
+    width: 16px;
+    height: 16px;
+}
+
+#vip-admin-title {
+    margin: 0;
+    padding: 12px 0 8px;
+    border-bottom: 1px solid var(--line);
+    color: var(--secondary);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+.vip-admin-settings {
+    max-width: 600px;
+    margin-inline: auto;
+}
+.vip-settings-help,
+.vip-limit-panel p,
+#vip-period-limit p {
+    color: var(--secondary);
+    font-size: 14px;
+    line-height: 1.55;
+}
+.vip-limit-panel {
+    margin: 16px 14px;
+}
+.vip-limit-panel h2 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.25;
+}
+#vip-period-limit {
+    padding-top: 4px;
+}
+#vip-period-limit .dialog-head {
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+#vip-period-limit [data-close-account="vip-period-limit"] {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    margin-inline-end: -12px;
+    padding: 0;
+}
+#vip-period-limit [data-close-account="vip-period-limit"] svg {
+    display: block;
+}
+#vip-period-limit-title:focus {
+    outline: none;
+}
+
+#vip-settings-status.is-success,
+#profile-saved {
+    color: var(--green);
+    font-weight: 700;
 }

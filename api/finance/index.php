@@ -25,7 +25,7 @@ function textField($v,int $max): string { if(!is_string($v)||mb_strlen(trim($v))
 function positiveID($v): int { if(filter_var($v,FILTER_VALIDATE_INT)===false||(int)$v<1) fail('ID không hợp lệ.'); return (int)$v; }
 try {
  $method=$_SERVER['REQUEST_METHOD']; $r=$_GET['resource']??'health';
- if(!in_array($r,['upgrade','upgrade_review','upgrade_pending_count','vip_accounts','upgrade_proof','health','category_usage','categories','transactions','summary','balance','category_order','auth_session','auth_login','auth_register','auth_logout','auth_profile','auth_password','auth_avatar','auth_app_pin','auth_app_pin_verify','auth_app_pin_account','auth_app_pin_delete','auth_budget','auth_view_settings','auth_faceid_register_options','auth_faceid_register','auth_faceid_options','auth_faceid_verify','auth_faceid_remove'],true)) fail('Không tìm thấy API.',404);
+ if(!in_array($r,['upgrade','upgrade_review','upgrade_pending_count','vip_accounts','vip_settings','vip_history','vip_history_proof','upgrade_proof','health','category_usage','categories','transactions','summary','balance','category_order','auth_session','auth_login','auth_register','auth_logout','auth_profile','auth_password','auth_avatar','auth_app_pin','auth_app_pin_verify','auth_app_pin_account','auth_app_pin_delete','auth_budget','auth_view_settings','auth_faceid_register_options','auth_faceid_register','auth_faceid_options','auth_faceid_verify','auth_faceid_remove'],true)) fail('Không tìm thấy API.',404);
  if(!in_array($method,['GET','POST','PUT','DELETE'],true)||in_array($r,['health','summary','balance','category_usage'],true)&&$method!=='GET') fail('Phương thức không hỗ trợ.',405);
  if($r==='category_order'&&$method!=='POST') fail('Phương thức không hỗ trợ.',405);
  if((int)($_SERVER['CONTENT_LENGTH']??0)>2200000)fail('Nội dung gửi lên quá lớn.',413);
@@ -43,7 +43,8 @@ try {
  if(strpos($r,'auth_')===0)handleAuth($r,$method,$body);
  $account=currentUser();if(!$account)fail('Vui lòng đăng nhập để tiếp tục.',401,'AUTH_REQUIRED');
  $uid=(int)$account['id'];assertAccount($account);if($method!=='GET')csrfCheck();session_write_close();
- if(in_array($r,['upgrade','upgrade_review','upgrade_pending_count','vip_accounts','upgrade_proof'],true))handleUpgrade($r,$method,$body,$account);
+ if(in_array($r,['upgrade','upgrade_review','upgrade_pending_count','vip_accounts','vip_settings','vip_history','vip_history_proof','upgrade_proof'],true))handleUpgrade($r,$method,$body,$account);
+ if($method==='GET'&&in_array($r,['transactions','summary'],true)&&(isset($_GET['year'])||isset($_GET['all'])))requireVipForExtendedPeriods($uid);
  if($r==='category_usage')out(run('SELECT primary_category_id,secondary_category_id,usage_count FROM ct_category_pair_usage WHERE user_id=?',[$uid])->fetchAll());
  if($r==='balance') out(['balance'=>(string)run("SELECT COALESCE(SUM(CASE WHEN type='income' THEN amount ELSE -amount END),0) FROM ct_transactions WHERE user_id=?",[$uid])->fetchColumn()]);
  if($r==='summary') {

@@ -1,4 +1,12 @@
 <?php
+function migrateAccountRoles(PDO $p): void {
+ if($p->query("SHOW COLUMNS FROM ct_users LIKE 'role'")->fetch())return;
+ $p->exec('ALTER TABLE ct_users ADD COLUMN `role` TINYINT UNSIGNED NOT NULL DEFAULT 2');
+ // Preserve the existing administrator only during the initial migration.
+ $statement=$p->prepare('UPDATE ct_users SET `role`=1 WHERE phone=?');
+ $statement->execute(['0347194217']);
+}
+
 function migrateAccounts(PDO $p): void {
  $p->exec("CREATE TABLE IF NOT EXISTS ct_users (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, phone VARCHAR(32) NOT NULL UNIQUE,
@@ -38,4 +46,5 @@ function migrateAccounts(PDO $p): void {
   $p->commit();
  }catch(Throwable $e){$p->rollBack();throw $e;}
 
+ migrateAccountRoles($p);
 }

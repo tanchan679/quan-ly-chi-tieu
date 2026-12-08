@@ -1,6 +1,35 @@
 <?php
 function upgradeAdmin(array $user): bool {
- return ($user['phone']??null)==='0347194217';
+ return in_array($user['role']??null,[1,'1'],true);
+}
+function vipWaitDays(): int {
+ try{
+  $value=run('SELECT wait_days FROM ct_vip_settings WHERE id=1')->fetchColumn();
+ }catch(PDOException $e){
+  if((string)$e->getCode()!=='42S02')throw $e;
+  return 365;
+ }
+ return $value===false?365:(int)$value;
+}
+function vipAccountAccess(int $userID): array {
+ $created=run('SELECT UNIX_TIMESTAMP(created_at) FROM ct_users WHERE id=?',[$userID])->fetchColumn();
+ $eligibleAt=$created!==false&&$created!==null?(int)$created+vipWaitDays()*86400:null;
+ try{
+  $approved=run("SELECT reviewed_at FROM ct_upgrade_requests WHERE user_id=? AND status='approved'",[$userID])->fetch();
+ }catch(PDOException $e){
+  if((string)$e->getCode()!=='42S02')throw $e;
+  $approved=false;
+ }
+ return ['eligible_at'=>$eligibleAt,'approved'=>(bool)$approved,'approved_at'=>$approved['reviewed_at']??null];
+}
+function vipWaitingPeriodEnded(array $access): bool {
+ return $access['eligible_at']!==null&&time()>=$access['eligible_at'];
+}
+function requireVipForExtendedPeriods(int $userID): void {
+ $access=vipAccountAccess($userID);
+ if(!$access['approved']&&vipWaitingPeriodEnded($access)){
+  fail('Tài khoản Tiêu chuẩn bị hạn chế tính năng.',403,'VIP_FEATURE_LIMIT');
+ }
 }
 function upgradeImage($value): array {
  if(!is_string($value)||!preg_match('#^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$#D',$value,$match))fail('Vui lòng chọn ảnh JPG, PNG hoặc WebP.');
@@ -14,20 +43,73 @@ function upgradeImage($value): array {
  if(strlen($clean)>1500000)fail('Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn.');
  return [$clean,$mime];
 }
+function recordUpgradeHistory(int $requestID,string $action,string $reason): void {
+ run('INSERT INTO ct_upgrade_history(request_id,user_id,action,reason,event_at) SELECT id,user_id,?,?,reviewed_at FROM ct_upgrade_requests WHERE id=?',[$action,$reason,$requestID]);
+ run('INSERT INTO ct_upgrade_history_proofs(request_id,user_id,proof,proof_mime)
+      SELECT r.id,r.user_id,r.proof,r.proof_mime FROM ct_upgrade_requests r
+      WHERE r.id=? AND r.proof IS NOT NULL AND r.proof_mime IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM ct_upgrade_history_proofs p WHERE p.request_id=r.id)',[$requestID]);
+}
 function handleUpgrade(string $resource,string $method,array $body,array $user): void {
  global $db;
  $uid=(int)$user['id'];$admin=upgradeAdmin($user);
- if($resource==='upgrade_proof'){
+ if(in_array($resource,['upgrade_proof','vip_history_proof'],true)){
   if($method!=='GET')fail('Phương thức không hỗ trợ.',405);
-  $proof=run('SELECT user_id,proof,proof_mime FROM ct_upgrade_requests WHERE id=?',[positiveID($_GET['id']??null)])->fetch();
+  $historyProof=$resource==='vip_history_proof';
+  if($historyProof&&!$admin)fail('Bạn không có quyền quản lý tài khoản VIP.',403);
+  $id=positiveID($_GET['id']??null);
+  $proof=$historyProof
+   ?run('SELECT p.user_id,p.proof,p.proof_mime FROM ct_upgrade_history h JOIN ct_upgrade_history_proofs p ON p.request_id=h.request_id AND p.user_id=h.user_id WHERE h.id=?',[$id])->fetch()
+   :run('SELECT user_id,proof,proof_mime FROM ct_upgrade_requests WHERE id=?',[$id])->fetch();
   if(!$proof||(!$admin&&(int)$proof['user_id']!==$uid)||$proof['proof']===null)fail('Không tìm thấy bằng chứng.',404);
   header('Content-Type: '.$proof['proof_mime']);header('Content-Disposition: inline; filename="payment-proof"');echo $proof['proof'];exit;
  }
  $fields='id,user_id,status,reason,created_at,reviewed_at';
+ if($resource==='vip_settings'){
+  if(!$admin)fail('Bạn không có quyền quản lý tài khoản VIP.',403);
+  if($method==='GET')out(['wait_days'=>vipWaitDays()]);
+  if($method!=='PUT')fail('Phương thức không hỗ trợ.',405);
+  $days=$body['wait_days']??null;
+  if(!is_int($days)||$days<0||$days>36500)fail('Số ngày phải là số nguyên từ 0 đến 36.500.');
+  run('UPDATE ct_vip_settings SET wait_days=? WHERE id=1',[$days]);
+  out(['wait_days'=>$days]);
+ }
  if($resource==='upgrade_pending_count'){
   if(!$admin)fail('Bạn không có quyền duyệt nâng cấp.',403);
   if($method!=='GET')fail('Phương thức không hỗ trợ.',405);
   out(['pending'=>(int)run("SELECT COUNT(*) FROM ct_upgrade_requests WHERE status='pending'")->fetchColumn()]);
+ }
+ if($resource==='vip_history'){
+  if(!$admin)fail('Bạn không có quyền quản lý tài khoản VIP.',403);
+  if($method!=='GET')fail('Phương thức không hỗ trợ.',405);
+  $before=isset($_GET['id'])?positiveID($_GET['id']):null;
+  $query=textField($_GET['q']??'',120);
+  $conditions=[];
+  $params=[];
+  if($before!==null){
+   $conditions[]='h.id<?';
+   $params[]=$before;
+  }
+  if($query!==''){
+   $name="REPLACE(REPLACE(CONVERT(u.display_name USING utf8mb4),'Đ','D'),'đ','d') COLLATE utf8mb4_unicode_ci";
+   $nameQuery=str_replace(['Đ','đ'],['D','d'],$query);
+   $match="LOCATE(?, $name)>0";
+   $params[]=$nameQuery;
+   $digits=preg_match('/^[+0-9 ().-]+$/D',$query)?preg_replace('/[^0-9]/','',$query):'';
+   if($digits!==''){
+    $phone="REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(u.phone,' ',''),'-',''),'.',''),'(',''),')',''),'+','')";
+    $match.=" OR LOCATE(?, $phone)>0";
+    $params[]=$digits;
+   }
+   $conditions[]="($match)";
+  }
+  $where=$conditions?'WHERE '.implode(' AND ',$conditions):'';
+  $events=run("SELECT h.id,h.action,h.reason,h.event_at,u.display_name,u.phone,EXISTS(SELECT 1 FROM ct_upgrade_history_proofs p WHERE p.request_id=h.request_id AND p.user_id=h.user_id) AS has_proof FROM ct_upgrade_history h JOIN ct_users u ON u.id=h.user_id $where ORDER BY h.id DESC LIMIT 21",$params)->fetchAll();
+  $hasMore=count($events)>20;
+  if($hasMore)array_pop($events);
+  foreach($events as &$event)$event['has_proof']=(bool)$event['has_proof'];
+  unset($event);
+  out(['events'=>$events,'next_before'=>$hasMore?(int)end($events)['id']:null]);
  }
  if($resource==='vip_accounts'){
   if(!$admin)fail('Bạn không có quyền quản lý tài khoản VIP.',403);
@@ -41,9 +123,13 @@ function handleUpgrade(string $resource,string $method,array $body,array $user):
   $id=positiveID($_GET['id']??null);
   $reason=textField($body['reason']??'',480);
   if($reason==='')fail('Vui lòng nhập lý do thu hồi VIP.');
+  $owner=run('SELECT user_id FROM ct_upgrade_requests WHERE id=?',[$id])->fetchColumn();
+  if(!$owner)fail('Tài khoản không còn ở trạng thái VIP.',409);
+  $db->beginTransaction();run('SELECT id FROM ct_users WHERE id=? FOR UPDATE',[$owner]);
   $changed=run("UPDATE ct_upgrade_requests SET status='cancelled',reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='approved'",['Lý do thu hồi: '.$reason,$uid,$id])->rowCount();
   if(!$changed)fail('Tài khoản không còn ở trạng thái VIP.',409);
-  out(['status'=>'cancelled']);
+  recordUpgradeHistory($id,'revoked',$reason);
+  $db->commit();out(['status'=>'cancelled']);
  }
  if($resource==='upgrade_review'){
   if(!$admin)fail('Bạn không có quyền duyệt nâng cấp.',403);
@@ -55,10 +141,12 @@ function handleUpgrade(string $resource,string $method,array $body,array $user):
   $db->beginTransaction();run('SELECT id FROM ct_users WHERE id=? FOR UPDATE',[$owner]);
   $changed=run("UPDATE ct_upgrade_requests SET status=?,reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='pending'",[$status,$reason,$uid,$id])->rowCount();
   if(!$changed)fail('Yêu cầu đã thay đổi. Vui lòng tải lại.',409);
+  recordUpgradeHistory($id,$status,$reason);
   $db->commit();out(['status'=>$status]);
  }
- if($method==='GET')out(['request'=>run("SELECT $fields FROM ct_upgrade_requests WHERE user_id=?",[$uid])->fetch()?:null,'amount'=>50000]);
+ if($method==='GET')out(['request'=>run("SELECT $fields FROM ct_upgrade_requests WHERE user_id=?",[$uid])->fetch()?:null,'amount'=>50000,'vip_access'=>vipAccountAccess($uid)]);
  if(!in_array($method,['POST','PUT','DELETE'],true))fail('Phương thức không hỗ trợ.',405);
+ if($method==='POST'&&!vipWaitingPeriodEnded(vipAccountAccess($uid)))fail('Tài khoản chưa đủ thời gian để nâng cấp VIP.',403,'VIP_UPGRADE_NOT_AVAILABLE');
  if($method!=='DELETE')[$bytes,$mime]=upgradeImage($body['image']??null);
  $db->beginTransaction();run('SELECT id FROM ct_users WHERE id=? FOR UPDATE',[$uid]);
  $old=run('SELECT id,status FROM ct_upgrade_requests WHERE user_id=?',[$uid])->fetch();
@@ -72,5 +160,5 @@ function handleUpgrade(string $resource,string $method,array $body,array $user):
   if($old)run('DELETE FROM ct_upgrade_requests WHERE user_id=?',[$uid]);
   run("INSERT INTO ct_upgrade_requests(user_id,status,proof,proof_mime) VALUES(?,'pending',?,?)",[$uid,$bytes,$mime]);
  }
- $result=run("SELECT $fields FROM ct_upgrade_requests WHERE user_id=?",[$uid])->fetch();$db->commit();out(['request'=>$result,'amount'=>50000],$method==='POST'?201:200);
+ $result=run("SELECT $fields FROM ct_upgrade_requests WHERE user_id=?",[$uid])->fetch();$db->commit();out(['request'=>$result,'amount'=>50000,'vip_access'=>vipAccountAccess($uid)],$method==='POST'?201:200);
 }

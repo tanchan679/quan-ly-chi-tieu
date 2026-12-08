@@ -17,4 +17,13 @@ Concurrent writes serialize by user row; stale review/cancellation returns 409. 
 - `GET ?resource=vip_accounts`: administrator only. Returns `{pending: [], approved: []}` with request ID, user ID, display name, phone, creation time and review time for each row.
 - `DELETE ?resource=vip_accounts&id=REQUEST_ID`: administrator only, requires CSRF and a JSON body `{"reason":"..."}` with a nonblank reason of up to 480 characters. Stores the reason for the account holder and changes an approved request to cancelled and returns `{"status":"cancelled"}`. Returns 409 if the request is no longer approved. The account can apply again.
 
-Access to VIP administration is reserved for the authenticated account with phone `0347194217`. Applicants can still access their own request and proof.
+VIP administration requires `ct_users.role = 1`. Role `2` is the default for new users. The `upgrade_admin` response flag is derived from the stored role. Applicants can still access their own request and proof.
+
+- `GET ?resource=vip_history[&id=BEFORE_EVENT_ID][&q=SEARCH]`: administrator only. Returns `{events: [], next_before: number|null}` with up to 20 events newest first. Events include the account name and phone, action (approved, rejected, or revoked), reason, event time, and a `has_proof` flag. Optional `q` filters by account name or phone number before pagination. Use `next_before` as the next request's `id` with the same search term.
+- Review and revocation write one history event in the same transaction as the status change. The migration backfills the last review action still available on legacy requests.
+
+- `GET ?resource=vip_history_proof&id=EVENT_ID`: administrator only. Returns the archived proof image for the specified history event, or 404 if no image is available. Proof remains available after the applicant replaces or cancels their request.
+
+- Authenticated account responses and `GET ?resource=upgrade` include `vip_access: {eligible_at, approved, approved_at}`. `eligible_at` is a Unix timestamp in seconds calculated from registration and the global waiting period. A missing registration date returns null.
+- `GET ?resource=vip_settings` and `PUT ?resource=vip_settings` are administrator only. Both return `{wait_days}`. PUT requires CSRF and accepts an integer from 0 to 36,500. The default is 365 days.
+- Initial upgrade submissions before the waiting period are rejected with 403 (`VIP_UPGRADE_NOT_AVAILABLE`). Existing pending proofs can still be updated. Once eligible, Standard accounts receive 403 (`VIP_FEATURE_LIMIT`) for year/all transaction or summary reads. Individual months and days remain accessible.
