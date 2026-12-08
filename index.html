@@ -73,11 +73,28 @@
 <div class="category-grid vip-admin-settings">
 <div id="mail-settings-loading" class="proof-loading vip-screen-loading" role="status" hidden>Đang tải cài đặt…</div>
 <p id="mail-settings-status" class="form-message" role="status"></p>
-<form id="mail-settings-form" class="panel" hidden>
-<label class="field">Địa chỉ email gửi<input type="email" name="from_email" maxlength="254" required></label>
+<form id="mail-settings-form" class="panel">
+<fieldset class="mail-settings-group">
+<legend>Tài khoản gửi</legend>
+<label class="field">Địa chỉ Gmail gửi<input type="email" name="from_email" maxlength="254" required></label>
 <label class="field">Tên người gửi<input name="from_name" maxlength="80"></label>
-<p class="vip-settings-help">Dùng địa chỉ gửi được hosting cho phép.</p>
+<div class="field">
+<label for="mail-app-password">Mật khẩu ứng dụng Gmail</label>
+<div class="mail-password-input">
+<input id="mail-app-password" type="password" name="app_password" maxlength="32" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-describedby="mail-password-hint" required>
+<button type="button" id="mail-password-toggle" class="icon-button" aria-label="Hiện mật khẩu" aria-pressed="false" aria-controls="mail-app-password"><span data-icon="eye" aria-hidden="true"></span></button>
+</div>
+</div>
+<p id="mail-password-hint" class="vip-settings-help">Nhập mật khẩu ứng dụng 16 ký tự do Google tạo.</p>
+</fieldset>
+<fieldset class="mail-settings-group">
+<legend><label for="mail-test-recipient">Địa chỉ email nhận test</label></legend>
+<div class="field"><input id="mail-test-recipient" type="email" name="test_recipient" maxlength="254"></div>
+</fieldset>
+<div class="mail-settings-actions">
 <button type="submit" class="primary">Lưu cài đặt</button>
+<button type="button" id="mail-test-button" class="text-button">Gửi email thử</button>
+</div>
 </form>
 <div class="settings-list mail-history-menu"><button type="button" data-view="mail-history"><span data-icon="history" aria-hidden="true"></span><span class="upgrade-review-label">Lịch sử gửi email</span><span class="profile-chevron" aria-hidden="true">›</span></button></div>
 </div>
@@ -254,7 +271,7 @@
 </dialog>
 <dialog id="profile-dialog" class="account-detail" aria-labelledby="profile-dialog-title"><div class="dialog-head"><button type="button" class="icon-button" data-close-account="profile-dialog" aria-label="Quay lại">‹</button><h2 id="profile-dialog-title" tabindex="-1">Tài khoản</h2><span class="account-head-spacer"></span></div><div class="account-detail-body"><div class="account-photo"><button type="button" id="profile-avatar-button" class="avatar profile-avatar" aria-label="Thay đổi ảnh đại diện"><img id="account-avatar-image" alt="Ảnh đại diện" hidden><span id="account-avatar-fallback" data-icon="user"></span></button><button type="button" id="change-avatar" class="text-button">Thay đổi ảnh đại diện</button></div><input id="avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden><form id="profile-form" class="account-info-form"><label class="field">Tên người dùng<input id="profile-display-name" autocomplete="name" required maxlength="80"></label><label class="field">Số điện thoại<input id="profile-phone-readonly" type="tel" readonly></label>
 <label class="field">Email<input id="profile-email" type="email" autocomplete="email" maxlength="254"></label>
-<label class="field" id="profile-email-password-field" hidden>Mật khẩu hiện tại<input id="profile-email-password" type="password" autocomplete="current-password" maxlength="72" disabled></label>
+<label class="field" id="profile-email-password-field" hidden><span class="profile-email-confirm-label"><span data-icon="lock" aria-hidden="true"></span>Xác nhận mật khẩu để thay đổi email</span><input id="profile-email-password" type="password" autocomplete="current-password" maxlength="72" disabled></label>
 <dl class="account-tier-details">
 <div><dt>Hạng tài khoản</dt><dd id="account-tier">Tiêu chuẩn</dd></div>
 <div id="account-vip-since-row" hidden><dt>Lên VIP ngày</dt><dd><time id="account-vip-since"></time></dd></div>

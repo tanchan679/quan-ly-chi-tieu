@@ -1811,3 +1811,98 @@ body:has(#vip-upgrade:not([hidden])) {
 #mail-history .vip-list-badge.rejected { background: var(--red-soft); color: var(--red); }
 
 #profile-email-password-field[hidden] { display: none; }
+
+#profile-email-password-field {
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--blue-soft);
+    color: var(--text);
+}
+.profile-email-confirm-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 650;
+}
+.profile-email-confirm-label svg {
+    width: 16px;
+    height: 16px;
+    color: var(--blue);
+}
+#profile-email-password {
+    background: var(--surface);
+}
+
+#mail-settings-form {
+    padding: 16px;
+    margin-bottom: 12px;
+}
+.mail-settings-group {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.mail-settings-group + .mail-settings-group {
+    margin-top: 16px;
+}
+.mail-settings-group legend {
+    width: 100%;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    font-weight: 700;
+}
+.mail-settings-group .field {
+    margin: 12px 0 0;
+}
+.mail-settings-group .vip-settings-help {
+    margin: 6px 0 0;
+    font-size: 12px;
+}
+.mail-settings-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+}
+.mail-settings-actions .text-button {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--blue-soft);
+    font-size: 13px;
+}
+
+.mail-password-input {
+    position: relative;
+}
+.mail-password-input #mail-app-password {
+    padding-inline-end: 46px;
+}
+#mail-app-password::placeholder {
+    color: var(--text);
+    opacity: 1;
+}
+#mail-password-toggle {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    color: var(--secondary);
+}
+#mail-password-toggle svg {
+    width: 18px;
+    height: 18px;
+}
+
+.mail-history-menu button,
+.mail-history-menu button svg {
+    color: var(--red);
+}

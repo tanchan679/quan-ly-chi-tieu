@@ -44,3 +44,9 @@ Default categories are stored as JSON in `ct_options.value` under `key = default
 - `GET ?resource=mail_history[&id=BEFORE_ID]` requires Admin and returns `{events,next_before}`. Each event records recipient, message type, time and whether the mail transport accepted the message. The history excludes message bodies and OTPs.
 
 - Authenticated profile responses include the account's own `email` (nullable). `PUT ?resource=auth_profile` accepts optional `email` and `current_password`. Changing or clearing the email requires the current account password. Existing name-only requests remain supported.
+
+- `POST ?resource=mail_test` requires Admin and CSRF. Accepts `{recipient: string}`; an empty recipient uses the saved sender address. Sends a test message using the saved SMTP configuration and returns `{sent:true}` or an error. SMTP attempts use the existing history table with kind `test`.
+
+- `POST ?resource=mail_settings` requires Admin and CSRF. Returns `{app_password}` only for an explicit reveal action. The regular settings response still excludes the credential.
+
+Email settings include optional `test_recipient`. PUT preserves it when omitted and clears it when given an empty string. Sending a test with an explicit `recipient` also saves that preference; an empty preference falls back to the Gmail sender address.

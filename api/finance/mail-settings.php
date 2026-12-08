@@ -6,10 +6,35 @@ function mailSenderSettings(): array {
  return ['from_email'=>getenv('CHI_TIEU_MAIL_FROM')?:($config['mail_from']??''),'from_name'=>'Sổ Thu Chi'];
 }
 
-function gmailEncryptionKey(): ?string {
+function gmailEncryptionKey(bool $create=false): ?string {
  $config=require __DIR__.'/config.php';
  $hex=getenv('CHI_TIEU_MAIL_KEY')?:($config['mail_key']??'');
- return is_string($hex)&&preg_match('/^[a-f0-9]{64}$/iD',$hex)?hex2bin($hex):null;
+ if(is_string($hex)&&preg_match('/^[a-f0-9]{64}$/iD',$hex))return hex2bin($hex);
+
+ $path=dirname(__DIR__,2).'/uploads/.mail-key.php';
+ $file=@fopen($path,$create?'c+b':'rb');
+ if($file===false)return null;
+ try{
+  if(!flock($file,$create?LOCK_EX:LOCK_SH))return null;
+  $prefix="<?php http_response_code(404); exit; __halt_compiler();\n";
+  $stored=stream_get_contents($file);
+  if($stored===''){
+   if(!$create)return null;
+   @chmod($path,0600);
+   $key=random_bytes(32);
+   $content=$prefix.bin2hex($key);
+   if(fwrite($file,$content)!==strlen($content)||!fflush($file)){
+    ftruncate($file,0);
+    return null;
+   }
+   return $key;
+  }
+  if(!str_starts_with($stored,$prefix))return null;
+  $hex=substr($stored,strlen($prefix));
+  return preg_match('/^[a-f0-9]{64}$/D',$hex)?hex2bin($hex):null;
+ }finally{
+  fclose($file);
+ }
 }
 function gmailAppPassword(array $settings): ?string {
  $key=gmailEncryptionKey();
@@ -24,10 +49,15 @@ function publicMailSenderSettings(array $settings): array {
  return [
   'from_email'=>$settings['from_email'],
   'from_name'=>$settings['from_name'],
+  'test_recipient'=>$settings['test_recipient']??'',
   'has_app_password'=>gmailAppPassword($settings)!==null
  ];
 }
 function sendRecoveryEmail(string $email,string $code,array $sender,string $password): bool {
+ return sendSystemEmail($email,$sender,$password,'password_reset','So Thu Chi - Password reset code',
+  "OTP: $code\r\nThis code expires in 10 minutes. Do not share it.");
+}
+function sendSystemEmail(string $email,array $sender,string $password,string $kind,string $subject,string $body): bool {
  $sent=false;
  try{
   require_once __DIR__.'/vendor/autoload.php';
@@ -43,18 +73,37 @@ function sendRecoveryEmail(string $email,string $code,array $sender,string $pass
   $mail->CharSet='UTF-8';
   $mail->setFrom($sender['from_email'],$sender['from_name']);
   $mail->addAddress($email);
-  $mail->Subject='So Thu Chi - Password reset code';
-  $mail->Body="OTP: $code\r\nThis code expires in 10 minutes. Do not share it.";
+  $mail->Subject=$subject;
+  $mail->Body=$body;
   $sent=$mail->send();
  }catch(Throwable $e){
-  error_log('Password recovery email transport failed.');
+  error_log('System email transport failed.');
  }
- run('INSERT INTO ct_email_history(recipient,kind,status) VALUES(?,?,?)',[$email,'password_reset',$sent?'sent':'failed']);
+ run('INSERT INTO ct_email_history(recipient,kind,status) VALUES(?,?,?)',[$email,$kind,$sent?'sent':'failed']);
  return $sent;
 }
 
+function optionalTestRecipient($value): string {
+ return is_string($value)&&trim($value)===''?'':recoveryEmail($value);
+}
 function handleMailAdmin(string $resource,string $method,array $body,array $account): void {
  if(!upgradeAdmin($account))fail('Bạn không có quyền quản lý email.',403);
+ if($resource==='mail_test'){
+  if($method!=='POST')fail('Phương thức không hỗ trợ.',405);
+  $sender=mailSenderSettings();
+  $password=gmailAppPassword($sender);
+  if(!$password||!filter_var($sender['from_email'],FILTER_VALIDATE_EMAIL))fail('Vui lòng lưu cấu hình Gmail trước khi gửi thử.',422);
+  $recipient=optionalTestRecipient($body['recipient']??($sender['test_recipient']??''));
+  $email=$recipient===''?$sender['from_email']:$recipient;
+  authLimit('mail-test',(string)$account['id']);
+  if(array_key_exists('recipient',$body)){
+   run("UPDATE ct_options SET `value`=JSON_SET(`value`,'$.test_recipient',?) WHERE `key`=?",[$recipient,'mail_sender']);
+  }
+  if(!sendSystemEmail($email,$sender,$password,'test','So Thu Chi - Test email','Test gửi email từ Sổ thu chi.')){
+   fail('Gửi email thử thất bại. Vui lòng kiểm tra cấu hình Gmail.',502);
+  }
+  out(['sent'=>true]);
+ }
  if($resource==='mail_history'){
   if($method!=='GET')fail('Phương thức không hỗ trợ.',405);
   $before=isset($_GET['id'])?positiveID($_GET['id']):null;
@@ -66,6 +115,11 @@ function handleMailAdmin(string $resource,string $method,array $body,array $acco
   out(['events'=>$events,'next_before'=>$hasMore?(int)end($events)['id']:null]);
  }
  if($method==='GET')out(publicMailSenderSettings(mailSenderSettings()));
+ if($method==='POST'){
+  $password=gmailAppPassword(mailSenderSettings());
+  if($password===null)fail('Chưa lưu mật khẩu ứng dụng Gmail.',404);
+  out(['app_password'=>$password]);
+ }
  if($method!=='PUT')fail('Phương thức không hỗ trợ.',405);
  $from_email=recoveryEmail($body['from_email']??null);
  $from_name=textField($body['from_name']??'',80);
@@ -79,14 +133,15 @@ function handleMailAdmin(string $resource,string $method,array $body,array $acco
   $encrypted=$existing['app_password_encrypted'];
  }else{
   if(!preg_match('/^[a-zA-Z0-9]{16}$/D',$appPassword))fail('Mật khẩu ứng dụng Gmail không hợp lệ.');
-  $key=gmailEncryptionKey();
-  if(!$key)fail('Máy chủ chưa có khóa mã hóa email.',503);
+  $key=gmailEncryptionKey(true);
+  if(!$key)fail('Máy chủ không thể lưu mật khẩu ứng dụng Gmail. Vui lòng kiểm tra quyền ghi thư mục uploads.',503);
   $nonce=random_bytes(12);
   $cipher=openssl_encrypt($appPassword,'aes-256-gcm',$key,OPENSSL_RAW_DATA,$nonce,$tag,$from_email);
   if($cipher===false)throw new RuntimeException('Could not encrypt Gmail credential');
   $encrypted=base64_encode($nonce.$tag.$cipher);
  }
- $settings=compact('from_email','from_name')+['app_password_encrypted'=>$encrypted];
+ $test_recipient=optionalTestRecipient($body['test_recipient']??($existing['test_recipient']??''));
+ $settings=compact('from_email','from_name','test_recipient')+['app_password_encrypted'=>$encrypted];
  $json=json_encode($settings,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
  run('INSERT INTO ct_options (`key`,`value`) VALUES (?,?) ON DUPLICATE KEY UPDATE `value`=?',['mail_sender',$json,$json]);
  out(publicMailSenderSettings($settings));
