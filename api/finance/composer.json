@@ -1,5 +1,6 @@
 {
     "require": {
-        "lbuchs/webauthn": "^2.2"
+        "lbuchs/webauthn": "^2.2",
+        "phpmailer/phpmailer": "^7.5"
     }
 }

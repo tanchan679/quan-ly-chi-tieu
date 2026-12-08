@@ -27,3 +27,20 @@ VIP administration requires `ct_users.role = 1`. Role `2` is the default for new
 - Authenticated account responses and `GET ?resource=upgrade` include `vip_access: {eligible_at, approved, approved_at}`. `eligible_at` is a Unix timestamp in seconds calculated from registration and the global waiting period. A missing registration date returns null.
 - `GET ?resource=vip_settings` and `PUT ?resource=vip_settings` are administrator only. Both return `{wait_days}`. PUT requires CSRF and accepts an integer from 0 to 36,500. The default is 365 days.
 - Initial upgrade submissions before the waiting period are rejected with 403 (`VIP_UPGRADE_NOT_AVAILABLE`). Existing pending proofs can still be updated. Once eligible, Standard accounts receive 403 (`VIP_FEATURE_LIMIT`) for year/all transaction or summary reads. Individual months and days remain accessible.
+
+- `GET/PUT ?resource=default_categories` requires Admin. The response and PUT body use `{categories: [{id,name,type,icon,color,parent_id}]}`. PUT replaces the ordered presets for future registrations. IDs are optional for legacy flat entries. A non-null parent_id must identify a root preset of the same type in the submitted list.
+
+Payment proofs are stored on disk in `uploads/vip-proofs`. The request and archive tables store the relative URL and MIME type. The directory is denied for direct HTTP access in Apache. The existing authenticated proof endpoints serve the files. Run `php api/finance/upgrade-migrate.php` before serving traffic with the new code. The migration verifies or writes each old image before dropping its BLOB column. Back up the uploads directory alongside the database.
+
+Default categories are stored as JSON in `ct_options.value` under `key = default_categories`. The migration copies existing presets when that key is absent.
+
+## Password recovery
+
+- Registration accepts an optional `email` for compatibility with older clients. The current registration form requires it.
+- `POST ?resource=auth_reset_request` accepts `{phone,email}` with the usual CSRF token. Returns `{accepted:true}` without disclosing whether the account matches. A code is sent to the registered email if it matches.
+- `POST ?resource=auth_reset_confirm` accepts `{phone,email,code,password}` from the same browser session. A valid code expires after 10 minutes, is limited to five attempts, and can be used once. Successful recovery invalidates existing login sessions.
+
+- `GET/PUT ?resource=mail_settings` requires Admin. GET returns `{from_email,from_name,has_app_password}`. PUT accepts those sender fields and a write-only `app_password` for Gmail SMTP. A blank password preserves the existing secret for the same Gmail address. Configuration is stored under the `mail_sender` key in `ct_options`.
+- `GET ?resource=mail_history[&id=BEFORE_ID]` requires Admin and returns `{events,next_before}`. Each event records recipient, message type, time and whether the mail transport accepted the message. The history excludes message bodies and OTPs.
+
+- Authenticated profile responses include the account's own `email` (nullable). `PUT ?resource=auth_profile` accepts optional `email` and `current_password`. Changing or clearing the email requires the current account password. Existing name-only requests remain supported.

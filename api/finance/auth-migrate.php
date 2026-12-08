@@ -7,6 +7,25 @@ function migrateAccountRoles(PDO $p): void {
  $statement->execute(['0347194217']);
 }
 
+function migrateDefaultCategoryOption(PDO $p): void {
+ if(!$p->query("SHOW COLUMNS FROM ct_options LIKE 'id'")->fetch()){
+  $p->exec('ALTER TABLE ct_options DROP PRIMARY KEY,
+   ADD COLUMN id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY FIRST,
+   ADD UNIQUE KEY ct_options_key (`key`)');
+ }
+ $table=$p->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?');
+ $table->execute(['ct_default_category_settings']);
+ if(!$table->fetchColumn())return;
+ $p->exec("INSERT IGNORE INTO ct_options (`key`,`value`)
+  SELECT 'default_categories',categories FROM ct_default_category_settings WHERE id=1");
+}
+
+function migrateAccountEmail(PDO $p): void {
+ if(!$p->query("SHOW COLUMNS FROM ct_users LIKE 'email'")->fetch()){
+  $p->exec('ALTER TABLE ct_users ADD COLUMN email VARCHAR(254) NULL');
+ }
+}
+
 function migrateAccounts(PDO $p): void {
  $p->exec("CREATE TABLE IF NOT EXISTS ct_users (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, phone VARCHAR(32) NOT NULL UNIQUE,
@@ -46,5 +65,6 @@ function migrateAccounts(PDO $p): void {
   $p->commit();
  }catch(Throwable $e){$p->rollBack();throw $e;}
 
+ migrateAccountEmail($p);
  migrateAccountRoles($p);
 }

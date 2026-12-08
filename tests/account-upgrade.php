@@ -1,6 +1,11 @@
 <?php
 // Actual handlers against an isolated in-memory SQLite database. Only MySQL's
 // FOR UPDATE is omitted and MySQL text matching is approximated in SQLite.
+define('VIP_PROOF_DIRECTORY',sys_get_temp_dir().'/vip-proof-test-'.bin2hex(random_bytes(8)));
+register_shutdown_function(static function(){
+ foreach(glob(VIP_PROOF_DIRECTORY.'/*') as $file)unlink($file);
+ if(is_dir(VIP_PROOF_DIRECTORY))rmdir(VIP_PROOF_DIRECTORY);
+});
 require __DIR__.'/../api/finance/upgrade.php';
 class Reply extends RuntimeException {public $data;public $status;function __construct($data,$status){$this->data=$data;$this->status=$status;}}
 function out($data,int $status=200): void {throw new Reply($data,$status);}
@@ -14,7 +19,7 @@ $fold=static fn($value)=>mb_strtolower(strtr($value,['ặ'=>'a','ă'=>'a','Đ'=>
 $db->sqliteCreateCollation('utf8mb4_unicode_ci',static fn($a,$b)=>strcmp($fold($a),$fold($b)));
 $db->sqliteCreateFunction('LOCATE',static fn($needle,$haystack)=>(($index=strpos($fold($haystack),$fold($needle)))===false?0:$index+1),2);
 $db->sqliteCreateFunction('UNIX_TIMESTAMP',static fn($value)=>$value===null?null:strtotime($value.' UTC'),1);
-$db->exec('CREATE TABLE ct_users(id INTEGER PRIMARY KEY,display_name TEXT,phone TEXT,created_at TEXT); INSERT INTO ct_users VALUES(1,"Owner","0900000001","2000-01-01"),(2,"Other","0900000002",CURRENT_TIMESTAMP),(3,"Admin","0900000003","2000-01-01"); CREATE TABLE ct_vip_settings(id INTEGER PRIMARY KEY,wait_days INTEGER); INSERT INTO ct_vip_settings VALUES(1,365); CREATE TABLE ct_upgrade_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER UNIQUE,status TEXT,proof BLOB,proof_mime TEXT,reason TEXT DEFAULT "",created_at TEXT DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by INTEGER); CREATE TABLE ct_upgrade_history(id INTEGER PRIMARY KEY AUTOINCREMENT,request_id INTEGER,user_id INTEGER,action TEXT,reason TEXT,event_at TEXT,UNIQUE(request_id,action)); CREATE TABLE ct_upgrade_history_proofs(request_id INTEGER PRIMARY KEY,user_id INTEGER,proof BLOB,proof_mime TEXT)');
+$db->exec('CREATE TABLE ct_users(id INTEGER PRIMARY KEY,display_name TEXT,phone TEXT,created_at TEXT); INSERT INTO ct_users VALUES(1,"Owner","0900000001","2000-01-01"),(2,"Other","0900000002",CURRENT_TIMESTAMP),(3,"Admin","0900000003","2000-01-01"); CREATE TABLE ct_vip_settings(id INTEGER PRIMARY KEY,wait_days INTEGER); INSERT INTO ct_vip_settings VALUES(1,365); CREATE TABLE ct_upgrade_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER UNIQUE,status TEXT,proof_url TEXT,proof_mime TEXT,reason TEXT DEFAULT "",created_at TEXT DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by INTEGER); CREATE TABLE ct_upgrade_history(id INTEGER PRIMARY KEY AUTOINCREMENT,request_id INTEGER,user_id INTEGER,action TEXT,reason TEXT,event_at TEXT,UNIQUE(request_id,action)); CREATE TABLE ct_upgrade_history_proofs(request_id INTEGER PRIMARY KEY,user_id INTEGER,proof_url TEXT,proof_mime TEXT)');
 $owner=['id'=>1,'role'=>2];$other=['id'=>2,'role'=>2,'phone'=>'0347194217'];$admin=['id'=>3,'role'=>'1','phone'=>'0900000003'];
 assert(upgradeAdmin(['role'=>1]));
 assert(!upgradeAdmin(['phone'=>'0347194217']));
@@ -50,7 +55,7 @@ callUpgrade('upgrade_review','PUT',['id'=>$r['id'],'status'=>'rejected','reason'
 callUpgrade('upgrade_review','PUT',['id'=>$r['id'],'status'=>'rejected','reason'=>'Chưa thấy giao dịch'],$admin,200);
 $r=callUpgrade('upgrade','GET',[],$owner,200)['request'];assert($r['status']==='rejected'&&$r['reason']==='Chưa thấy giao dịch');
 callUpgrade('upgrade','DELETE',[],$other,409);
-callUpgrade('upgrade','DELETE',[],$owner,200);assert(run('SELECT proof FROM ct_upgrade_requests WHERE user_id=1')->fetchColumn()===null);
+callUpgrade('upgrade','DELETE',[],$owner,200);assert(run('SELECT proof_url FROM ct_upgrade_requests WHERE user_id=1')->fetchColumn()===null);
 $new=callUpgrade('upgrade','POST',['image'=>$image],$owner,201)['request'];assert($new['id']!==$r['id']);
 callUpgrade('upgrade','DELETE',[],$owner,409); // old ID must not cancel a newer submission
 callUpgrade('upgrade_review','PUT',['id'=>$r['id'],'status'=>'approved'],$admin,404);
@@ -98,5 +103,7 @@ callUpgrade('vip_history_proof','GET',[],$admin,404);
 $_GET=[];
 callUpgrade('upgrade','POST',['image'=>$image],$owner,201);
 assert(run('SELECT id FROM ct_upgrade_requests WHERE id=?',[$new['id']])->fetchColumn()===false);
-assert(run('SELECT proof FROM ct_upgrade_history_proofs WHERE request_id=?',[$new['id']])->fetchColumn()!==false);
+$url=run('SELECT proof_url FROM ct_upgrade_history_proofs WHERE request_id=?',[$new['id']])->fetchColumn();
+assert(is_string($url)&&is_file(proofPath($url)));
+assert(proofPath('uploads/vip-proofs/../../config.php')===null);
 echo "PASS: image validation, ownership, admin permissions, submit/reject/cancel/resubmit/approve, stale requests, duplicate prevention, VIP history, archived proof and pagination (SQLite).\n";

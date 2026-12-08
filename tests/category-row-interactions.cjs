@@ -3,7 +3,7 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'u
 let click,opened=[],closed=0,queued=[],categories=[{id:1,name:'Ăn uống',parent_id:null}],used=false;
 const nodes=new Map();const $=selector=>{if(!nodes.has(selector))nodes.set(selector,{open:false,addEventListener(name,fn){this[name+'Event']=fn;},showModal(){this.open=true;},close(){this.open=false;closed++;this.closeEvent?.();},focus(){}});return nodes.get(selector);};
 const context={document:{addEventListener:(name,handler)=>{if(name==='click')click=handler;}},suppressCategoryRowClick:false,
- openEditor:(...args)=>opened.push(args),categoryData:()=>categories,categoryParentID:c=>String(c.parent_id||''),categoryInUse:()=>used,
+ openEditor:(...args)=>opened.push(args),categoryData:()=>categories,categoryManagementData:()=>categories,categoryParentID:c=>String(c.parent_id||''),categoryInUse:()=>used,
  state:{aliases:{}},auth:{user:{id:1}},I18N:{t:x=>x},confirmTranslated:()=>true,enqueue:(...args)=>{queued.push(args);return true;},toast:()=>{},$,
  expandedCategoryParents:new Set(),categoryExpansionKey:id=>id,renderCategoryManagement:()=>{}};
 vm.createContext(context);

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/avatar-storage.php';
+require_once __DIR__.'/mail-settings.php';
 require_once __DIR__.'/transaction-policy.php';
 require_once __DIR__.'/persistent-login.php';
 require_once __DIR__.'/pin-session.php';
@@ -26,7 +27,7 @@ function currentUser() {
  if(!$u||(int)$u['session_version']!==(int)($_SESSION['version']??0)){unset($_SESSION['user_id']);revokeRememberedLogin();return null;}
  $_SESSION['last_seen']=time();return $u;
 }
-function publicUser(array $u): array {return ['upgrade_admin'=>upgradeAdmin($u),'vip_access'=>vipAccountAccess((int)$u['id']),'id'=>(int)$u['id'],'phone'=>$u['phone'],'display_name'=>$u['display_name'],'avatar'=>$u['avatar_url']??null,'monthly_budget'=>$u['monthly_budget']??null,'category_budgets'=>json_decode($u['category_budgets']??'{}')??(object)[],'app_pin_set'=>!empty($u['app_pin_hash']),'app_pin_requirements'=>appPinRequirements($u),'view_settings'=>publicViewSettings($u),'app_pin_eye'=>!empty($u['app_pin_hash'])&&!empty($u['app_pin_eye']),'legacy_owner'=>(bool)run('SELECT id FROM ct_legacy_owner WHERE claimed_user_id=?',[$u['id']])->fetchColumn()];}
+function publicUser(array $u): array {return ['upgrade_admin'=>upgradeAdmin($u),'vip_access'=>vipAccountAccess((int)$u['id']),'id'=>(int)$u['id'],'phone'=>$u['phone'],'email'=>$u['email']??null,'display_name'=>$u['display_name'],'avatar'=>$u['avatar_url']??null,'monthly_budget'=>$u['monthly_budget']??null,'category_budgets'=>json_decode($u['category_budgets']??'{}')??(object)[],'app_pin_set'=>!empty($u['app_pin_hash']),'app_pin_requirements'=>appPinRequirements($u),'view_settings'=>publicViewSettings($u),'app_pin_eye'=>!empty($u['app_pin_hash'])&&!empty($u['app_pin_eye']),'legacy_owner'=>(bool)run('SELECT id FROM ct_legacy_owner WHERE claimed_user_id=?',[$u['id']])->fetchColumn()];}
 function authResponse(array $u,int $status=200): void {out(['user'=>publicUser($u),'csrf_token'=>$_SESSION['csrf']],$status);}
 function loginSession(array $u,bool $remember=true): void {session_regenerate_id(true);$_SESSION=['user_id'=>(int)$u['id'],'version'=>(int)$u['session_version'],'last_seen'=>time(),'csrf'=>bin2hex(random_bytes(32))];if($remember)issueRememberedLogin($u);}
 function normalizePhone($input): string {
@@ -34,6 +35,10 @@ function normalizePhone($input): string {
  $v=$input;
  if(strlen($v)>32||!preg_match('/^\+?[0-9][0-9 ().-]{6,30}[0-9]$/D',$v)||strlen(preg_replace('/\D/','',$v))<8)fail('Số điện thoại không hợp lệ.');
  return $v;
+}
+function verifyAccountPassword(string $password,string $hash): bool {
+ if(preg_match('/^[a-f0-9]{32}$/iD',$hash))return hash_equals(strtolower($hash),md5($password));
+ return password_verify($password,$hash);
 }
 function validatePassword($password): string {
  if(!is_string($password)||strpos($password,"\0")!==false||mb_strlen($password)<8||strlen($password)>72)fail('Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte.');
@@ -82,9 +87,68 @@ function assertAccount(array $u): void {
  $expected=$_SERVER['HTTP_X_ACCOUNT_ID']??null;
  if($expected!==null&&(string)$expected!==(string)$u['id'])fail('Tài khoản đã thay đổi ở tab khác. Vui lòng đăng nhập lại.',409,'ACCOUNT_CHANGED');
 }
-function seedAccount(int $userID): void {
+function defaultAccountCategories(): array {
+ try{
+  $saved=run('SELECT `value` FROM ct_options WHERE `key`=?',['default_categories'])->fetchColumn();
+  if($saved!==false)return json_decode($saved,true,32,JSON_THROW_ON_ERROR);
+ }catch(PDOException $e){
+  if($e->getCode()!=='42S02')throw $e;
+ }
  $presets=['expense'=>[['Ăn uống','food','#EF8B17'],['Đi lại','travel','#1765DA'],['Mua sắm','shop','#9253DE'],['Nhà ở','house','#008F83'],['Quỹ tình yêu','love-fund','#E64B91'],['Khác','grid','#697789']],'income'=>[['Lương','work','#15965B'],['Thưởng','gift','#1765DA'],['Thu khác','wallet','#008F83']]];
- foreach($presets as $type=>$items)foreach($items as $i=>$c)run('INSERT INTO ct_categories(user_id,name,type,icon,color,sort_order) VALUES(?,?,?,?,?,?)',[$userID,$c[0],$type,$c[1],$c[2],($i+1)*10]);
+ $categories=[];
+ foreach($presets as $type=>$items)foreach($items as [$name,$icon,$color]){
+  $categories[]=compact('name','type','icon','color');
+ }
+ return $categories;
+}
+function seedAccount(int $userID): void {
+ global $db;
+ $positions=['expense'=>0,'income'=>0];
+ $categories=defaultAccountCategories();
+ $inserted=[];
+ foreach([false,true] as $children)foreach($categories as $category){
+  $parent=$category['parent_id']??null;
+  if(($parent!==null)!==$children)continue;
+  ['name'=>$name,'type'=>$type,'icon'=>$icon,'color'=>$color]=$category;
+  run('INSERT INTO ct_categories(user_id,name,type,icon,color,sort_order,parent_id) VALUES(?,?,?,?,?,?,?)',
+   [$userID,$name,$type,$icon,$color,++$positions[$type]*10,$parent===null?null:$inserted[$parent]]);
+  if(isset($category['id']))$inserted[$category['id']]=(int)$db->lastInsertId();
+ }
+}
+function handleDefaultCategories(string $method,array $body,array $account): void {
+ if(!upgradeAdmin($account))fail('Bạn không có quyền quản lý danh mục mặc định.',403);
+ if($method==='GET')out(['categories'=>defaultAccountCategories()]);
+ if($method!=='PUT')fail('Phương thức không hỗ trợ.',405);
+ $rows=$body['categories']??null;
+ if(!is_array($rows)||count($rows)>100)fail('Danh sách danh mục mặc định không hợp lệ.');
+ $categories=[];$names=[];$byID=[];
+ $icons=json_decode(file_get_contents(__DIR__.'/category-icons.json'),true);
+ foreach(array_values($rows) as $index=>$row){
+  if(!is_array($row))fail('Danh sách danh mục mặc định không hợp lệ.');
+  $id=$row['id']??'default-'.$index;
+  $parent_id=$row['parent_id']??null;
+  if(!is_string($id)||!preg_match('/^default-[a-zA-Z0-9-]{1,60}$/D',$id)||isset($byID[$id])||($parent_id!==null&&!is_string($parent_id)))fail('Danh sách danh mục mặc định không hợp lệ.');
+  $name=textField($row['name']??'',100);
+  $type=$row['type']??null;
+  $color=$row['color']??'';
+  $icon=$row['icon']??'auto';
+  if($name===''||!in_array($type,['expense','income'],true)||!is_string($color)||!preg_match('/^#[0-9a-f]{6}$/iD',$color)||!in_array($icon,$icons,true))fail('Danh sách danh mục mặc định không hợp lệ.');
+  $key=$type.':'.mb_strtolower($name,'UTF-8');
+  if(isset($names[$key]))fail('Tên danh mục đã tồn tại.');
+  $names[$key]=true;
+  $category=compact('id','name','type','icon','color','parent_id');
+  $categories[]=$category;
+  $byID[$id]=$category;
+ }
+ foreach($categories as $category){
+  $parentID=$category['parent_id'];
+  if($parentID===null)continue;
+  $parent=$byID[$parentID]??null;
+  if(!$parent||$parent['parent_id']!==null||$parent['type']!==$category['type'])fail('Danh mục cha không hợp lệ.');
+ }
+ $json=json_encode($categories,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+ run('INSERT INTO ct_options (`key`,`value`) VALUES (?,?) ON DUPLICATE KEY UPDATE `value`=?',['default_categories',$json,$json]);
+ out(['categories'=>$categories]);
 }
 function claimLegacy(int $userID,string $phone): bool {
  $owner=run('SELECT * FROM ct_legacy_owner WHERE id=1 FOR UPDATE')->fetch();
@@ -94,13 +158,58 @@ function claimLegacy(int $userID,string $phone): bool {
  run("UPDATE ct_requests SET request_key=CONCAT(?,':',request_key),user_id=? WHERE user_id IS NULL",[$userID,$userID]);
  run('UPDATE ct_legacy_owner SET claimed_user_id=? WHERE id=1',[$userID]);return true;
 }
+function recoveryEmail($value): string {
+ if(!is_string($value))fail('Email không hợp lệ.');
+ $email=strtolower(trim($value));
+ if(strlen($email)>254||!filter_var($email,FILTER_VALIDATE_EMAIL))fail('Email không hợp lệ.');
+ return $email;
+}
+function handlePasswordRecovery(string $resource,array $body): void {
+ global $db;
+ $phone=normalizePhone($body['phone']??null);
+ $email=recoveryEmail($body['email']??null);
+ authLimit($resource,$phone);
+ if($resource==='auth_reset_request'){
+  $sender=mailSenderSettings();
+  $appPassword=gmailAppPassword($sender);
+  if(!$appPassword||!filter_var($sender['from_email'],FILTER_VALIDATE_EMAIL))fail('Gửi OTP qua email chưa được cấu hình. Vui lòng liên hệ Admin.',503);
+  unset($_SESSION['password_recovery']);
+  $account=run('SELECT id,email,session_version FROM ct_users WHERE phone=?',[$phone])->fetch();
+  if($account&&!empty($account['email'])&&strcasecmp($account['email'],$email)===0){
+   $code=(string)random_int(100000,999999);
+   $sent=sendRecoveryEmail($email,$code,$sender,$appPassword);
+   if($sent)$_SESSION['password_recovery']=[
+    'id'=>(int)$account['id'],'phone'=>$phone,'email'=>$email,'version'=>(int)$account['session_version'],
+    'hash'=>password_hash($code,PASSWORD_DEFAULT),'expires'=>time()+600,'attempts'=>0
+   ];
+  }
+  out(['accepted'=>true]);
+ }
+ $password=validatePassword($body['password']??null);
+ $code=$body['code']??null;
+ $recovery=$_SESSION['password_recovery']??null;
+ $invalid='Mã OTP không đúng hoặc đã hết hạn.';
+ if(!$recovery||$recovery['expires']<=time()||$recovery['phone']!==$phone||$recovery['email']!==$email)fail($invalid);
+ $_SESSION['password_recovery']['attempts']++;
+ if($_SESSION['password_recovery']['attempts']>=5)unset($_SESSION['password_recovery']);
+ if(!is_string($code)||!preg_match('/^[0-9]{6}$/D',$code)||!password_verify($code,$recovery['hash']))fail($invalid);
+ $db->beginTransaction();
+ $changed=run('UPDATE ct_users SET password_hash=?,session_version=session_version+1 WHERE id=? AND session_version=? AND email=?',
+  [md5($password),$recovery['id'],$recovery['version'],$email])->rowCount();
+ if(!$changed){unset($_SESSION['password_recovery']);fail($invalid);}
+ run('DELETE FROM ct_login_tokens WHERE user_id=?',[$recovery['id']]);
+ $db->commit();
+ unset($_SESSION['password_recovery']);
+ out(['reset'=>true]);
+}
 function handleAuth(string $resource,string $method,array $body): void {
  global $db;
- $u=in_array($resource,['auth_login','auth_register'],true)?null:currentUser();
+ $u=in_array($resource,['auth_login','auth_register','auth_reset_request','auth_reset_confirm'],true)?null:currentUser();
  if($resource==='auth_session'&&$method==='GET'){if($u)refreshRememberedLogin($u);$token=$_SESSION['csrf'];session_write_close();out(['user'=>$u?publicUser($u):null,'csrf_token'=>$token]);}
- $methods=['auth_register'=>'POST','auth_login'=>'POST','auth_logout'=>'POST','auth_profile'=>'PUT','auth_password'=>'PUT','auth_avatar'=>'POST','auth_app_pin'=>'PUT','auth_app_pin_verify'=>'POST','auth_app_pin_account'=>'POST','auth_app_pin_delete'=>'POST','auth_budget'=>'PUT','auth_view_settings'=>'PUT','auth_faceid_register_options'=>'POST','auth_faceid_register'=>'POST','auth_faceid_options'=>'POST','auth_faceid_verify'=>'POST','auth_faceid_remove'=>'POST'];
+ $methods=['auth_reset_request'=>'POST','auth_reset_confirm'=>'POST','auth_register'=>'POST','auth_login'=>'POST','auth_logout'=>'POST','auth_profile'=>'PUT','auth_password'=>'PUT','auth_avatar'=>'POST','auth_app_pin'=>'PUT','auth_app_pin_verify'=>'POST','auth_app_pin_account'=>'POST','auth_app_pin_delete'=>'POST','auth_budget'=>'PUT','auth_view_settings'=>'PUT','auth_faceid_register_options'=>'POST','auth_faceid_register'=>'POST','auth_faceid_options'=>'POST','auth_faceid_verify'=>'POST','auth_faceid_remove'=>'POST'];
  if(!isset($methods[$resource])||($methods[$resource]!==$method&&!($resource==='auth_avatar'&&$method==='DELETE')))fail('Phương thức không hỗ trợ.',405);
  csrfCheck();
+ if(in_array($resource,['auth_reset_request','auth_reset_confirm'],true))handlePasswordRecovery($resource,$body);
  if($resource==='auth_register'||$resource==='auth_login') {
   $phone=normalizePhone($body['phone']??null);authLimit($resource,$phone);
   if($resource==='auth_login') {
@@ -109,15 +218,8 @@ function handleAuth(string $resource,string $method,array $body): void {
    $loginToken=$_SESSION['csrf'];session_write_close();
    $password=$body['password']??'';
    $dummy='$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi';
-   $valid=is_string($password)&&strlen($password)<=72&&strpos($password,"\0")===false&&password_verify($password,$found?$found['password_hash']:$dummy);
+   $valid=is_string($password)&&strlen($password)<=72&&strpos($password,"\0")===false&&verifyAccountPassword($password,$found?$found['password_hash']:$dummy);
    if(!$found||!$valid)fail('Số điện thoại hoặc mật khẩu không đúng.',401,'LOGIN_FAILED');
-   // A password change during verification must not be overwritten or bypassed.
-   if(password_needs_rehash($found['password_hash'],PASSWORD_DEFAULT)){
-    $newHash=password_hash($password,PASSWORD_DEFAULT);
-    $changed=run('UPDATE ct_users SET password_hash=? WHERE id=? AND password_hash=? AND session_version=?',[$newHash,$found['id'],$found['password_hash'],$found['session_version']]);
-    if($changed->rowCount()!==1)fail('Số điện thoại hoặc mật khẩu không đúng.',401,'LOGIN_FAILED');
-    $found['password_hash']=$newHash;
-   }
    $fresh=run('SELECT * FROM ct_users WHERE id=?',[$found['id']])->fetch();
    if(!$fresh||$fresh['password_hash']!==$found['password_hash']||(int)$fresh['session_version']!==(int)$found['session_version'])fail('Số điện thoại hoặc mật khẩu không đúng.',401,'LOGIN_FAILED');
    $found=$fresh;
@@ -127,8 +229,9 @@ function handleAuth(string $resource,string $method,array $body): void {
   }
   $password=validatePassword($body['password']??null);$name=textField($body['display_name']??'',80);if($name==='')fail('Vui lòng nhập tên người dùng.');
   if(run('SELECT id FROM ct_users WHERE phone=?',[$phone])->fetch())fail('Số điện thoại đã được đăng ký.',409);
+  $email=isset($body['email'])?recoveryEmail($body['email']):null;
   $db->beginTransaction();
-  try {run('INSERT INTO ct_users(phone,display_name,password_hash) VALUES(?,?,?)',[$phone,$name,password_hash($password,PASSWORD_DEFAULT)]);}catch(PDOException $e){if($e->getCode()==='23000'){ $db->rollBack();fail('Số điện thoại đã được đăng ký.',409);}throw $e;}
+  try {run('INSERT INTO ct_users(phone,display_name,password_hash,email) VALUES(?,?,?,?)',[$phone,$name,md5($password),$email]);}catch(PDOException $e){if($e->getCode()==='23000'){ $db->rollBack();fail('Số điện thoại đã được đăng ký.',409);}throw $e;}
   $id=(int)$db->lastInsertId();$claimed=claimLegacy($id,$phone);if(!$claimed)seedAccount($id);$db->commit();
   $created=run('SELECT * FROM ct_users WHERE id=?',[$id])->fetch();authLimitReset('auth_register',$phone);loginSession($created);authResponse($created,201);
  }
@@ -137,7 +240,7 @@ function handleAuth(string $resource,string $method,array $body): void {
  if($resource==='auth_app_pin_account') {
   unset($_SESSION['app_pin_authorization']);authLimit('app-pin-account',(string)$u['id']);
   $password=$body['password']??'';
-  if(!is_string($password)||strlen($password)>72||strpos($password,"\0")!==false||!password_verify($password,$u['password_hash']))fail('Mật khẩu tài khoản không đúng.');
+  if(!is_string($password)||strlen($password)>72||strpos($password,"\0")!==false||!verifyAccountPassword($password,$u['password_hash']))fail('Mật khẩu tài khoản không đúng.');
   authLimitReset('app-pin-account',(string)$u['id']);
   $token=bin2hex(random_bytes(32));
   $_SESSION['app_pin_authorization']=['token'=>$token,'user_id'=>(int)$u['id'],'password_hash'=>$u['password_hash'],'expires'=>time()+300];
@@ -210,12 +313,33 @@ function handleAuth(string $resource,string $method,array $body): void {
    run('UPDATE ct_users SET monthly_budget=?,category_budgets=? WHERE id=?',[$budget,$allocations,$u['id']]);
   }else run('UPDATE ct_users SET monthly_budget=? WHERE id=?',[$budget,$u['id']]);
  }
- if($resource==='auth_profile') {$name=textField($body['display_name']??null,80);if($name==='')fail('Vui lòng nhập tên người dùng.');run('UPDATE ct_users SET display_name=? WHERE id=?',[$name,$u['id']]);}
+ if($resource==='auth_profile'){
+  $name=textField($body['display_name']??null,80);
+  if($name==='')fail('Vui lòng nhập tên người dùng.');
+  $email=$u['email']??null;
+  if(array_key_exists('email',$body)){
+   $value=$body['email'];
+   $email=is_string($value)&&trim($value)===''?null:recoveryEmail($value);
+  }
+  if($email!==($u['email']??null)){
+   authLimit('change-profile-email',(string)$u['id']);
+   $current=$body['current_password']??null;
+   if(!is_string($current)||strlen($current)>72||strpos($current,"\0")!==false||!verifyAccountPassword($current,$u['password_hash'])){
+    fail('Mật khẩu hiện tại không đúng.');
+   }
+   $changed=run('UPDATE ct_users SET display_name=?,email=? WHERE id=? AND session_version=? AND password_hash=? AND email <=> ?',
+    [$name,$email,$u['id'],$u['session_version'],$u['password_hash'],$u['email']??null])->rowCount();
+   if(!$changed)fail('Thông tin tài khoản đã thay đổi. Vui lòng mở lại hồ sơ và thử lại.',409);
+   authLimitReset('change-profile-email',(string)$u['id']);
+  }else{
+   run('UPDATE ct_users SET display_name=? WHERE id=?',[$name,$u['id']]);
+  }
+ }
  if($resource==='auth_password') {
   authLimit('change-password',(string)$u['id']);$password=validatePassword($body['new_password']??null);$current=$body['current_password']??'';
   $db->beginTransaction();$fresh=run('SELECT * FROM ct_users WHERE id=? FOR UPDATE',[$u['id']])->fetch();
-  if(!is_string($current)||strlen($current)>72||!password_verify($current,$fresh['password_hash'])){$db->rollBack();fail('Mật khẩu hiện tại không đúng.');}
-  run('UPDATE ct_users SET password_hash=?,session_version=session_version+1 WHERE id=?',[password_hash($password,PASSWORD_DEFAULT),$u['id']]);run('DELETE FROM ct_login_tokens WHERE user_id=?',[$u['id']]);$db->commit();authLimitReset('change-password',(string)$u['id']);
+  if(!is_string($current)||strlen($current)>72||!verifyAccountPassword($current,$fresh['password_hash'])){$db->rollBack();fail('Mật khẩu hiện tại không đúng.');}
+  run('UPDATE ct_users SET password_hash=?,session_version=session_version+1 WHERE id=?',[md5($password),$u['id']]);run('DELETE FROM ct_login_tokens WHERE user_id=?',[$u['id']]);$db->commit();authLimitReset('change-password',(string)$u['id']);
  }
  if($resource==='auth_avatar') {
   if($method==='DELETE'){run('UPDATE ct_users SET avatar_url=NULL WHERE id=?',[$u['id']]);removeStoredAvatar($u['avatar_url']??null);}

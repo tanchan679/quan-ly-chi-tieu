@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/proof-storage.php';
 function upgradeAdmin(array $user): bool {
  return in_array($user['role']??null,[1,'1'],true);
 }
@@ -45,9 +46,9 @@ function upgradeImage($value): array {
 }
 function recordUpgradeHistory(int $requestID,string $action,string $reason): void {
  run('INSERT INTO ct_upgrade_history(request_id,user_id,action,reason,event_at) SELECT id,user_id,?,?,reviewed_at FROM ct_upgrade_requests WHERE id=?',[$action,$reason,$requestID]);
- run('INSERT INTO ct_upgrade_history_proofs(request_id,user_id,proof,proof_mime)
-      SELECT r.id,r.user_id,r.proof,r.proof_mime FROM ct_upgrade_requests r
-      WHERE r.id=? AND r.proof IS NOT NULL AND r.proof_mime IS NOT NULL
+ run('INSERT INTO ct_upgrade_history_proofs(request_id,user_id,proof_url,proof_mime)
+      SELECT r.id,r.user_id,r.proof_url,r.proof_mime FROM ct_upgrade_requests r
+      WHERE r.id=? AND r.proof_url IS NOT NULL AND r.proof_mime IS NOT NULL
       AND NOT EXISTS (SELECT 1 FROM ct_upgrade_history_proofs p WHERE p.request_id=r.id)',[$requestID]);
 }
 function handleUpgrade(string $resource,string $method,array $body,array $user): void {
@@ -59,10 +60,14 @@ function handleUpgrade(string $resource,string $method,array $body,array $user):
   if($historyProof&&!$admin)fail('Bạn không có quyền quản lý tài khoản VIP.',403);
   $id=positiveID($_GET['id']??null);
   $proof=$historyProof
-   ?run('SELECT p.user_id,p.proof,p.proof_mime FROM ct_upgrade_history h JOIN ct_upgrade_history_proofs p ON p.request_id=h.request_id AND p.user_id=h.user_id WHERE h.id=?',[$id])->fetch()
-   :run('SELECT user_id,proof,proof_mime FROM ct_upgrade_requests WHERE id=?',[$id])->fetch();
-  if(!$proof||(!$admin&&(int)$proof['user_id']!==$uid)||$proof['proof']===null)fail('Không tìm thấy bằng chứng.',404);
-  header('Content-Type: '.$proof['proof_mime']);header('Content-Disposition: inline; filename="payment-proof"');echo $proof['proof'];exit;
+   ?run('SELECT p.user_id,p.proof_url,p.proof_mime FROM ct_upgrade_history h JOIN ct_upgrade_history_proofs p ON p.request_id=h.request_id AND p.user_id=h.user_id WHERE h.id=?',[$id])->fetch()
+   :run('SELECT user_id,proof_url,proof_mime FROM ct_upgrade_requests WHERE id=?',[$id])->fetch();
+  if(!$proof||(!$admin&&(int)$proof['user_id']!==$uid)||$proof['proof_url']===null)fail('Không tìm thấy bằng chứng.',404);
+  $path=proofPath($proof['proof_url']);
+  $stream=$path!==null&&is_file($path)?fopen($path,'rb'):false;
+  if($stream===false)fail('Không tìm thấy bằng chứng.',404);
+  header('Content-Type: '.$proof['proof_mime']);header('Content-Disposition: inline; filename="payment-proof"');
+  fpassthru($stream);fclose($stream);exit;
  }
  $fields='id,user_id,status,reason,created_at,reviewed_at';
  if($resource==='vip_settings'){
@@ -149,16 +154,30 @@ function handleUpgrade(string $resource,string $method,array $body,array $user):
  if($method==='POST'&&!vipWaitingPeriodEnded(vipAccountAccess($uid)))fail('Tài khoản chưa đủ thời gian để nâng cấp VIP.',403,'VIP_UPGRADE_NOT_AVAILABLE');
  if($method!=='DELETE')[$bytes,$mime]=upgradeImage($body['image']??null);
  $db->beginTransaction();run('SELECT id FROM ct_users WHERE id=? FOR UPDATE',[$uid]);
- $old=run('SELECT id,status FROM ct_upgrade_requests WHERE user_id=?',[$uid])->fetch();
- if($method==='DELETE'){
-  if(!$old||(int)$old['id']!==positiveID($_GET['id']??null)||!in_array($old['status'],['pending','rejected'],true))fail('Yêu cầu đã thay đổi hoặc không thể huỷ.',409);
-  run("UPDATE ct_upgrade_requests SET status='cancelled',proof=NULL,proof_mime=NULL WHERE user_id=?",[$uid]);
- }else{
-  if($method==='PUT'){
-   if(!$old||(int)$old['id']!==positiveID($_GET['id']??null)||$old['status']!=='pending')fail('Yêu cầu đã thay đổi. Vui lòng tải lại.',409);
-  }elseif($old&&$old['status']!=='cancelled')fail('Vui lòng huỷ yêu cầu cũ trước khi gửi lại.',409);
-  if($old)run('DELETE FROM ct_upgrade_requests WHERE user_id=?',[$uid]);
-  run("INSERT INTO ct_upgrade_requests(user_id,status,proof,proof_mime) VALUES(?,'pending',?,?)",[$uid,$bytes,$mime]);
+ $old=run('SELECT id,status,proof_url FROM ct_upgrade_requests WHERE user_id=?',[$uid])->fetch();
+ $newURL=null;
+ try{
+  if($method==='DELETE'){
+   if(!$old||(int)$old['id']!==positiveID($_GET['id']??null)||!in_array($old['status'],['pending','rejected'],true))fail('Yêu cầu đã thay đổi hoặc không thể huỷ.',409);
+   run("UPDATE ct_upgrade_requests SET status='cancelled',proof_url=NULL,proof_mime=NULL WHERE user_id=?",[$uid]);
+  }else{
+   if($method==='PUT'){
+    if(!$old||(int)$old['id']!==positiveID($_GET['id']??null)||$old['status']!=='pending')fail('Yêu cầu đã thay đổi. Vui lòng tải lại.',409);
+   }elseif($old&&$old['status']!=='cancelled')fail('Vui lòng huỷ yêu cầu cũ trước khi gửi lại.',409);
+   $newURL=storeUpgradeProof($bytes,$mime);
+   if($old)run('DELETE FROM ct_upgrade_requests WHERE user_id=?',[$uid]);
+   run("INSERT INTO ct_upgrade_requests(user_id,status,proof_url,proof_mime) VALUES(?,'pending',?,?)",[$uid,$newURL,$mime]);
+  }
+  $result=run("SELECT $fields FROM ct_upgrade_requests WHERE user_id=?",[$uid])->fetch();
+  $archived=$old&&$old['proof_url']!==null&&run('SELECT 1 FROM ct_upgrade_history_proofs WHERE request_id=? AND proof_url=?',[$old['id'],$old['proof_url']])->fetchColumn();
+  $db->commit();
+ }catch(Throwable $error){
+  if($db->inTransaction()){
+   $db->rollBack();
+   removeUpgradeProof($newURL);
+  }
+  throw $error;
  }
- $result=run("SELECT $fields FROM ct_upgrade_requests WHERE user_id=?",[$uid])->fetch();$db->commit();out(['request'=>$result,'amount'=>50000,'vip_access'=>vipAccountAccess($uid)],$method==='POST'?201:200);
+ if(!$archived)removeUpgradeProof($old['proof_url']??null);
+ out(['request'=>$result,'amount'=>50000,'vip_access'=>vipAccountAccess($uid)],$method==='POST'?201:200);
 }

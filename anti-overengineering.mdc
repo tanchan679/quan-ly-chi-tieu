@@ -1,5 +1,6 @@
 ĐỌC VÀ TUÂN THỦ QUY TẮC TOÀN BỘ NỘI DUNG BÊN DƯỚI
 - Hệ thống có 3 ngôn ngữ: Tiếng anh, tiếng trung, Tiếng việt. Tiếng việt là ngôn ngữ chính. Khi code phải đẩy đủ theo 3 ngôn ngữ nêu trên!
+- Tất cả hình ảnh trên hệ thống phải update ảnh trước, sau đó lưu database chỉ lưu url ảnh
 
 Only change what was asked. Simplest solution first. When unsure, ask.
 
