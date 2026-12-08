@@ -795,3 +795,5 @@ Object.assign(UI_MESSAGES, {
 UI_MESSAGES["Đang tải danh sách…"] = {"en": "Loading accounts…", "zh": "正在加载账户列表…"};
 
 UI_MESSAGES["Đang tải cài đặt…"] = {"en": "Loading settings…", "zh": "正在加载设置…"};
+
+UI_MESSAGES["Đang tải lịch sử…"] = {"en": "Loading history…", "zh": "正在加载历史记录…"};

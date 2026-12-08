@@ -2086,7 +2086,9 @@ async function loadVipHistory(before=null){
   vipHistoryCursor=null;
  }
  more.hidden=true;
- message.textContent='Đang tải…';
+ const loading=$('#vip-history-loading');
+ message.textContent='';
+ loading.hidden=false;
  try{
   const {events,next_before}=await api('vip_history','GET',null,before,null,null,{q:query});
   if(epoch!==auth.epoch||version!==vipHistoryVersion||view!=='vip-history')return;
@@ -2123,6 +2125,8 @@ async function loadVipHistory(before=null){
   if(epoch!==auth.epoch||version!==vipHistoryVersion||view!=='vip-history')return;
   message.textContent=accountError(e)||e.message;
   more.hidden=before===null;
+ }finally{
+  if(version===vipHistoryVersion)loading.hidden=true;
  }
 }
 function createVipProofButton(id,epoch,fromHistory=false){
@@ -2167,7 +2171,8 @@ $('#vip-history-search').oninput=()=>{
  vipHistoryCursor=null;
  $('#vip-history-more').hidden=true;
  $('#vip-history-list').replaceChildren();
- $('#vip-history-status').textContent='Đang tải…';
+ $('#vip-history-status').textContent='';
+ $('#vip-history-loading').hidden=false;
  clearTimeout(vipHistorySearchTimer);
  vipHistorySearchTimer=setTimeout(()=>{
   if(view==='vip-history'&&auth.user?.upgrade_admin)loadVipHistory();
@@ -2344,6 +2349,7 @@ function lockAccount(message=''){
  clearTimeout(vipHistorySearchTimer);
  $('#vip-history-search').value='';
  $('#vip-history').hidden=true;
+ $('#vip-history-loading').hidden=true;
  $('#vip-history-list').replaceChildren();
  $('#vip-upgrade').hidden=true;
  $('#upgrade-review-list').replaceChildren();

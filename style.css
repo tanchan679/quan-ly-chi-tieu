@@ -768,7 +768,14 @@ main>section:is(#categories,#budget-settings,#app-security,#view-settings){paddi
 /* Give the arrows more of the available space without overlapping the picker. */
 .period-controls .period-navigation{padding-left:1px;padding-right:1px}
 .period-navigation .date-control{flex-basis:76px;width:76px;max-width:76px}
-.period-navigation:has(#month:not([hidden])) .date-control,.period-navigation:has(#year:not([hidden])) .date-control{flex-basis:56px;width:56px;max-width:56px}
+.period-navigation:has(#month:not([hidden])) .date-control{flex-basis:62px;width:62px;max-width:62px}
+.period-navigation:has(#year:not([hidden])) .date-control{flex-basis:76px;width:76px;max-width:76px}
+.period-controls:has(#year:not([hidden])) .period-tabs{flex:0 1 auto;min-width:0}
+.period-controls:has(#year:not([hidden])) .period-tabs button{flex-shrink:1;min-width:0}
+@media(max-width:360px){
+ .period-controls:has(#year:not([hidden])){gap:6px}
+ .period-controls .period-navigation:has(#year:not([hidden])) .period-step{flex-basis:24px;width:24px}
+}
 .period-navigation .period-step{flex-basis:34px;width:34px;height:40px}
 .period-navigation #month,.period-navigation #date,.period-navigation .date-control #year{padding:2px 0}
 @media(max-width:360px){
