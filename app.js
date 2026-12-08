@@ -1962,21 +1962,26 @@ async function refreshUpgradePendingCount(){
   }
  }
 }
+let vipSettingsLoadVersion=0;
 async function loadVipSettings(){
- const epoch=auth.epoch;
+ const epoch=auth.epoch,version=++vipSettingsLoadVersion;
+ const loading=$('#vip-settings-loading');
  const save=$('#vip-settings-save'),message=$('#vip-settings-status');
  save.disabled=true;
  message.classList.remove('is-success');
  $('#vip-wait-days').value='';
- message.textContent='Đang tải…';
+ message.textContent='';
+ loading.hidden=false;
  try{
   const {wait_days}=await api('vip_settings');
-  if(epoch!==auth.epoch||view!=='vip-settings')return;
+  if(epoch!==auth.epoch||version!==vipSettingsLoadVersion||view!=='vip-settings')return;
   $('#vip-wait-days').value=wait_days;
   message.textContent='';
   save.disabled=false;
  }catch(e){
-  if(epoch===auth.epoch&&view==='vip-settings')message.textContent=accountError(e)||e.message;
+  if(epoch===auth.epoch&&version===vipSettingsLoadVersion&&view==='vip-settings')message.textContent=accountError(e)||e.message;
+ }finally{
+  if(version===vipSettingsLoadVersion)loading.hidden=true;
  }
 }
 $('#vip-settings-form').onsubmit=async event=>{
@@ -2046,14 +2051,15 @@ $('#vip-accounts-page').onchange=event=>{
 async function upgradeReviewLoad(){
  const epoch=auth.epoch,version=++vipManagementVersion;
  const pendingList=$('#upgrade-review-list'),vipList=$('#vip-accounts-list');
- const message=$('#upgrade-review-error');
+ const message=$('#upgrade-review-error'),loading=$('#vip-management-loading');
  pendingList.replaceChildren();
  $('#vip-pending-section').hidden=true;
  vipList.replaceChildren();
  $('#vip-accounts-tools').hidden=true;
  $('#vip-accounts-count').hidden=true;
  $('#vip-accounts-pagination').hidden=true;
- message.textContent='Đang tải…';
+ message.textContent='';
+ loading.hidden=false;
  try{
   const {pending,approved}=await api('vip_accounts');
   if(epoch!==auth.epoch||version!==vipManagementVersion)return;
@@ -2066,6 +2072,8 @@ async function upgradeReviewLoad(){
   refreshUpgradePendingCount();
  }catch(e){
   if(epoch===auth.epoch&&version===vipManagementVersion)message.textContent=accountError(e)||e.message;
+ }finally{
+  if(version===vipManagementVersion)loading.hidden=true;
  }
 }
 let vipHistoryVersion=0,vipHistoryCursor=null,vipHistorySearchTimer=null;

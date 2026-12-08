@@ -1750,3 +1750,13 @@ body:has(#vip-upgrade:not([hidden])) {
     color: var(--green);
     font-weight: 700;
 }
+
+.vip-screen-loading:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    min-height: 48px;
+    margin-bottom: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}

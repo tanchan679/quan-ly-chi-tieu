@@ -791,3 +791,7 @@ Object.assign(UI_MESSAGES, {
     "Nâng cấp tài khoản": {"en": "Upgrade account", "zh": "升级账户"},
     "Tính năng này hiện được giới hạn với tài khoản hạng Tiêu chuẩn. Bạn có thể nâng cấp lên VIP để sử dụng nhé!": {"en": "This feature is limited on Standard accounts. You can upgrade to VIP to use it.", "zh": "标准账户暂时无法使用此功能。您可以升级为 VIP 后使用。"}
 });
+
+UI_MESSAGES["Đang tải danh sách…"] = {"en": "Loading accounts…", "zh": "正在加载账户列表…"};
+
+UI_MESSAGES["Đang tải cài đặt…"] = {"en": "Loading settings…", "zh": "正在加载设置…"};
