@@ -926,6 +926,7 @@ function originalEditor(kind,id=null) {
  $('#form-error').textContent='';$('#editor').showModal();$('#editor-title').tabIndex=-1;$('#editor-title').focus({preventScroll:true});
 }
 let quickType='expense',quickParent='',quickChild='',quickAmount='0',quickAddCents=0,quickSecondarySearch='',quickSecondaryParent='';
+let quickPinnedSecondary='',quickPinnedChild='',quickOpenChildGroup='';
 function transactionEditAge(item,now=Date.now()){
  const stamp=Number(item?.created_at_epoch);
  return Number.isFinite(stamp)&&stamp>0?Math.max(0,now/1000-stamp):Infinity;
@@ -998,7 +999,7 @@ function openEditor(kind,id=null,parentID=null){
  if(kind!=='transaction')return;
  editing.amountRevealed=!id||transactionEditRule(editing.item)==='free'||!moneyIsHidden(editing.item?.type);editing.requestID=uid();editing.editAuthorization=null;editing.locked=!!id&&transactionEditRule(editing.item)!=='free';
  $('#parent-select').required=false;
- quickType=$('#edit-form').elements.type.value;quickParent=$('#parent-select').value;quickChild=$('#child-select').value;quickAmount=String(Number($('#edit-form').elements.amount.value)||0);quickAddCents=0;quickSecondarySearch='';quickSecondaryParent='';
+ quickType=$('#edit-form').elements.type.value;quickParent=$('#parent-select').value;quickChild=$('#child-select').value;quickAmount=String(Number($('#edit-form').elements.amount.value)||0);quickAddCents=0;quickSecondarySearch='';quickSecondaryParent='';quickPinnedSecondary=quickPinnedChild=quickOpenChildGroup='';
  const quick=document.createElement('div');quick.id='quick-entry';
  quick.innerHTML=`<div id="transaction-edit-guard" class="transaction-edit-guard" hidden><p id="transaction-edit-message"></p><button type="button" id="transaction-edit-unlock"></button></div><div class="entry-tabs segmented"><button type="button" data-entry-type="expense">${icon('money-out')}Chi tiêu</button><button type="button" data-entry-type="income">${icon('money-in')}Thu nhập</button></div><div id="entry-categories" class="entry-categories"></div><div id="entry-children" class="entry-children"><label class="secondary-search-field"><input id="secondary-category-search" type="text" inputmode="search" enterkeyhint="done" aria-label="Danh mục phụ hoặc con" placeholder=" " autocomplete="off" spellcheck="false"><span class="secondary-search-placeholder" aria-hidden="true">D.mục phụ/con</span></label><span id="secondary-category-chips" class="secondary-category-chips"></span></div><div id="secondary-category-children" class="entry-children secondary-category-children" hidden></div><div class="entry-bottom"><div class="amount-line"><span>${esc(prefs.currency)}</span><div class="amount-output"><output id="amount-display" aria-describedby="form-error">${MASKED_MONEY}</output><button type="button" id="transaction-amount-unlock" class="transaction-amount-unlock" hidden></button><small id="quick-calculation" hidden></small></div></div><button type="button" class="entry-date-row" id="quick-date-open" aria-haspopup="dialog" aria-controls="transaction-calendar"><span>${icon('calendar')} Ngày giao dịch</span><span id="quick-date-label"></span></button><input id="quick-date" type="date" required min="1000-01-01" max="9999-12-31" hidden aria-label="Ngày giao dịch"><input id="quick-note" maxlength="500" placeholder="Ghi chú: Nhập ghi chú…" aria-label="Ghi chú"><div class="keypad"><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="+" aria-label="Cộng số tiền">+</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="clear" class="key-small">Xóa hết</button><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="." aria-label="Dấu thập phân">,</button><button type="button" data-key="0">0</button><button type="button" data-key="000">000</button><button type="button" data-key="back" aria-label="Xóa chữ số">⌫</button><button type="submit" class="confirm-key" aria-label="Lưu giao dịch">✓</button></div></div>`;
  $('#fields').after(quick);$('.amount-line').after($('#form-error'));$('#quick-note').value=$('#edit-form').elements.note.value;$('#quick-date').value=$('#edit-form').elements.occurred_on.value;
@@ -1093,10 +1094,14 @@ function secondaryCategoryLabel(category){
 }
 function renderSecondaryCategoryChildren(){
  const children=secondaryCategoryChildren(),container=$('#secondary-category-children');
- children.sort((a,b)=>Number(String(b.id)===String(quickChild))-Number(String(a.id)===String(quickChild)));
+ const group=categoryParentID(children[0]),groupChanged=group!==quickOpenChildGroup;
+ if(groupChanged){quickOpenChildGroup=group;quickPinnedChild='';}
+ const pinChild=!quickPinnedChild&&children.some(c=>String(c.id)===String(quickChild));
+ if(pinChild)quickPinnedChild=String(quickChild);
+ children.sort((a,b)=>Number(String(b.id)===quickPinnedChild)-Number(String(a.id)===quickPinnedChild));
  container.hidden=!children.length;
  container.innerHTML=children.map(c=>`<button type="button" data-pick-child="${esc(c.id)}" data-user-text aria-pressed="${String(c.id)===String(quickChild)}" class="${String(c.id)===String(quickChild)?'selected':''}">${secondaryCategoryLabel(c)}</button>`).join('');
- if(children.length)container.scrollLeft=0;
+ if(groupChanged||pinChild)container.scrollLeft=0;
  if(editing?.locked)container.querySelectorAll('button').forEach(button=>button.disabled=true);
 }
 function renderSecondaryCategoryResults(){
@@ -1106,15 +1111,14 @@ function renderSecondaryCategoryResults(){
  const visibleChoices=choices.filter(category=>!childIDs.has(String(category.id)));
  const matches=searchSecondaryCategories(visibleChoices,quickSecondarySearch);
  if(!editing?.id)matches.sort((a,b)=>Number(!!categoryParentID(b))-Number(!!categoryParentID(a)));
- const parentFirst=childIDs.has(String(quickChild))&&!quickSecondarySearch.trim();
- if(parentFirst||(editing?.id&&!quickSecondarySearch.trim())){
-  const firstID=parentFirst?selectedParent:String(quickChild);
-  matches.sort((a,b)=>Number(String(b.id)===firstID)-Number(String(a.id)===firstID));
- }
+ const pinnedID=childIDs.has(String(quickChild))?selectedParent:!quickPinnedSecondary&&editing?.id?String(quickChild):'';
+ const pinSecondary=!!pinnedID&&pinnedID!==quickPinnedSecondary&&!quickSecondarySearch.trim();
+ if(pinSecondary)quickPinnedSecondary=pinnedID;
+ if(quickPinnedSecondary&&!quickSecondarySearch.trim())matches.sort((a,b)=>Number(String(b.id)===quickPinnedSecondary)-Number(String(a.id)===quickPinnedSecondary));
  const container=$('#entry-children');
  container.hidden=!quickParent||!choices.length;
  $('#secondary-category-chips').innerHTML=matches.map(c=>`<button type="button" data-pick-child="${esc(c.id)}" data-user-text aria-pressed="${String(c.id)===String(quickChild)}" class="${String(c.id)===String(quickChild)?'selected':selectedParent===String(c.id)?'selected selected-via-child':''}">${secondaryCategoryLabel(c)}</button>`).join('')+(!matches.length?`<span class="secondary-search-empty">${I18N.t('Không tìm thấy danh mục.')}</span>`:'');
- if(parentFirst)container.scrollLeft=0;
+ if(pinSecondary)container.scrollLeft=0;
 }
 function selectSecondaryCategory(value,toggle=false){
  if(editing?.locked)return;
@@ -1237,8 +1241,8 @@ document.addEventListener('click',e=>{
  if(b.dataset.period){const active=document.activeElement;if(active?.closest('.date-control'))active.blur();if(b.dataset.period==='all'&&!['charts','transactions'].includes(view))return;if(vipFeaturesRestricted()&&['year','all'].includes(b.dataset.period)){$('#vip-period-limit').showModal();return;}timeMode=b.dataset.period;if(timeMode==='all')analyticsAll=true;else{lastPeriodMode=timeMode;if(['charts','transactions'].includes(view))analyticsAll=false;}updateTimeControls();persistTimeFilter();render();sync();}
 
  if(b.dataset.chart){chartType=b.dataset.chart;document.querySelectorAll('[data-chart]').forEach(el=>{el.classList.toggle('active',el===b);el.setAttribute('aria-pressed',String(el===b));});render();}
- if(b.dataset.entryType){quickType=b.dataset.entryType;const f=$('#edit-form');f.elements.type.value=quickType;$('#edit-type').onchange();quickParent=$('#parent-select').value;quickChild='';quickSecondarySearch='';quickSecondaryParent='';renderEntry();}
- if(b.dataset.pickParent){if(editing?.locked)return;quickParent=String(quickParent)===b.dataset.pickParent?'':b.dataset.pickParent;quickChild='';quickSecondarySearch='';quickSecondaryParent='';$('#parent-select').value=quickParent;$('#parent-select').onchange();renderEntry();}
+ if(b.dataset.entryType){quickType=b.dataset.entryType;const f=$('#edit-form');f.elements.type.value=quickType;$('#edit-type').onchange();quickParent=$('#parent-select').value;quickChild='';quickSecondarySearch='';quickSecondaryParent='';quickPinnedSecondary=quickPinnedChild=quickOpenChildGroup='';renderEntry();}
+ if(b.dataset.pickParent){if(editing?.locked)return;quickParent=String(quickParent)===b.dataset.pickParent?'':b.dataset.pickParent;quickChild='';quickSecondarySearch='';quickSecondaryParent='';quickPinnedSecondary=quickPinnedChild=quickOpenChildGroup='';$('#parent-select').value=quickParent;$('#parent-select').onchange();renderEntry();}
  if('pickChild' in b.dataset)selectSecondaryCategory(b.dataset.pickChild,true);
  if(b.dataset.key)keypad(b.dataset.key);
  if(b.dataset.entrySettings){categoryManagementType=quickType;$('#editor').close();switchView('categories');}

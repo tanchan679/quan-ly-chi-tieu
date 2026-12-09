@@ -7,6 +7,7 @@ const ctx={$,categoryData:()=>categories,categoryPairScores:()=>new Map(),quickT
 vm.runInContext(source.slice(source.indexOf('function iconSearchText('),source.indexOf('function iconPickerResults('))+source.slice(source.indexOf('function categorySecondaryVisible('),source.indexOf('function categoryExpansionKey('))+source.slice(source.indexOf('function secondaryCategoryChoices('),source.indexOf('function renderEntry(){')),ctx);
 ctx.categoryParentID=c=>c?.parent_id?String(c.parent_id):'';
 ctx.quickSecondaryParent='';
+ctx.quickPinnedSecondary=ctx.quickPinnedChild=ctx.quickOpenChildGroup='';
 const run=code=>vm.runInContext(code,ctx);
 assert.deepEqual(Array.from(run('secondaryCategoryChoices().map(c=>c.id)')),[2,3,4]);
 const input=$('#secondary-category-search');input.value='xang';ctx.quickSecondarySearch='xang';run('renderSecondaryCategoryResults()');
@@ -66,3 +67,25 @@ categories.push({id:6,type:'expense',name:'Ăn',parent_id:null});
 ctx.quickSecondarySearch='ăn';
 run('renderSecondaryCategoryResults()');
 assert.deepEqual(chipIDs(),[3,6]);
+
+categories.push({id:7,type:'expense',name:'Xe buýt',parent_id:2});
+ctx.quickSecondarySearch='';ctx.quickChild='7';
+const childRow=$('#secondary-category-children');
+const childChipIDs=()=>Array.from(childRow.innerHTML.matchAll(/data-pick-child="(\d+)"/g),match=>Number(match[1]));
+run('renderSecondaryCategoryChildren()');
+assert.deepEqual(childChipIDs(),[7,4]);
+childRow.scrollLeft=20;
+$('#entry-children').scrollLeft=30;
+ctx.quickChild='4';
+run('renderSecondaryCategoryResults();renderSecondaryCategoryChildren()');
+assert.deepEqual(childChipIDs(),[7,4]);
+assert.match(childRow.innerHTML,/data-pick-child="4"[^>]*aria-pressed="true"/);
+assert.equal(childRow.scrollLeft,20);
+assert.equal($('#entry-children').scrollLeft,30);
+
+ctx.editing.id='existing';ctx.quickPinnedSecondary='';ctx.quickChild='6';
+run('renderSecondaryCategoryResults()');
+assert.equal(chipIDs()[0],6);
+ctx.quickChild='3';
+run('renderSecondaryCategoryResults()');
+assert.equal(chipIDs()[0],6);
