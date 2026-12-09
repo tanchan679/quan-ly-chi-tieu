@@ -44,6 +44,7 @@ Object.assign(UI_MESSAGES,{
 });
 
 Object.assign(UI_MESSAGES,{"Danh mục con được gộp về danh mục cha.":{"en":"Child categories are grouped under their parent category.","zh":"子类别合并到所属父类别。"}});
+Object.assign(UI_MESSAGES,{"Danh mục con":{"en":"Child category","zh":"子类别"}});
 
 // VIP and account UI labels, including proof-loading states.
 Object.assign(UI_MESSAGES, {
@@ -615,9 +616,9 @@ Object.assign(UI_MESSAGES, {
     "en": "The wallet is already a little lighter!",
     "zh": "钱包已经轻了一点！"
   },
-  "Mới khởi động mà một phần tư hạn mức đã ra đi rồi nha.": {
-    "en": "You have just started and a quarter of the limit is already gone.",
-    "zh": "刚开始就花掉了四分之一的限额。"
+  "Ví lên tiếng đây, một phần tư hạn mức đã ra đi rồi nha.": {
+    "en": "Your wallet has something to say: a quarter of your budget is gone.",
+    "zh": "钱包有话说：预算已经花掉了四分之一。"
   }
 });
 

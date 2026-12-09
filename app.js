@@ -534,7 +534,7 @@ function budgetMilestoneMessage(percent){
  if(percent===100)return {stage:100,title:'Tiêu tiền đạt KPI rồi đó!',text:'Ví đã làm đủ chỉ tiêu. Đừng bắt tăng ca nhé!'};
  if(percent>75)return {stage:75,title:'Ví bật chế độ sinh tồn!',text:'Còn chưa tới một phần tư hạn mức. Ví cần dưỡng sức, bạn tiêu nhẹ tay nhé!'};
  if(percent>50)return {stage:50,title:'Nửa ví đã rời cuộc chơi!',text:'Tiền đi thì dễ, tiền về hơi lâu. Nửa còn lại tiêu từ tốn nhé!'};
- if(percent>25)return {stage:25,title:'Ví vừa hụt một góc!',text:'Mới khởi động mà một phần tư hạn mức đã ra đi rồi nha.'};
+ if(percent>25)return {stage:25,title:'Ví vừa hụt một góc!',text:'Ví lên tiếng đây, một phần tư hạn mức đã ra đi rồi nha.'};
  return null;
 }
 function budgetCardMarkup(){
@@ -1085,11 +1085,18 @@ function secondaryCategoryChildren(){
  if(parent===String(quickParent))return [];
  return categories.filter(c=>c.type===quickType&&categoryParentID(c)===parent&&String(c.id)!==String(quickParent));
 }
+function secondaryCategoryLabel(category){
+ const isChild=!!quickParent&&categoryParentID(category)===String(quickParent);
+ const marker=isChild?'<span class="secondary-child-marker" aria-hidden="true">sub</span>':'';
+ const label=isChild?`<span class="sr-only">${esc(I18N.t('Danh mục con'))} </span>`:'';
+ return `${marker}${label}<span class="secondary-category-icon" aria-hidden="true">${icon(categorySymbol(category))}</span>${esc(category.name)}`;
+}
 function renderSecondaryCategoryChildren(){
  const children=secondaryCategoryChildren(),container=$('#secondary-category-children');
- if(editing?.id)children.sort((a,b)=>Number(String(b.id)===String(quickChild))-Number(String(a.id)===String(quickChild)));
+ children.sort((a,b)=>Number(String(b.id)===String(quickChild))-Number(String(a.id)===String(quickChild)));
  container.hidden=!children.length;
- container.innerHTML=children.length?children.map(c=>`<button type="button" data-pick-child="${esc(c.id)}" data-user-text aria-pressed="${String(c.id)===String(quickChild)}" class="${String(c.id)===String(quickChild)?'selected':''}"><span class="secondary-category-icon" aria-hidden="true">${icon(categorySymbol(c))}</span>${esc(c.name)}</button>`).join(''):'';
+ container.innerHTML=children.map(c=>`<button type="button" data-pick-child="${esc(c.id)}" data-user-text aria-pressed="${String(c.id)===String(quickChild)}" class="${String(c.id)===String(quickChild)?'selected':''}">${secondaryCategoryLabel(c)}</button>`).join('');
+ if(children.length)container.scrollLeft=0;
  if(editing?.locked)container.querySelectorAll('button').forEach(button=>button.disabled=true);
 }
 function renderSecondaryCategoryResults(){
@@ -1097,13 +1104,17 @@ function renderSecondaryCategoryResults(){
  const childIDs=new Set(secondaryCategoryChildren().map(category=>String(category.id)));
  const selected=categoryData().find(c=>String(c.id)===String(quickChild)),selectedParent=categoryParentID(selected);
  const visibleChoices=choices.filter(category=>!childIDs.has(String(category.id)));
- if(editing?.id&&!quickSecondarySearch.trim()){
-  const firstID=childIDs.has(String(quickChild))?selectedParent:String(quickChild);
-  visibleChoices.sort((a,b)=>Number(String(b.id)===firstID)-Number(String(a.id)===firstID));
- }
  const matches=searchSecondaryCategories(visibleChoices,quickSecondarySearch);
- $('#entry-children').hidden=!quickParent||!choices.length;
- $('#secondary-category-chips').innerHTML=matches.map(c=>`<button type="button" data-pick-child="${esc(c.id)}" data-user-text aria-pressed="${String(c.id)===String(quickChild)}" class="${String(c.id)===String(quickChild)?'selected':selectedParent===String(c.id)?'selected selected-via-child':''}"><span class="secondary-category-icon" aria-hidden="true">${icon(categorySymbol(c))}</span>${esc(c.name)}</button>`).join('')+(!matches.length?`<span class="secondary-search-empty">${I18N.t('Không tìm thấy danh mục.')}</span>`:'');
+ if(!editing?.id)matches.sort((a,b)=>Number(!!categoryParentID(b))-Number(!!categoryParentID(a)));
+ const parentFirst=childIDs.has(String(quickChild))&&!quickSecondarySearch.trim();
+ if(parentFirst||(editing?.id&&!quickSecondarySearch.trim())){
+  const firstID=parentFirst?selectedParent:String(quickChild);
+  matches.sort((a,b)=>Number(String(b.id)===firstID)-Number(String(a.id)===firstID));
+ }
+ const container=$('#entry-children');
+ container.hidden=!quickParent||!choices.length;
+ $('#secondary-category-chips').innerHTML=matches.map(c=>`<button type="button" data-pick-child="${esc(c.id)}" data-user-text aria-pressed="${String(c.id)===String(quickChild)}" class="${String(c.id)===String(quickChild)?'selected':selectedParent===String(c.id)?'selected selected-via-child':''}">${secondaryCategoryLabel(c)}</button>`).join('')+(!matches.length?`<span class="secondary-search-empty">${I18N.t('Không tìm thấy danh mục.')}</span>`:'');
+ if(parentFirst)container.scrollLeft=0;
 }
 function selectSecondaryCategory(value,toggle=false){
  if(editing?.locked)return;

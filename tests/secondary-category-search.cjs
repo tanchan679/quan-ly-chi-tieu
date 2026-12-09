@@ -46,3 +46,23 @@ console.log('Secondary parent reveals children; selecting child retains its sibl
 ctx.quickSecondarySearch='';ctx.quickChild='2';run('renderSecondaryCategoryResults()');
 assert(!$('#secondary-category-chips').innerHTML.includes('Xăng xe'));
 assert($('#secondary-category-chips').innerHTML.includes('Ăn sáng'));
+
+ctx.quickChild='';
+ctx.categoryPairScores=()=>new Map([['2',10],['4',5],['3',1]]);
+const chipIDs=()=>Array.from($('#secondary-category-chips').innerHTML.matchAll(/data-pick-child="(\d+)"/g),match=>Number(match[1]));
+run('renderSecondaryCategoryResults()');
+assert.deepEqual(chipIDs(),[4,3,2]);
+assert.equal($('#secondary-category-chips').innerHTML.match(/secondary-child-marker/g).length,1);
+assert.match($('#secondary-category-chips').innerHTML,/<button[^>]*data-pick-child="3"[^>]*>(?:(?!<\/button>).)*secondary-child-marker/);
+
+ctx.quickChild='4';
+$('#entry-children').scrollLeft=100;
+run('renderSecondaryCategoryResults()');
+assert.deepEqual(chipIDs(),[2,3]);
+assert.equal($('#entry-children').scrollLeft,0);
+ctx.quickChild='';
+
+categories.push({id:6,type:'expense',name:'Ăn',parent_id:null});
+ctx.quickSecondarySearch='ăn';
+run('renderSecondaryCategoryResults()');
+assert.deepEqual(chipIDs(),[3,6]);
