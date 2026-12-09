@@ -3,12 +3,31 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fa"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Sổ Thu Chi">
-<link rel="icon" type="image/png" href="./icons/favicon-v3.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/apple-touch-icon-v3.png"><link rel="stylesheet" href="./style.css?v=570"><title>Sổ Thu Chi</title>
+<link rel="icon" type="image/png" href="./icons/favicon-v3.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/apple-touch-icon-v3.png"><link rel="stylesheet" href="./style.css?v=619"><title>Sổ Thu Chi</title>
 </head>
 <body>
 <div id="app-loading" class="app-loading" role="status" aria-live="polite" aria-label="Đang tải ứng dụng"><img src="./icons/app-192-v3.png" alt="" width="76" height="76"><h1>Sổ Thu Chi</h1><span class="app-loading-spinner" aria-hidden="true"></span><p id="app-loading-label">Đang mở ứng dụng…</p></div>
-<section id="auth-screen" class="auth-screen" aria-label="Tài khoản"><div class="auth-card"><img class="auth-logo" src="./icons/app-192-v3.png" alt="Sổ Thu Chi"><h1>Sổ Thu Chi</h1><p class="auth-intro">Ghi chép hôm nay, chủ động ngày mai.</p><p id="auth-loading" class="auth-message" role="status" hidden>Đang kiểm tra tài khoản…</p><form id="auth-form"><div class="segmented auth-tabs"><button type="button" data-auth-mode="login" class="active">Đăng nhập</button><button type="button" data-auth-mode="register">Đăng ký</button></div><label id="register-name-field" class="field" hidden>Tên người dùng<input id="auth-name" name="display_name" maxlength="80" autocomplete="name"></label><label id="register-email-field" class="field" hidden>Email<input id="auth-email" name="email" type="email" maxlength="254" autocomplete="email"></label><label class="field">Số điện thoại<input id="auth-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="32" placeholder="Nhập số điện thoại"></label><label class="field">Mật khẩu<input id="auth-password" name="password" type="password" autocomplete="current-password" required maxlength="72" placeholder="Nhập mật khẩu"></label><label id="register-confirm-field" class="field" hidden>Nhập lại mật khẩu<input id="auth-confirm" type="password" autocomplete="new-password" maxlength="72"></label><button type="button" id="auth-forgot" class="text-button">Quên mật khẩu</button>
-<p id="auth-recovery-success" role="status" hidden></p><p id="auth-error" class="form-message" role="alert"></p><button id="auth-submit" type="submit" class="primary auth-submit">Đăng nhập</button></form><button type="button" id="auth-retry" class="text-button" hidden>Thử kết nối lại</button></div></section>
+<section id="auth-screen" class="auth-screen" aria-label="Tài khoản">
+<div class="auth-card">
+<div class="auth-brand"><img class="auth-logo" src="./icons/app-192-v3.png" alt=""><div><strong>Sổ Thu Chi</strong><span>Quản lý thu chi</span></div><label class="preauth-language"><select data-preauth-language aria-label="Ngôn ngữ"><option value="vi" data-user-text>🇻🇳 VI</option><option value="en" data-user-text>🇬🇧 EN</option><option value="zh" data-user-text>🇨🇳 ZH</option></select></label></div>
+<div class="auth-overview"><h1 id="auth-heading">Đăng nhập tài khoản</h1></div>
+<div class="auth-entry"><p id="auth-loading" class="auth-message" role="status" hidden>Đang kiểm tra tài khoản…</p>
+<form id="auth-form" aria-labelledby="auth-heading">
+<div class="auth-fieldset auth-account-fields">
+<div class="auth-account-grid">
+<label id="register-name-field" class="field" hidden>Tên người dùng<input id="auth-name" name="display_name" maxlength="80" autocomplete="name" placeholder="Nhập tên người dùng" disabled></label>
+<label id="auth-identity-field" class="field"><span id="auth-identity-label">Số điện thoại hoặc email</span><input id="auth-phone" name="identifier" type="text" inputmode="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254" placeholder="Nhập số điện thoại hoặc email"></label>
+<label id="register-email-field" class="field" hidden>Email<input id="auth-email" name="email" type="email" maxlength="254" placeholder="Nhập email của bạn" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="register-email-help" disabled><small id="register-email-help">Vui lòng nhập đúng email của bạn. Email này có thể dùng để khôi phục tài khoản khi quên mật khẩu.</small></label>
+</div></div>
+<div class="auth-fieldset auth-password-fields">
+<div class="auth-password-grid">
+<div class="auth-password-control"><label class="field" for="auth-password"><span class="auth-password-caption">Mật khẩu</span><input id="auth-password" name="password" type="password" autocomplete="current-password" required maxlength="72" placeholder="Nhập mật khẩu" aria-describedby="auth-password-help"></label><button type="button" id="auth-forgot" class="auth-forgot-link">Quên mật khẩu</button></div>
+<label id="register-confirm-field" class="field" hidden>Nhập lại mật khẩu<input id="auth-confirm" type="password" autocomplete="new-password" maxlength="72" placeholder="Nhập lại mật khẩu" disabled></label>
+</div><p id="auth-password-help" class="auth-field-help" hidden>Mật khẩu cần ít nhất 8 ký tự.</p></div>
+<p id="auth-recovery-success" role="status" hidden></p><p id="auth-error" class="form-message" role="alert"></p>
+<button id="auth-submit" type="submit" class="primary auth-submit">Đăng nhập</button>
+</form><p id="auth-register-prompt" class="auth-switch"><span>Nếu chưa có tài khoản!</span> <button type="button" data-auth-mode="register">Đăng ký ngay</button></p><p id="auth-login-prompt" class="auth-switch" hidden><span>Đã có tài khoản?</span> <button type="button" data-auth-mode="login">Đăng nhập</button></p><button type="button" id="auth-retry" class="text-button" hidden>Thử kết nối lại</button></div>
+</div></section>
 <div class="app" id="main-app" hidden>
 <header><div class="topline"><div><h1 id="title">Trang chủ</h1></div><div class="header-actions"><button id="privacy" class="header-button" aria-label="Ẩn số tiền" aria-pressed="false"><span data-icon="eye"></span></button><button id="grouping-toggle" class="header-button" aria-label="Nhóm theo" aria-haspopup="dialog" aria-controls="grouping-dialog" aria-expanded="false" hidden><span data-icon="group"></span></button><button id="search-toggle" class="header-button" aria-label="Bộ lọc" aria-haspopup="dialog" aria-controls="filter-dialog" aria-expanded="false"><span data-icon="filter"></span></button></div></div><div class="period-controls"><div class="period-tabs" role="group" aria-label="Khoảng thời gian"><button data-period="day">Ngày</button><button data-period="month" class="active">Tháng</button><button data-period="year">Năm</button><button data-period="all" hidden>Tất cả</button></div><div class="period-navigation"><button type="button" id="period-prev" class="period-step" aria-label="Tháng trước"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button><label class="date-control"><span class="sr-only">Chọn thời gian</span><input id="month" type="month" aria-label="Chọn tháng"><input id="date" type="date" aria-label="Chọn ngày" hidden><span id="date-compact-label" class="date-compact-label" aria-hidden="true" data-user-text hidden></span><select id="year" aria-label="Chọn năm" hidden></select></label><button type="button" id="period-next" class="period-step" aria-label="Tháng sau"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button></div></div></header>
 <div id="notice" role="status" hidden></div>
@@ -210,31 +229,34 @@
 </main>
 </div>
 <dialog id="password-recovery-dialog" aria-labelledby="password-recovery-title">
-<div class="dialog-head"><h2 id="password-recovery-title" tabindex="-1" autofocus>Quên mật khẩu</h2><button type="button" class="icon-button" data-close-account="password-recovery-dialog" aria-label="Đóng"><span data-icon="close" aria-hidden="true"></span></button></div>
-<details class="recovery-option" open>
-<summary>Đặt lại mật khẩu bằng OTP qua email</summary>
-<form id="password-recovery-form">
-<label class="field">Số điện thoại<input type="tel" name="phone" autocomplete="tel" maxlength="32" required></label>
-<label class="field">Email đã đăng ký<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
-<p id="recovery-notice" role="status" hidden></p>
-<div id="recovery-code-fields" hidden>
-<label class="field">Mã OTP<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled required></label>
-<label class="field">Mật khẩu mới<input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" disabled required></label>
-<button type="button" id="recovery-resend" class="text-button">Gửi lại mã OTP</button>
-</div>
+<div class="category-subnav"><button type="button" class="icon-button" data-close-account="password-recovery-dialog" aria-label="Quay lại">‹</button><h2 id="password-recovery-title">Quên mật khẩu</h2><label class="preauth-language"><select data-preauth-language aria-label="Ngôn ngữ"><option value="vi" data-user-text>🇻🇳 VI</option><option value="en" data-user-text>🇬🇧 EN</option><option value="zh" data-user-text>🇨🇳 ZH</option></select></label></div>
+<div class="recovery-flow">
+<div class="recovery-overview"><h1 id="recovery-heading"></h1><p id="recovery-description" class="recovery-description"></p>
+<div class="recovery-progress"><ol class="recovery-steps" aria-label="Khôi phục mật khẩu"><li data-recovery-step="1">Tài khoản</li><li data-recovery-step="2">Mã OTP</li><li data-recovery-step="3">Mật khẩu mới</li></ol></div></div>
+<div class="recovery-entry"><form id="password-recovery-form" aria-labelledby="recovery-heading" aria-describedby="recovery-description">
+<div class="recovery-fields">
+<div id="recovery-account-fields"><p id="recovery-lookup-status" class="recovery-lookup-status" role="status" hidden></p><label class="field">Email tài khoản<input type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="name@example.com"></label></div>
+<p id="recovery-recipient" class="recovery-recipient" role="status" data-user-text hidden></p>
+<div id="recovery-code-fields" hidden><p class="recovery-spam-note"><span data-icon="mail" aria-hidden="true"></span><span>Chưa nhận được OTP? Kiểm tra Thư rác (Spam/Junk).</span></p><label class="field">Mã OTP<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled required placeholder="000000"></label><div class="recovery-code-tools"><p id="recovery-countdown" class="recovery-countdown" role="timer"></p><button type="button" id="recovery-resend" class="text-button">Gửi lại mã OTP</button></div></div>
+<div id="recovery-password-fields" hidden><label class="field">Mật khẩu mới<input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" disabled required></label><label class="field">Nhập lại mật khẩu mới<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" maxlength="72" disabled required></label></div>
 <p id="recovery-error" class="form-message" role="alert"></p>
-<button type="submit" class="primary" id="recovery-submit">Gửi mã OTP</button>
+</div><div class="mail-settings-actions"><button type="submit" class="primary" id="recovery-submit">Gửi mã OTP</button><button type="button" id="recovery-back" class="text-button" hidden>Quay lại</button></div>
 </form>
-</details>
-<details class="recovery-option">
-<summary>Yêu cầu Admin hỗ trợ đặt lại mật khẩu</summary>
-<p>Liên hệ qua Zalo hoặc Facebook và cung cấp số điện thoại đã đăng ký để Admin hỗ trợ xác minh tài khoản.</p>
-<div class="recovery-links">
-<a href="https://zalo.me/0977871521" target="_blank" rel="noopener noreferrer">Zalo · 0977871521</a>
-<a href="https://www.facebook.com/tuicocachchamcom/" target="_blank" rel="noopener noreferrer">Fanpage Facebook</a>
+<div class="recovery-help"><button type="button" id="recovery-support-open" aria-haspopup="dialog" aria-controls="recovery-support-dialog">Cần hỗ trợ?</button></div></div>
 </div>
-<p class="recovery-wait">Cách này cần xử lý thủ công. Thời gian phản hồi dự kiến từ 1–3 ngày.</p>
-</details>
+</dialog>
+<dialog id="recovery-support-dialog" aria-labelledby="recovery-support-title">
+<div class="category-subnav"><button type="button" class="icon-button" data-close-account="recovery-support-dialog" aria-label="Quay lại">‹</button><h2 id="recovery-support-title">Hỗ trợ tài khoản</h2><label class="preauth-language"><select data-preauth-language aria-label="Ngôn ngữ"><option value="vi" data-user-text>🇻🇳 VI</option><option value="en" data-user-text>🇬🇧 EN</option><option value="zh" data-user-text>🇨🇳 ZH</option></select></label></div>
+<div class="recovery-support-content">
+<div class="recovery-support-intro"><h3>Chúng tôi có thể giúp bạn</h3><p>Liên hệ Admin nếu bạn không truy cập được email hoặc không thể khôi phục tài khoản.</p></div>
+<div class="recovery-support-details"><h4 class="recovery-section-label">Kênh liên hệ</h4>
+<div class="recovery-contact-list">
+<a href="https://zalo.me/0977871521" target="_blank" rel="noopener noreferrer" class="recovery-contact"><span class="recovery-channel-icon" aria-hidden="true">Z</span><span><strong>Hỗ trợ qua Zalo</strong><small data-user-text>0977 871 521</small></span><span class="recovery-contact-arrow" aria-hidden="true">↗</span></a>
+<a href="https://www.facebook.com/tuicocachchamcom/" target="_blank" rel="noopener noreferrer" class="recovery-contact"><span class="recovery-channel-icon" aria-hidden="true">f</span><span><strong>Fanpage Facebook</strong><small>Nhắn tin cho Admin</small></span><span class="recovery-contact-arrow" aria-hidden="true">↗</span></a>
+</div>
+<section class="recovery-support-note"><h4>Thông tin cần chuẩn bị</h4><p>Gửi email hoặc số điện thoại đã đăng ký kèm mô tả vấn đề.</p><p class="recovery-security-note"><span data-icon="lock" aria-hidden="true"></span><span>Không gửi mật khẩu hoặc mã OTP qua tin nhắn.</span></p></section>
+<div class="recovery-response"><span data-icon="history" aria-hidden="true"></span><div><strong>Thời gian phản hồi</strong><p>Yêu cầu được xử lý thủ công, dự kiến từ 1–3 ngày.</p></div></div>
+</div></div>
 </dialog>
 <dialog id="budget-keypad-dialog" class="budget-keypad-dialog" aria-labelledby="budget-keypad-title"><div class="dialog-head"><h2 id="budget-keypad-title" tabindex="-1">Hạn mức chi tiêu</h2><button type="button" class="icon-button" data-close-account="budget-keypad-dialog" aria-label="Đóng">×</button></div><div class="amount-line"><span id="budget-keypad-currency" data-user-text></span><output id="budget-keypad-amount" aria-live="polite"></output></div><div id="budget-keypad" class="keypad"><button type="button" data-budget-key="7">7</button><button type="button" data-budget-key="8">8</button><button type="button" data-budget-key="9">9</button><button type="button" data-budget-key="clear" class="key-small">Xóa hết</button><button type="button" data-budget-key="4">4</button><button type="button" data-budget-key="5">5</button><button type="button" data-budget-key="6">6</button><button type="button" data-budget-key="back" aria-label="Xóa chữ số">⌫</button><button type="button" data-budget-key="1">1</button><button type="button" data-budget-key="2">2</button><button type="button" data-budget-key="3">3</button><button type="button" data-budget-key="." aria-label="Dấu thập phân">,</button><button type="button" data-budget-key="0">0</button><button type="button" data-budget-key="000">000</button><button type="button" data-budget-key="done" class="confirm-key" aria-label="Xong">✓</button></div></dialog>
 
@@ -287,5 +309,5 @@
 <dialog id="transaction-calendar" class="transaction-calendar" aria-label="Chọn ngày giao dịch" tabindex="-1" autofocus><div class="calendar-heading"><button type="button" id="calendar-period" aria-expanded="false"><span id="calendar-period-label"></span><span aria-hidden="true">⌄</span></button><div class="calendar-arrows"><button type="button" id="calendar-prev" aria-label="Tháng trước">‹</button><button type="button" id="calendar-next" aria-label="Tháng sau">›</button></div></div><div id="calendar-period-options" class="calendar-period-options" hidden><select id="calendar-month" aria-label="Chọn tháng"></select><select id="calendar-year" aria-label="Chọn năm"></select></div><div id="calendar-weekdays" class="calendar-weekdays" aria-hidden="true"></div><div id="calendar-days" class="calendar-days" role="group" aria-label="Chọn ngày giao dịch"></div><div class="calendar-footer"><span id="calendar-selected-date" aria-live="polite"></span><div class="calendar-footer-actions"><button type="button" id="calendar-cancel">Hủy</button><button type="button" id="calendar-confirm" class="primary">Xác nhận</button></div></div></dialog>
 <dialog id="editor-error-dialog" class="editor-error-dialog" aria-labelledby="editor-error-title" aria-describedby="editor-error-message"><span class="editor-error-symbol" aria-hidden="true">!</span><h2 id="editor-error-title" tabindex="-1">Chưa lưu được giao dịch</h2><p id="editor-error-message" role="alert"></p><button type="button" id="editor-error-dismiss" class="primary">Đã hiểu</button></dialog>
 <dialog id="editor"><form id="edit-form"><div class="dialog-head"><h2 id="editor-title"></h2><button type="button" class="icon-button" id="close" aria-label="Đóng">✕</button><button type="button" id="delete-transaction" class="detail-delete" data-delete="transactions" hidden>Xóa</button></div><div id="fields"></div><p id="form-error" role="alert"></p><div class="dialog-actions"><button type="button" id="delete-category" class="category-delete" data-delete="categories" hidden>Xóa danh mục</button><button type="button" id="cancel">Hủy</button><button class="primary" id="save" type="submit">Lưu</button></div></form></dialog>
-<div id="toast" role="status" hidden></div><script src="./translations.js?v=570"></script><script src="./i18n.js?v=570"></script><script type="module" src="./app.js?v=570"></script>
+<div id="toast" role="status" hidden></div><script src="./translations.js?v=619"></script><script src="./i18n.js?v=619"></script><script type="module" src="./app.js?v=619"></script>
 </body></html>

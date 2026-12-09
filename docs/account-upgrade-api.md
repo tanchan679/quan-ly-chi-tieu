@@ -36,9 +36,9 @@ Default categories are stored as JSON in `ct_options.value` under `key = default
 
 ## Password recovery
 
-- Registration accepts an optional `email` for compatibility with older clients. The current registration form requires it.
-- `POST ?resource=auth_reset_request` accepts `{phone,email}` with the usual CSRF token. Returns `{accepted:true}` without disclosing whether the account matches. A code is sent to the registered email if it matches.
-- `POST ?resource=auth_reset_confirm` accepts `{phone,email,code,password}` from the same browser session. A valid code expires after 10 minutes, is limited to five attempts, and can be used once. Successful recovery invalidates existing login sessions.
+- Registration accepts an optional `email` for compatibility with older clients. The current registration form requires it. Non-empty emails are normalized to lowercase and must be unique across accounts. Registration and profile email changes return HTTP 409 if the email belongs to another account. Keeping your own email is allowed; clearing it remains supported. Run the account email migration to enforce uniqueness at the database level; existing duplicate emails must be resolved before the unique index can be created.
+- `POST ?resource=auth_reset_request` accepts `{email}` with the usual CSRF token. Returns `{accepted:true}` after sending a code to a matching account. An unregistered email returns 404; an email shared by multiple accounts returns 409 with a support instruction. Mail delivery failure returns 503.
+- `POST ?resource=auth_reset_confirm` accepts `{email,code,password}` from the same browser session. A valid code expires after 5 minutes, is limited to five attempts, and can be used once. Successful recovery invalidates existing login sessions.
 
 - `GET/PUT ?resource=mail_settings` requires Admin. GET returns `{from_email,from_name,has_app_password}`. PUT accepts those sender fields and a write-only `app_password` for Gmail SMTP. A blank password preserves the existing secret for the same Gmail address. Configuration is stored under the `mail_sender` key in `ct_options`.
 - `GET ?resource=mail_history[&id=BEFORE_ID]` requires Admin and returns `{events,next_before}`. Each event records recipient, message type, time and whether the mail transport accepted the message. The history excludes message bodies and OTPs.
@@ -50,3 +50,9 @@ Default categories are stored as JSON in `ct_options.value` under `key = default
 - `POST ?resource=mail_settings` requires Admin and CSRF. Returns `{app_password}` only for an explicit reveal action. The regular settings response still excludes the credential.
 
 Email settings include optional `test_recipient`. PUT preserves it when omitted and clears it when given an empty string. Sending a test with an explicit `recipient` also saves that preference; an empty preference falls back to the Gmail sender address.
+
+Account view settings also persist `language` (`vi`, `en`, `zh`) and `currency` (VND, USD, EUR, GBP, JPY, KRW, CNY, AUD, CAD, SGD, THB) through `PUT auth_view_settings`. They synchronize across devices; older local preferences are queued on first login. Recovery email subject and body use the recipient account's saved language, defaulting to Vietnamese.
+
+`POST auth_login` accepts `{identifier,password}`. The identifier is a phone number or email; emails are trimmed and lowercased. Legacy `{phone,password}` requests remain supported. Missing accounts and incorrect passwords return HTTP 401 with `LOGIN_FAILED`; an ambiguous legacy email is rejected. Registration continues to use `{phone,email,display_name,password}`.
+
+`POST auth_recovery_email` accepts `{identifier}` (phone or email) with CSRF and rate limiting. Returns `{email: string|null}` from the matching account for recovery form prefill. Unknown accounts, ambiguous identifiers and accounts without an email return null. This endpoint does not send an OTP or modify recovery state.

@@ -24,6 +24,12 @@ function migrateAccountEmail(PDO $p): void {
  if(!$p->query("SHOW COLUMNS FROM ct_users LIKE 'email'")->fetch()){
   $p->exec('ALTER TABLE ct_users ADD COLUMN email VARCHAR(254) NULL');
  }
+ if(!$p->query("SHOW INDEX FROM ct_users WHERE Key_name='ct_users_email_unique'")->fetch()){
+  if($p->query('SELECT 1 FROM ct_users WHERE email IS NOT NULL GROUP BY email HAVING COUNT(*)>1 LIMIT 1')->fetchColumn()){
+   throw new RuntimeException('Không thể tạo ràng buộc email duy nhất: có email đang được nhiều tài khoản sử dụng. Vui lòng xử lý email trùng trước khi chạy lại nâng cấp.');
+  }
+  $p->exec('ALTER TABLE ct_users ADD UNIQUE KEY ct_users_email_unique (email)');
+ }
 }
 
 function migrateAccounts(PDO $p): void {

@@ -53,9 +53,17 @@ function publicMailSenderSettings(array $settings): array {
   'has_app_password'=>gmailAppPassword($settings)!==null
  ];
 }
-function sendRecoveryEmail(string $email,string $code,array $sender,string $password): bool {
- return sendSystemEmail($email,$sender,$password,'password_reset','So Thu Chi - Password reset code',
-  "OTP: $code\r\nThis code expires in 10 minutes. Do not share it.");
+function recoveryEmailContent(string $code,string $language='vi'): array {
+ $messages=[
+  'vi'=>['Sổ Thu Chi - Mã đặt lại mật khẩu',"Mã OTP của bạn: $code\r\nMã có hiệu lực trong 5 phút. Không chia sẻ mã này với bất kỳ ai.\r\nNếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này."],
+  'en'=>['So Thu Chi - Password reset code',"Your OTP: $code\r\nThis code expires in 5 minutes. Do not share it with anyone.\r\nIf you did not request a password reset, ignore this email."],
+  'zh'=>['Sổ Thu Chi - 密码重置验证码',"您的验证码：$code\r\n验证码有效期为5分钟，请勿与任何人分享。\r\n如果您未申请重置密码，请忽略此邮件。"]
+ ];
+ return $messages[$language]??$messages['vi'];
+}
+function sendRecoveryEmail(string $email,string $code,array $sender,string $password,string $language='vi'): bool {
+ [$subject,$body]=recoveryEmailContent($code,$language);
+ return sendSystemEmail($email,$sender,$password,'password_reset',$subject,$body);
 }
 function sendSystemEmail(string $email,array $sender,string $password,string $kind,string $subject,string $body): bool {
  $sent=false;
@@ -99,7 +107,14 @@ function handleMailAdmin(string $resource,string $method,array $body,array $acco
   if(array_key_exists('recipient',$body)){
    run("UPDATE ct_options SET `value`=JSON_SET(`value`,'$.test_recipient',?) WHERE `key`=?",[$recipient,'mail_sender']);
   }
-  if(!sendSystemEmail($email,$sender,$password,'test','So Thu Chi - Test email','Test gửi email từ Sổ thu chi.')){
+  $language=publicViewSettings($account)['language']??'vi';
+  $messages=[
+   'vi'=>['Sổ Thu Chi - Email thử nghiệm','Email thử nghiệm từ Sổ Thu Chi. Cấu hình gửi email đang hoạt động.'],
+   'en'=>['So Thu Chi - Test email','Test email from So Thu Chi. Email delivery is working.'],
+   'zh'=>['Sổ Thu Chi - 测试邮件','这是来自 Sổ Thu Chi 的测试邮件。邮件发送配置正常。']
+  ];
+  [$subject,$message]=$messages[$language]??$messages['vi'];
+  if(!sendSystemEmail($email,$sender,$password,'test',$subject,$message)){
    fail('Gửi email thử thất bại. Vui lòng kiểm tra cấu hình Gmail.',502);
   }
   out(['sent'=>true]);

@@ -876,3 +876,38 @@ Object.assign(UI_MESSAGES, {
 UI_MESSAGES["Tài khoản gửi"] = {"en":"Sender account","zh":"发件账户"};
 
 UI_MESSAGES["Địa chỉ email nhận test"] = {"en":"Test recipient email","zh":"测试收件邮箱"};
+
+Object.assign(UI_MESSAGES,{"Khôi phục mật khẩu": {"en": "Password recovery", "zh": "找回密码"}, "Tài khoản": {"en": "Account", "zh": "账户"}, "Khôi phục tài khoản": {"en": "Recover your account", "zh": "找回账户"}, "Kiểm tra email của bạn": {"en": "Check your email", "zh": "查看您的邮箱"}, "Tạo mật khẩu mới": {"en": "Create a new password", "zh": "设置新密码"}, "Nhập số điện thoại và email đã đăng ký để nhận mã xác nhận.": {"en": "Enter your registered phone number and email to receive a verification code.", "zh": "请输入注册手机号和邮箱以接收验证码。"}, "Nhập mã OTP gồm 6 chữ số được gửi đến email của bạn.": {"en": "Enter the 6-digit code sent to your email.", "zh": "请输入发送到您邮箱的六位验证码。"}, "Dùng ít nhất 8 ký tự để bảo vệ tài khoản của bạn.": {"en": "Use at least 8 characters to protect your account.", "zh": "请使用至少8个字符来保护您的账户。"}, "Đang đặt lại mật khẩu…": {"en": "Resetting password…", "zh": "正在重置密码…"}, "Đang gửi mã…": {"en": "Sending code…", "zh": "正在发送验证码…"}, "Mã hết hạn sau": {"en": "Code expires in", "zh": "验证码剩余有效时间"}, "Mã đã hết hạn. Vui lòng gửi lại mã.": {"en": "This code has expired. Please request a new code.", "zh": "验证码已过期，请重新发送。"}, "Quay lại": {"en": "Back", "zh": "返回"}, "Tiếp tục": {"en": "Continue", "zh": "继续"}, "Nếu thông tin khớp với tài khoản, bạn sẽ nhận mã OTP qua email. Mã có hiệu lực trong 5 phút.": {"en": "If the details match an account, you will receive a code by email. It is valid for 5 minutes.", "zh": "如果信息与账户匹配，您将收到邮件验证码。验证码有效期为5分钟。"}});
+
+Object.assign(UI_MESSAGES,{"Email tài khoản":{"en":"Account email","zh":"账户邮箱"},"Nhập email tài khoản để nhận mã xác nhận.":{"en":"Enter your account email to receive a verification code.","zh":"请输入账户邮箱以接收验证码。"}});
+
+Object.assign(UI_MESSAGES,{"Không thể khôi phục tài khoản?": {"en": "Unable to recover your account?", "zh": "无法找回账户？"}, "Cần hỗ trợ?": {"en": "Need help?", "zh": "需要帮助？"}, "Hỗ trợ tài khoản": {"en": "Account support", "zh": "账户支持"}, "Chúng tôi có thể giúp bạn": {"en": "We can help you", "zh": "我们可以帮助您"}, "Nếu không còn truy cập email hoặc gặp khó khăn khi khôi phục, hãy liên hệ Admin qua một trong các kênh dưới đây.": {"en": "If you no longer have access to your email or need help recovering your account, contact Admin through one of the channels below.", "zh": "如果您无法访问邮箱或在找回账户时遇到困难，请通过以下渠道联系管理员。"}, "Hỗ trợ qua Zalo": {"en": "Zalo support", "zh": "Zalo 支持"}, "Nhắn tin cho Admin": {"en": "Message Admin", "zh": "联系管理员"}, "Thông tin cần chuẩn bị": {"en": "What to prepare", "zh": "需要准备的信息"}, "Cung cấp email hoặc số điện thoại đã đăng ký và mô tả vấn đề bạn đang gặp để Admin hỗ trợ xác minh tài khoản.": {"en": "Provide your registered email or phone number and describe the issue so Admin can help verify your account.", "zh": "请提供注册邮箱或手机号并描述遇到的问题，以便管理员协助验证账户。"}, "Không gửi mật khẩu hoặc mã OTP qua tin nhắn.": {"en": "Do not send passwords or OTP codes in messages.", "zh": "请勿通过消息发送密码或验证码。"}, "Thời gian phản hồi": {"en": "Response time", "zh": "回复时间"}, "Yêu cầu được xử lý thủ công, dự kiến từ 1–3 ngày.": {"en": "Requests are reviewed manually. Expected response time is 1–3 days.", "zh": "请求由人工处理，预计1至3天内回复。"}, "Quay lại khôi phục tài khoản": {"en": "Back to account recovery", "zh": "返回账户找回"}});
+
+Object.assign(UI_MESSAGES,{
+"Email này chưa được đăng ký. Vui lòng kiểm tra lại.":{"en":"This email is not registered. Please check and try again.","zh":"此邮箱尚未注册，请检查后重试。"},
+"Email này liên kết với nhiều tài khoản. Vui lòng liên hệ Admin để được hỗ trợ.":{"en":"This email is linked to multiple accounts. Please contact Admin for help.","zh":"此邮箱关联多个账户，请联系管理员获取帮助。"},
+"Không thể gửi mã OTP. Vui lòng thử lại sau.":{"en":"Unable to send the code. Please try again later.","zh":"无法发送验证码，请稍后重试。"},
+"Mã OTP đã được gửi đến email của bạn. Mã có hiệu lực trong 5 phút.":{"en":"A code has been sent to your email. It is valid for 5 minutes.","zh":"验证码已发送到您的邮箱，有效期为5分钟。"}
+});
+
+Object.assign(UI_MESSAGES,{"Email đã được đăng ký bởi tài khoản khác.":{"en":"This email is already registered to another account.","zh":"此邮箱已被其他账户注册。"}});
+
+Object.assign(UI_MESSAGES,{"Chưa thấy mã OTP? Hãy kiểm tra thư mục Thư rác (Spam/Junk). Email chứa mã OTP có thể nằm ở đó.":{"en":"Can't find your code? Check your Spam or Junk folder. The email containing your OTP may be there.","zh":"还没收到验证码？请检查垃圾邮件文件夹（Spam/Junk），验证码邮件可能在那里。"}});
+
+Object.assign(UI_MESSAGES,{"Quản lý thu chi": {"en": "Income and expense management", "zh": "收支管理"}, "Đăng nhập tài khoản": {"en": "Sign in to your account", "zh": "登录账户"}, "Tạo tài khoản mới": {"en": "Create an account", "zh": "创建账户"}, "Truy cập và quản lý dữ liệu thu chi của bạn.": {"en": "Access and manage your income and expense records.", "zh": "访问并管理您的收支记录。"}, "Thiết lập tài khoản để bắt đầu quản lý thu chi.": {"en": "Create your account to start managing income and expenses.", "zh": "创建账户，开始管理收支。"}, "Số điện thoại hoặc email": {"en": "Phone number or email", "zh": "手机号或邮箱"}, "Nhập số điện thoại hoặc email": {"en": "Enter your phone number or email", "zh": "请输入手机号或邮箱"}, "Vui lòng nhập đúng email của bạn. Email này có thể dùng để khôi phục tài khoản khi quên mật khẩu.": {"en": "Please enter your correct email address. You can use it to recover your account if you forget your password.", "zh": "请填写正确的邮箱地址。忘记密码时，可使用此邮箱找回账户。"}, "Số điện thoại, email hoặc mật khẩu không đúng.": {"en": "Incorrect phone number, email or password.", "zh": "手机号、邮箱或密码不正确。"}});
+
+Object.assign(UI_MESSAGES,{"Thông tin khôi phục":{"en":"Recovery details","zh":"找回账户信息"},"Kênh liên hệ":{"en":"Contact channels","zh":"联系渠道"}});
+
+Object.assign(UI_MESSAGES,{"Đang tìm email tài khoản…": {"en": "Looking up account email…", "zh": "正在查找账户邮箱…"}, "Đã điền email tài khoản. Vui lòng kiểm tra trước khi gửi mã OTP.": {"en": "Account email filled in. Please check it before requesting a code.", "zh": "已填写账户邮箱。发送验证码前请核对。"}, "Không tìm thấy email tài khoản. Vui lòng nhập email đã đăng ký.": {"en": "Account email not found. Please enter your registered email.", "zh": "未找到账户邮箱，请输入注册邮箱。"}, "Không thể tra cứu email. Bạn có thể nhập email đã đăng ký để tiếp tục.": {"en": "Unable to look up the email. Enter your registered email to continue.", "zh": "无法查找邮箱，您可以输入注册邮箱继续。"}});
+
+Object.assign(UI_MESSAGES,{"Đã tìm thấy email tài khoản.":{"en":"Account email found.","zh":"已找到账户邮箱。"}});
+
+Object.assign(UI_MESSAGES,{"Chưa nhận được OTP? Kiểm tra Thư rác (Spam/Junk).": {"en": "No OTP yet? Check your Spam or Junk folder.", "zh": "尚未收到验证码？请检查垃圾邮件文件夹（Spam/Junk）。"}, "Liên hệ Admin nếu bạn không truy cập được email hoặc không thể khôi phục tài khoản.": {"en": "Contact Admin if you cannot access your email or recover your account.", "zh": "如果您无法访问邮箱或找回账户，请联系管理员。"}, "Gửi email hoặc số điện thoại đã đăng ký kèm mô tả vấn đề.": {"en": "Send your registered email or phone number along with a description of the issue.", "zh": "请提供注册邮箱或手机号，并描述遇到的问题。"}});
+
+Object.assign(UI_MESSAGES,{"Nếu chưa có tài khoản!": {"en": "Don't have an account?", "zh": "还没有账户？"}, "Đăng ký ngay": {"en": "Sign up now", "zh": "立即注册"}, "Đã có tài khoản?": {"en": "Already have an account?", "zh": "已有账户？"}});
+
+Object.assign(UI_MESSAGES,{"Nhập tên người dùng":{"en":"Enter your display name","zh":"请输入用户名"},"Nhập email của bạn":{"en":"Enter your email address","zh":"请输入您的邮箱"}});
+
+Object.assign(UI_MESSAGES,{"Thiết lập mật khẩu":{"en":"Set your password","zh":"设置密码"},"Mật khẩu cần ít nhất 8 ký tự.":{"en":"Use at least 8 characters for your password.","zh":"密码至少需要8个字符。"}});
+
+Object.assign(UI_MESSAGES,{"Đăng ký tài khoản mới":{"en":"Register a new account","zh":"注册新账户"}});

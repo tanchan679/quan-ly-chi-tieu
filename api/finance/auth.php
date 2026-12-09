@@ -164,32 +164,48 @@ function recoveryEmail($value): string {
  if(strlen($email)>254||!filter_var($email,FILTER_VALIDATE_EMAIL))fail('Email không hợp lệ.');
  return $email;
 }
+function loginIdentity(array $body): array {
+ $value=$body['identifier']??$body['phone']??$body['email']??null;
+ if(is_string($value)&&str_contains($value,'@'))return ['email',recoveryEmail($value)];
+ return ['phone',normalizePhone(is_string($value)?trim($value):$value)];
+}
+function assertAccountEmailAvailable(?string $email,int $exceptUserID=0): void {
+ if($email!==null&&run('SELECT id FROM ct_users WHERE email=? AND id<>? LIMIT 1',[$email,$exceptUserID])->fetch())fail('Email đã được đăng ký bởi tài khoản khác.',409);
+}
+function recoveryAccountEmail(array $body): ?string {
+ [$column,$identity]=loginIdentity($body);
+ authLimit('auth_recovery_email',$identity);
+ $accounts=run("SELECT email FROM ct_users WHERE $column=? LIMIT 2",[$identity])->fetchAll();
+ if(count($accounts)!==1)return null;
+ $email=$accounts[0]['email']??null;
+ return is_string($email)&&filter_var($email,FILTER_VALIDATE_EMAIL)?strtolower(trim($email)):null;
+}
 function handlePasswordRecovery(string $resource,array $body): void {
  global $db;
- $phone=normalizePhone($body['phone']??null);
  $email=recoveryEmail($body['email']??null);
- authLimit($resource,$phone);
+ authLimit($resource,$email);
  if($resource==='auth_reset_request'){
+  unset($_SESSION['password_recovery']);
+  $accounts=run('SELECT id,email,session_version,view_settings FROM ct_users WHERE email=? LIMIT 2',[$email])->fetchAll();
+  if(!$accounts)fail('Email này chưa được đăng ký. Vui lòng kiểm tra lại.',404);
+  if(count($accounts)!==1)fail('Email này liên kết với nhiều tài khoản. Vui lòng liên hệ Admin để được hỗ trợ.',409);
+  $account=$accounts[0];
   $sender=mailSenderSettings();
   $appPassword=gmailAppPassword($sender);
   if(!$appPassword||!filter_var($sender['from_email'],FILTER_VALIDATE_EMAIL))fail('Gửi OTP qua email chưa được cấu hình. Vui lòng liên hệ Admin.',503);
-  unset($_SESSION['password_recovery']);
-  $account=run('SELECT id,email,session_version FROM ct_users WHERE phone=?',[$phone])->fetch();
-  if($account&&!empty($account['email'])&&strcasecmp($account['email'],$email)===0){
-   $code=(string)random_int(100000,999999);
-   $sent=sendRecoveryEmail($email,$code,$sender,$appPassword);
-   if($sent)$_SESSION['password_recovery']=[
-    'id'=>(int)$account['id'],'phone'=>$phone,'email'=>$email,'version'=>(int)$account['session_version'],
-    'hash'=>password_hash($code,PASSWORD_DEFAULT),'expires'=>time()+600,'attempts'=>0
-   ];
-  }
+  $code=(string)random_int(100000,999999);
+  if(!sendRecoveryEmail($email,$code,$sender,$appPassword,(publicViewSettings($account)['language']??'vi')))fail('Không thể gửi mã OTP. Vui lòng thử lại sau.',503);
+  $_SESSION['password_recovery']=[
+   'id'=>(int)$account['id'],'email'=>$email,'version'=>(int)$account['session_version'],
+   'hash'=>password_hash($code,PASSWORD_DEFAULT),'expires'=>time()+300,'attempts'=>0
+  ];
   out(['accepted'=>true]);
  }
  $password=validatePassword($body['password']??null);
  $code=$body['code']??null;
  $recovery=$_SESSION['password_recovery']??null;
  $invalid='Mã OTP không đúng hoặc đã hết hạn.';
- if(!$recovery||$recovery['expires']<=time()||$recovery['phone']!==$phone||$recovery['email']!==$email)fail($invalid);
+ if(!$recovery||$recovery['expires']<=time()||$recovery['email']!==$email)fail($invalid);
  $_SESSION['password_recovery']['attempts']++;
  if($_SESSION['password_recovery']['attempts']>=5)unset($_SESSION['password_recovery']);
  if(!is_string($code)||!preg_match('/^[0-9]{6}$/D',$code)||!password_verify($code,$recovery['hash']))fail($invalid);
@@ -204,34 +220,38 @@ function handlePasswordRecovery(string $resource,array $body): void {
 }
 function handleAuth(string $resource,string $method,array $body): void {
  global $db;
- $u=in_array($resource,['auth_login','auth_register','auth_reset_request','auth_reset_confirm'],true)?null:currentUser();
+ $u=in_array($resource,['auth_login','auth_register','auth_recovery_email','auth_reset_request','auth_reset_confirm'],true)?null:currentUser();
  if($resource==='auth_session'&&$method==='GET'){if($u)refreshRememberedLogin($u);$token=$_SESSION['csrf'];session_write_close();out(['user'=>$u?publicUser($u):null,'csrf_token'=>$token]);}
- $methods=['auth_reset_request'=>'POST','auth_reset_confirm'=>'POST','auth_register'=>'POST','auth_login'=>'POST','auth_logout'=>'POST','auth_profile'=>'PUT','auth_password'=>'PUT','auth_avatar'=>'POST','auth_app_pin'=>'PUT','auth_app_pin_verify'=>'POST','auth_app_pin_account'=>'POST','auth_app_pin_delete'=>'POST','auth_budget'=>'PUT','auth_view_settings'=>'PUT','auth_faceid_register_options'=>'POST','auth_faceid_register'=>'POST','auth_faceid_options'=>'POST','auth_faceid_verify'=>'POST','auth_faceid_remove'=>'POST'];
+ $methods=['auth_recovery_email'=>'POST','auth_reset_request'=>'POST','auth_reset_confirm'=>'POST','auth_register'=>'POST','auth_login'=>'POST','auth_logout'=>'POST','auth_profile'=>'PUT','auth_password'=>'PUT','auth_avatar'=>'POST','auth_app_pin'=>'PUT','auth_app_pin_verify'=>'POST','auth_app_pin_account'=>'POST','auth_app_pin_delete'=>'POST','auth_budget'=>'PUT','auth_view_settings'=>'PUT','auth_faceid_register_options'=>'POST','auth_faceid_register'=>'POST','auth_faceid_options'=>'POST','auth_faceid_verify'=>'POST','auth_faceid_remove'=>'POST'];
  if(!isset($methods[$resource])||($methods[$resource]!==$method&&!($resource==='auth_avatar'&&$method==='DELETE')))fail('Phương thức không hỗ trợ.',405);
  csrfCheck();
+ if($resource==='auth_recovery_email')out(['email'=>recoveryAccountEmail($body)]);
  if(in_array($resource,['auth_reset_request','auth_reset_confirm'],true))handlePasswordRecovery($resource,$body);
  if($resource==='auth_register'||$resource==='auth_login') {
-  $phone=normalizePhone($body['phone']??null);authLimit($resource,$phone);
   if($resource==='auth_login') {
-   $found=run('SELECT * FROM ct_users WHERE phone=?',[$phone])->fetch();
+   [$column,$identity]=loginIdentity($body);authLimit($resource,$identity);
+   $accounts=run("SELECT * FROM ct_users WHERE $column=? LIMIT 2",[$identity])->fetchAll();
+   $found=count($accounts)===1?$accounts[0]:null;
    // Password verification must not hold the session lock and block other requests.
    $loginToken=$_SESSION['csrf'];session_write_close();
    $password=$body['password']??'';
    $dummy='$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi';
    $valid=is_string($password)&&strlen($password)<=72&&strpos($password,"\0")===false&&verifyAccountPassword($password,$found?$found['password_hash']:$dummy);
-   if(!$found||!$valid)fail('Số điện thoại hoặc mật khẩu không đúng.',401,'LOGIN_FAILED');
+   if(!$found||!$valid)fail('Số điện thoại, email hoặc mật khẩu không đúng.',401,'LOGIN_FAILED');
    $fresh=run('SELECT * FROM ct_users WHERE id=?',[$found['id']])->fetch();
-   if(!$fresh||$fresh['password_hash']!==$found['password_hash']||(int)$fresh['session_version']!==(int)$found['session_version'])fail('Số điện thoại hoặc mật khẩu không đúng.',401,'LOGIN_FAILED');
+   if(!$fresh||$fresh['password_hash']!==$found['password_hash']||(int)$fresh['session_version']!==(int)$found['session_version'])fail('Số điện thoại, email hoặc mật khẩu không đúng.',401,'LOGIN_FAILED');
    $found=$fresh;
    session_start();
    if(!hash_equals($_SESSION['csrf']??'', $loginToken))fail('Phiên bảo mật đã thay đổi. Vui lòng tải lại trang.',403,'CSRF');
-   authLimitReset('auth_login',$phone);loginSession($found);authResponse($found);
+   authLimitReset('auth_login',$identity);loginSession($found);authResponse($found);
   }
+  $phone=normalizePhone($body['phone']??null);authLimit($resource,$phone);
   $password=validatePassword($body['password']??null);$name=textField($body['display_name']??'',80);if($name==='')fail('Vui lòng nhập tên người dùng.');
   if(run('SELECT id FROM ct_users WHERE phone=?',[$phone])->fetch())fail('Số điện thoại đã được đăng ký.',409);
   $email=isset($body['email'])?recoveryEmail($body['email']):null;
+  assertAccountEmailAvailable($email);
   $db->beginTransaction();
-  try {run('INSERT INTO ct_users(phone,display_name,password_hash,email) VALUES(?,?,?,?)',[$phone,$name,md5($password),$email]);}catch(PDOException $e){if($e->getCode()==='23000'){ $db->rollBack();fail('Số điện thoại đã được đăng ký.',409);}throw $e;}
+  try {run('INSERT INTO ct_users(phone,display_name,password_hash,email) VALUES(?,?,?,?)',[$phone,$name,md5($password),$email]);}catch(PDOException $e){if($e->getCode()==='23000'){ $db->rollBack();assertAccountEmailAvailable($email);fail('Số điện thoại đã được đăng ký.',409);}throw $e;}
   $id=(int)$db->lastInsertId();$claimed=claimLegacy($id,$phone);if(!$claimed)seedAccount($id);$db->commit();
   $created=run('SELECT * FROM ct_users WHERE id=?',[$id])->fetch();authLimitReset('auth_register',$phone);loginSession($created);authResponse($created,201);
  }
@@ -327,8 +347,11 @@ function handleAuth(string $resource,string $method,array $body): void {
    if(!is_string($current)||strlen($current)>72||strpos($current,"\0")!==false||!verifyAccountPassword($current,$u['password_hash'])){
     fail('Mật khẩu hiện tại không đúng.');
    }
-   $changed=run('UPDATE ct_users SET display_name=?,email=? WHERE id=? AND session_version=? AND password_hash=? AND email <=> ?',
-    [$name,$email,$u['id'],$u['session_version'],$u['password_hash'],$u['email']??null])->rowCount();
+   assertAccountEmailAvailable($email,(int)$u['id']);
+   try{
+    $changed=run('UPDATE ct_users SET display_name=?,email=? WHERE id=? AND session_version=? AND password_hash=? AND email <=> ?',
+     [$name,$email,$u['id'],$u['session_version'],$u['password_hash'],$u['email']??null])->rowCount();
+   }catch(PDOException $e){if(($e->errorInfo[1]??null)===1062)fail('Email đã được đăng ký bởi tài khoản khác.',409);throw $e;}
    if(!$changed)fail('Thông tin tài khoản đã thay đổi. Vui lòng mở lại hồ sơ và thử lại.',409);
    authLimitReset('change-profile-email',(string)$u['id']);
   }else{
