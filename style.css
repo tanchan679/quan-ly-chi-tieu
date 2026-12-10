@@ -230,7 +230,7 @@ button.profile-heading{width:calc(100% - 36px);text-align:left;color:var(--text)
 .profile-heading .profile-identity{display:grid;gap:1px}
 .profile-heading h2{margin:0 0 3px;line-height:1.25}
 .profile-heading p{line-height:1.35}
-.profile-chevron{font-size:27px;font-weight:300;color:var(--muted);margin-left:auto}
+
 .account-detail{position:fixed;inset:0;margin:0 auto;width:100%;max-width:650px;height:100dvh;max-height:100dvh;padding:0;border:0;border-radius:0;background:var(--bg);box-shadow:none;overscroll-behavior:contain}
 .account-detail>.dialog-head{position:sticky;top:0;z-index:1;margin:0;padding:calc(8px + env(safe-area-inset-top)) 8px 8px 8px;background:var(--surface);border-bottom:1px solid var(--line)}
 .account-detail .dialog-head h2{font-size:17px;text-align:center;flex:1}
@@ -989,10 +989,35 @@ header:has(.period-controls){padding-bottom:6px}
     font-size: 11px;
     font-weight: 650;
 }
-#vip-admin-group .profile-chevron {
-    font-size: 21px;
-    line-height: 1;
+
+.system-config > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 12px 0;
+    font-size: 14px;
+    list-style: none;
+    cursor: pointer;
 }
+.system-config > summary::-webkit-details-marker{display:none}
+.system-config > summary::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin-inline: 4px;
+    border: solid var(--secondary);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+}
+.system-config[open] > summary::after{transform:translateY(2px) rotate(225deg)}
+.system-config > summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.system-config-items {
+    margin-inline-start: 10px;
+    padding-inline-start: 14px;
+    border-inline-start: 1px solid var(--line);
+}
+#profile .system-config-items button{padding-block:14px}
 
 .profile-vip {
     display: inline-block;
@@ -1956,54 +1981,99 @@ body:has(#vip-upgrade:not([hidden])) {
 body:has(#main-app:not([hidden]) #usage-guide:not([hidden])){background:var(--bg)}
 #main-app:has(#usage-guide:not([hidden])){padding-bottom:0}
 main>section#usage-guide{padding-top:0}
-.guide-layout {
- --guide-padding:clamp(12px,4vw,20px);
- max-width:640px;
- margin:16px auto calc(20px + env(safe-area-inset-bottom));
+#usage-guide-title{display:flex;align-items:center;gap:8px}
+#usage-guide-title svg{display:block;width:19px;height:19px}
+.guide-search,.guide-layout {
  width:calc(100% - 28px);
+ max-width:640px;
+}
+.guide-search {
+ position:relative;
+ margin:14px auto 0;
+}
+.guide-search input {
+ width:100%;
+ min-height:46px;
+ padding-inline-start:42px;
+ font-size:14px;
+}
+.guide-search > span {
+ position:absolute;
+ inset-inline-start:14px;
+ top:50%;
+ display:flex;
+ color:var(--secondary);
+ transform:translateY(-50%);
+ pointer-events:none;
+}
+.guide-search svg{width:17px;height:17px}
+#guide-search-empty{margin:0;padding:16px;color:var(--secondary);font-size:14px}
+.guide-layout {
+ --guide-padding:clamp(16px,5vw,24px);
+ margin:12px auto calc(20px + env(safe-area-inset-bottom));
  background:var(--surface);
  border:1px solid var(--line);
  border-radius:14px;
 }
-.guide-frame + .guide-frame{border-top:1px solid var(--line)}
-.guide-topic{padding:0 var(--guide-padding) 14px}
+.guide-frame:not([hidden]) ~ .guide-frame{border-top:1px solid var(--line)}
+.guide-content {
+ padding:14px var(--guide-padding) 16px calc(var(--guide-padding) + 32px);
+ background:color-mix(in srgb, var(--surface) 78%, var(--blue-soft) 22%);
+ border-top:1px solid var(--line);
+ overflow-wrap:anywhere;
+}
+.guide-frame:last-child .guide-content{border-radius:0 0 13px 13px}
+@media(max-width:480px){
+ .guide-content{padding-inline:var(--guide-padding)}
+}
+.guide-topic + .guide-topic {
+ margin-top:12px;
+ padding-top:12px;
+ border-top:1px solid var(--line);
+}
 .guide-topic-icon{display:grid;place-items:center;color:var(--blue)}
 .guide-topic-icon svg{width:19px;height:19px}
-.guide-topic h4.guide-topic-heading{margin:0 0 4px;font-size:.9375rem;line-height:1.4}
-.guide-topic p{margin:0;color:var(--secondary);font-size:.9375rem;line-height:1.6}
+.guide-topic h4.guide-topic-heading{margin:0 0 4px;font-size:.8125rem;line-height:1.4}
+.guide-topic p{margin:0;color:var(--secondary);font-size:.8125rem;line-height:1.6}
 .guide-topic p+p{margin-top:8px}
 .guide-example{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:12px;margin:12px 0;padding:12px 0;border-block:1px solid var(--line)}
-.guide-example dt{color:var(--secondary);font-size:.8125rem}
-.guide-example dd{margin:3px 0 0;font-weight:650}
-.guide-example-title{margin:14px 0 6px;font-size:.9375rem}
-.guide-sub-example{position:relative;display:inline-flex;align-items:center;margin-top:8px;padding:8px 16px 5px 10px;border:1px solid var(--line);border-radius:8px;font-size:.8125rem}
+.guide-example dt{color:var(--secondary);font-size:.75rem}
+.guide-example dd{margin:3px 0 0;font-size:.8125rem;font-weight:650}
+.guide-example-title{margin:14px 0 6px;font-size:.8125rem}
+.guide-sub-example{position:relative;display:inline-flex;align-items:center;margin-top:8px;padding:8px 16px 5px 10px;border:1px solid var(--line);border-radius:8px;font-size:.75rem}
 .guide-frame-heading{
  display:grid;
  grid-template-columns:22px minmax(0,1fr) 16px;
- min-height:50px;
+ min-height:58px;
  align-items:center;
  gap:10px;
- padding:8px var(--guide-padding);
+ padding:12px var(--guide-padding);
  list-style:none;
  cursor:pointer;
- font-size:1rem;
- font-weight:650;
+ font-size:14px;
+ font-weight:400;
  line-height:1.35;
  overflow-wrap:anywhere;
 }
 .guide-frame-heading::-webkit-details-marker{display:none}
 .guide-frame-heading::after{
  content:"";
- width:8px;
- height:8px;
+ width:6px;
+ height:6px;
  justify-self:center;
  border:solid currentColor;
- border-width:0 2px 2px 0;
- color:var(--blue);
+ border-width:0 1.5px 1.5px 0;
  transform:translateY(-2px) rotate(45deg);
 }
 .guide-frame[open]>.guide-frame-heading::after{transform:translateY(2px) rotate(225deg)}
-.guide-frame[open]>.guide-frame-heading{color:var(--blue)}
+.guide-frame[open]>.guide-frame-heading {
+ color:var(--blue);
+ font-weight:650;
+ background:var(--blue-soft);
+ box-shadow:inset 3px 0 var(--blue);
+}
+.guide-frame:first-child>.guide-frame-heading{border-radius:13px 13px 0 0}
+.guide-frame:last-child:not([open])>.guide-frame-heading{border-radius:0 0 13px 13px}
 .guide-frame-heading:active{background:var(--blue-soft)}
 .guide-frame-heading:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 @media(hover:hover){.guide-frame-heading:hover{background:var(--blue-soft)}}

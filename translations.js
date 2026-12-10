@@ -778,6 +778,7 @@ Object.assign(UI_MESSAGES, {
 
 Object.assign(UI_MESSAGES, {
     "Admin": {"en": "Admin", "zh": "管理员"},
+    "Cấu hình hệ thống": {"en": "System settings", "zh": "系统设置"},
     "Cài đặt nâng cấp VIP": {"en": "VIP upgrade settings", "zh": "VIP 升级设置"},
     "Số ngày kể từ khi tạo tài khoản": {"en": "Days since account creation", "zh": "自账户创建起的天数"},
     "Khi đủ số ngày này, tài khoản Tiêu chuẩn có thể nâng cấp VIP và bắt đầu áp dụng giới hạn tính năng.": {"en": "After this many days, Standard accounts can upgrade to VIP and feature limits take effect.", "zh": "达到此天数后，标准账户可以升级为 VIP，功能限制随即生效。"},
@@ -914,13 +915,24 @@ Object.assign(UI_MESSAGES,{"Thiết lập mật khẩu":{"en":"Set your password
 Object.assign(UI_MESSAGES,{"Đăng ký tài khoản mới":{"en":"Register a new account","zh":"注册新账户"}});
 
 Object.assign(UI_MESSAGES, {
+ "Tìm trong hướng dẫn": {en: "Search the guide", zh: "搜索指南"},
+ "Không tìm thấy mục hướng dẫn phù hợp.": {en: "No matching guide topics.", zh: "未找到匹配的指南主题。"},
  "Hướng dẫn sử dụng": {
   "en": "User guide",
   "zh": "使用指南"
  },
- "Danh mục con và danh mục phụ": {
-  "en": "Child and secondary categories",
-  "zh": "子类别和次要类别"
+ "Tùy chọn hiển thị nội dung": {en: "Content display options", zh: "内容显示选项"},
+ "Bạn có thể bật hoặc tắt từng phần nội dung tùy theo nhu cầu.": {en: "You can turn individual content sections on or off as needed.", zh: "你可以按需开启或关闭各个内容部分。"},
+ "Danh mục con, danh mục phụ": {en: "Child and secondary categories", zh: "子类别和次要类别"},
+ "Thêm hoặc sửa danh mục": {en: "Add or edit a category", zh: "添加或编辑类别"},
+ "Vào Tôi → Quản lý danh mục rồi chọn Danh mục chi hoặc Danh mục thu. Bấm nút Thêm để tạo danh mục, hoặc bấm một danh mục có sẵn để đổi tên, màu hay biểu tượng.": {
+  en: "Go to Me → Manage categories and select Expense categories or Income categories. Tap Add to create a category, or tap an existing category to change its name, color, or icon.",
+  zh: "前往我的 → 管理类别，然后选择支出类别或收入类别。点击添加可创建类别，点击现有类别可更改名称、颜色或图标。"
+ },
+ "Sắp xếp danh mục": {en: "Reorder categories", zh: "调整类别顺序"},
+ "Nhấn giữ một danh mục rồi kéo đến vị trí bạn muốn trong danh sách.": {
+  en: "Press and hold a category, then drag it to the desired position in the list.",
+  zh: "长按类别，然后将其拖到列表中的目标位置。"
  },
  "Danh mục con là mục nhỏ thuộc một danh mục cha, giúp bạn phân loại khoản thu chi chi tiết hơn.": {
   "en": "A child category is a smaller category under a parent category that lets you classify income or expenses in more detail.",
@@ -965,10 +977,7 @@ Object.assign(UI_MESSAGES, {
   "en": "Hide or show amounts",
   "zh": "隐藏或显示金额"
  },
- "Ẩn hoặc hiện nhanh": {
-  "en": "Quick visibility toggle",
-  "zh": "快速切换显示"
- },
+ "Ẩn hoặc hiện nhanh số tiền": {en: "Quickly hide or show amounts", zh: "快速隐藏或显示金额"},
  "Bấm biểu tượng con mắt trên thanh đầu trang để ẩn hoặc hiện số tiền. Nếu đã bật yêu cầu mật khẩu cho Xem số tiền, app sẽ yêu cầu xác thực khi bạn muốn hiện lại.": {
   "en": "Tap the eye icon at the top to hide or show amounts. If you enabled passcode protection for viewing amounts, the app asks you to verify before showing them again.",
   "zh": "点击页面顶部的眼睛图标可隐藏或显示金额。如果已开启查看金额的密码保护，再次显示金额前需要验证。"
