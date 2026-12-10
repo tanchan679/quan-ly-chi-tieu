@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f4f6fa"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Sổ Thu Chi">
-<link rel="icon" type="image/png" href="./icons/favicon-v3.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/apple-touch-icon-v3.png"><link rel="stylesheet" href="./style.css?v=643"><title>Sổ Thu Chi</title>
+<link rel="icon" type="image/png" href="./icons/favicon-v3.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/apple-touch-icon-v3.png"><link rel="stylesheet" href="./style.css?v=668"><title>Sổ Thu Chi</title>
 </head>
 <body>
 <div id="app-loading" class="app-loading" role="status" aria-live="polite" aria-label="Đang tải ứng dụng"><img src="./icons/app-192-v3.png" alt="" width="76" height="76"><h1>Sổ Thu Chi</h1><span class="app-loading-spinner" aria-hidden="true"></span><p id="app-loading-label">Đang mở ứng dụng…</p></div>
@@ -39,7 +39,7 @@
 <p id="default-categories-status" class="form-message" role="status"></p>
 </div><div id="category-list" class="category-grid" role="tabpanel" aria-labelledby="category-tab-expense"></div></section>
 <section id="charts" hidden><div class="segmented chart-type-tabs" role="group" aria-label="Loại biểu đồ"><button data-chart="expense" class="active" aria-pressed="true"><span class="chart-type-icon" data-icon="money-out" aria-hidden="true"></span>Chi tiêu</button><button data-chart="income" aria-pressed="false"><span class="chart-type-icon" data-icon="money-in" aria-hidden="true"></span>Thu nhập</button></div><div id="chart-content"></div></section>
-<section id="profile" hidden><div class="profile-heading"><span class="avatar profile-avatar"><img id="profile-avatar-image" alt="Ảnh đại diện" hidden><span id="profile-avatar-fallback" data-icon="user"></span></span><div class="profile-identity"><button type="button" id="profile-edit" class="profile-name-button" aria-label="Chi tiết tài khoản"><h2><span id="profile-name" data-user-text></span><span id="profile-standard" class="profile-vip profile-standard">Tiêu chuẩn</span><span id="profile-vip" class="profile-vip" hidden><span aria-hidden="true">✦</span> VIP</span></h2><span class="profile-chevron" aria-hidden="true">›</span></button><p id="profile-phone" data-user-text></p></div><button type="button" id="upgrade-open" data-view="vip-upgrade" class="upgrade-sparkle" hidden>✦ Nâng cấp tài khoản VIP <span aria-hidden="true">✧</span></button></div><section id="vip-admin-group" aria-labelledby="vip-admin-title" hidden><div id="upgrade-review-menu" class="settings-list"><h3 id="vip-admin-title">Admin</h3><button type="button" id="upgrade-review-open" data-view="vip-management"><span data-icon="crown"></span><span class="upgrade-review-label">Tài khoản VIP</span><span id="upgrade-pending-count" role="status" hidden></span><span class="profile-chevron" aria-hidden="true">›</span></button><button type="button" data-view="vip-settings"><span data-icon="vip-sliders" aria-hidden="true"></span><span class="upgrade-review-label">Cài đặt nâng cấp VIP</span><span class="profile-chevron" aria-hidden="true">›</span></button><button type="button" data-view="default-categories"><span data-icon="grid" aria-hidden="true"></span><span class="upgrade-review-label">Quản lý danh mục mặc định</span><span class="profile-chevron" aria-hidden="true">›</span></button><button type="button" data-view="mail-settings"><span data-icon="mail" aria-hidden="true"></span><span class="upgrade-review-label">Cấu hình email hệ thống</span><span class="profile-chevron" aria-hidden="true">›</span></button></div></section><div class="settings-list"><button data-view="categories"><span data-icon="grid"></span>Quản lý danh mục</button><button type="button" data-view="budget-settings"><span data-icon="wallet"></span>Hạn mức chi tiêu</button><button type="button" id="view-settings-menu"><span data-icon="eye"></span>Cài đặt xem</button><button type="button" id="app-pin-settings"><span data-icon="lock"></span>Mật khẩu ứng dụng</button><button id="sync"><span data-icon="sync"></span><span id="status">Đang kết nối…</span></button></div><div class="settings-list preference-group"><div class="appearance preference-row"><label for="theme">Giao diện</label><select id="theme"><option value="system">Theo thiết bị</option><option value="light">Sáng</option><option value="dark">Tối</option></select></div><div class="appearance currency-setting preference-row"><label for="currency">Đơn vị tiền tệ</label><select id="currency"></select></div><div class="appearance preference-row"><label for="language">Ngôn ngữ</label><select id="language" data-user-text><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="zh">中文（简体）</option></select></div></div><footer class="profile-ecosystem"><a href="https://tuicocach.com/" target="_blank" rel="noopener noreferrer"><span class="ecosystem-caption">Ứng dụng thuộc hệ sinh thái </span><span class="ecosystem-brand">tuicocach.com.</span></a></footer></section>
+<section id="profile" hidden><div class="profile-heading"><span class="avatar profile-avatar"><img id="profile-avatar-image" alt="Ảnh đại diện" hidden><span id="profile-avatar-fallback" data-icon="user"></span></span><div class="profile-identity"><button type="button" id="profile-edit" class="profile-name-button" aria-label="Chi tiết tài khoản"><h2><span id="profile-name" data-user-text></span><span id="profile-standard" class="profile-vip profile-standard">Tiêu chuẩn</span><span id="profile-vip" class="profile-vip" hidden><span aria-hidden="true">✦</span> VIP</span></h2><span class="profile-chevron" aria-hidden="true">›</span></button><p id="profile-phone" data-user-text></p></div><button type="button" id="upgrade-open" data-view="vip-upgrade" class="upgrade-sparkle" hidden>✦ Nâng cấp tài khoản VIP <span aria-hidden="true">✧</span></button></div><section id="vip-admin-group" aria-labelledby="vip-admin-title" hidden><div id="upgrade-review-menu" class="settings-list"><h3 id="vip-admin-title">Admin</h3><button type="button" id="upgrade-review-open" data-view="vip-management"><span data-icon="crown"></span><span class="upgrade-review-label">Tài khoản VIP</span><span id="upgrade-pending-count" role="status" hidden></span><span class="profile-chevron" aria-hidden="true">›</span></button><button type="button" data-view="vip-settings"><span data-icon="vip-sliders" aria-hidden="true"></span><span class="upgrade-review-label">Cài đặt nâng cấp VIP</span><span class="profile-chevron" aria-hidden="true">›</span></button><button type="button" data-view="default-categories"><span data-icon="grid" aria-hidden="true"></span><span class="upgrade-review-label">Quản lý danh mục mặc định</span><span class="profile-chevron" aria-hidden="true">›</span></button><button type="button" data-view="mail-settings"><span data-icon="mail" aria-hidden="true"></span><span class="upgrade-review-label">Cấu hình email hệ thống</span><span class="profile-chevron" aria-hidden="true">›</span></button></div></section><div class="settings-list"><button data-view="categories"><span data-icon="grid"></span>Quản lý danh mục</button><button type="button" data-view="budget-settings"><span data-icon="wallet"></span>Hạn mức chi tiêu</button><button type="button" id="view-settings-menu"><span data-icon="eye"></span>Cài đặt xem</button><button type="button" id="app-pin-settings"><span data-icon="lock"></span>Mật khẩu ứng dụng</button><button id="sync"><span data-icon="sync"></span><span id="status">Đang kết nối…</span></button><button type="button" id="usage-guide-open" data-view="usage-guide"><span data-icon="book"></span>Hướng dẫn sử dụng</button></div><div class="settings-list preference-group"><div class="appearance preference-row"><label for="theme">Giao diện</label><select id="theme"><option value="system">Theo thiết bị</option><option value="light">Sáng</option><option value="dark">Tối</option></select></div><div class="appearance currency-setting preference-row"><label for="currency">Đơn vị tiền tệ</label><select id="currency"></select></div><div class="appearance preference-row"><label for="language">Ngôn ngữ</label><select id="language" data-user-text><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="zh">中文（简体）</option></select></div></div><footer class="profile-ecosystem"><a href="https://tuicocach.com/" target="_blank" rel="noopener noreferrer"><span class="ecosystem-caption">Ứng dụng thuộc hệ sinh thái </span><span class="ecosystem-brand">tuicocach.com.</span></a></footer></section>
 <section id="view-settings" hidden><div class="category-subnav"><button type="button" class="icon-button" data-view="profile" aria-label="Quay lại">‹</button><h2>Cài đặt xem</h2><span></span></div><div class="category-grid"><h3 class="view-settings-heading">Cài đặt ẩn số tiền</h3><article class="panel security-card"><label class="app-pin-toggle view-privacy-choice"><span class="security-card-icon" data-icon="money-out" aria-hidden="true"></span><span class="security-toggle-copy"><strong>Luôn ẩn tiền chi</strong></span><input id="view-privacy-expense" type="checkbox" role="switch"><span class="security-switch" aria-hidden="true"></span></label><label class="app-pin-toggle view-privacy-choice"><span class="security-card-icon" data-icon="money-in" aria-hidden="true"></span><span class="security-toggle-copy"><strong>Luôn ẩn tiền thu</strong></span><input id="view-privacy-income" type="checkbox" role="switch"><span class="security-switch" aria-hidden="true"></span></label></article><h3 class="view-settings-heading">Cài đặt xem báo cáo</h3><article class="panel security-card report-visibility-settings"><label class="report-visibility-choice app-pin-toggle"><span class="security-toggle-copy"><strong>Ẩn biến động thu chi</strong></span><input type="checkbox" role="switch" data-report-hidden="trend"><span class="security-switch" aria-hidden="true"></span></label><label class="report-visibility-choice app-pin-toggle"><span class="security-toggle-copy"><strong>Ẩn thu chi theo lịch</strong></span><input type="checkbox" role="switch" data-report-hidden="report-calendar"><span class="security-switch" aria-hidden="true"></span></label><label class="report-visibility-choice app-pin-toggle"><span class="security-toggle-copy"><strong>Ẩn phân bổ chi tiêu</strong></span><input type="checkbox" role="switch" data-report-hidden="expense-allocation"><span class="security-switch" aria-hidden="true"></span></label><label class="report-visibility-choice app-pin-toggle"><span class="security-toggle-copy"><strong>Ẩn nguồn thu nhập</strong></span><input type="checkbox" role="switch" data-report-hidden="income-allocation"><span class="security-switch" aria-hidden="true"></span></label><label class="report-visibility-choice app-pin-toggle"><span class="security-toggle-copy"><strong>Ẩn hạn mức chi tiêu theo danh mục</strong></span><input type="checkbox" role="switch" data-report-hidden="category-budget-report"><span class="security-switch" aria-hidden="true"></span></label></article></div><div id="view-settings-saved" role="status" aria-live="polite" hidden>✓ Lưu thành công</div></section>
 <section id="budget-settings" hidden aria-labelledby="budget-settings-title"><div class="category-subnav"><button type="button" class="icon-button" data-view="profile" aria-label="Quay lại">‹</button><h2 id="budget-settings-title" tabindex="-1">Hạn mức chi tiêu</h2><span></span></div><div class="section-head"><div><h2>Chủ động với chi tiêu mỗi tháng</h2></div></div><div class="category-grid"><form id="budget-form"><article class="panel budget-setting-card"><label class="app-pin-toggle" for="budget-enabled"><span class="security-card-icon" data-icon="wallet" aria-hidden="true"></span><span class="security-toggle-copy"><strong>Bật hạn mức hàng tháng</strong><small>Theo dõi chi tiêu và nhắc khi vượt mức.</small></span><input id="budget-enabled" type="checkbox" role="switch"><span class="security-switch" aria-hidden="true"></span></label><div id="budget-amount-fields" class="budget-amount-fields"><label class="field" for="budget-amount"><span>Hạn mức mỗi tháng <span id="budget-currency" data-user-text></span></span><input id="budget-amount" inputmode="none" readonly aria-haspopup="dialog" aria-controls="budget-keypad-dialog" autocomplete="off" maxlength="22"></label><div class="budget-category-heading"><h3>Hạn mức theo danh mục</h3></div><div id="budget-category-inputs"></div></div></article><p id="budget-error" class="form-message" role="alert"></p><p id="budget-save-status" class="budget-save-status" role="status" aria-live="polite"></p></form></div></section>
 <section id="app-security" class="security-page" hidden aria-labelledby="app-pin-title">
@@ -226,6 +226,108 @@
 </div>
 </div>
 </section>
+<section id="usage-guide" hidden aria-labelledby="usage-guide-title">
+ <div class="category-subnav">
+  <button type="button" class="icon-button" data-view="profile" aria-label="Quay lại">‹</button>
+  <h2 id="usage-guide-title" tabindex="-1">Hướng dẫn sử dụng</h2>
+  <span aria-hidden="true"></span>
+ </div>
+ <div class="guide-layout">
+  <details class="guide-frame" name="usage-guide-topics">
+   <summary class="guide-frame-heading" id="guide-categories-title"><span class="guide-topic-icon" data-icon="grid" aria-hidden="true"></span><span>Danh mục con và danh mục phụ</span></summary>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Danh mục con</h4>
+    <p>Danh mục con là mục nhỏ thuộc một danh mục cha, giúp bạn phân loại khoản thu chi chi tiết hơn.</p>
+    <p>Ví dụ, Quần áo và Giày dép là mục con của Mua sắm. Khi chọn Mua sắm làm danh mục chính, hai mục này có nhãn sub trong hàng Danh mục phụ.</p>
+    <span class="guide-sub-example"><span class="secondary-child-marker" aria-hidden="true">sub</span>Quần áo</span>
+   </section>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Danh mục phụ</h4>
+    <p>Trong hàng Danh mục phụ, mục không có nhãn sub nằm ngoài các mục con của danh mục chính đang chọn. Khi chọn mục đó, bạn đang gắn thêm một danh mục phụ cho khoản thu chi.</p>
+    <p>Danh mục chính cho biết khoản tiền được tính vào nhóm nào. Danh mục phụ cho biết khoản tiền dùng vào việc gì, để bạn xem tổng của nhóm chính và số tiền theo từng mục đích trong nhóm đó.</p>
+    <h5 class="guide-example-title">Ví dụ với Quỹ tình yêu</h5>
+    <p>Khi chọn Quỹ tình yêu làm danh mục chính, bạn có thể chọn Ăn uống cho tiền ăn hoặc Mua sắm cho tiền mua đồ làm Danh mục phụ.</p>
+    <dl class="guide-example">
+     <div><dt>Ăn uống</dt><dd>500.000 ₫</dd></div>
+     <div><dt>Mua sắm</dt><dd>100.000 ₫</dd></div>
+     <div><dt>Tổng chi của quỹ</dt><dd>600.000 ₫</dd></div>
+    </dl>
+    <p>Trong Biểu đồ và Báo cáo, bạn có thể xem riêng Quỹ tình yêu đã chi bao nhiêu cho ăn uống, bao nhiêu cho mua sắm.</p>
+    <p>Khi chọn nhóm theo Danh mục phụ, mục Ăn uống cộng tất cả tiền ăn, kể cả những khoản tính vào Quỹ tình yêu.</p>
+   </section>
+  </details>
+  <details class="guide-frame" name="usage-guide-topics">
+   <summary class="guide-frame-heading" id="guide-money-title"><span class="guide-topic-icon" data-icon="eye" aria-hidden="true"></span><span>Ẩn hoặc hiện số tiền</span></summary>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Ẩn hoặc hiện nhanh</h4>
+    <p>Bấm biểu tượng con mắt trên thanh đầu trang để ẩn hoặc hiện số tiền. Nếu đã bật yêu cầu mật khẩu cho Xem số tiền, app sẽ yêu cầu xác thực khi bạn muốn hiện lại.</p>
+   </section>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Luôn ẩn tiền thu hoặc tiền chi</h4>
+    <p>Nhấn giữ biểu tượng con mắt, hoặc vào Tôi → Cài đặt xem. Bật Luôn ẩn tiền chi, Luôn ẩn tiền thu hoặc cả hai. Muốn hiện lại loại tiền đã đặt luôn ẩn, tắt tùy chọn tương ứng rồi bấm con mắt nếu số tiền vẫn đang ẩn.</p>
+   </section>
+  </details>
+  <details class="guide-frame" name="usage-guide-topics">
+   <summary class="guide-frame-heading" id="guide-passcode-title"><span class="guide-topic-icon" data-icon="lock" aria-hidden="true"></span><span>Mật khẩu ứng dụng</span></summary>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Đặt mã 6 số</h4>
+    <p>Vào Tôi → Mật khẩu ứng dụng và xác thực bằng mật khẩu đăng nhập. Mở Cài đặt mật khẩu, nhập mã 6 số hai lần rồi bấm Lưu mật khẩu ứng dụng.</p>
+   </section>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Chọn tính năng cần khóa</h4>
+    <p>Trong Yêu cầu mật khẩu cho, bật các mục bạn muốn khóa, như Xem số tiền, Sửa giao dịch, Quản lý danh mục, Hạn mức chi tiêu hoặc Cài đặt xem. Với mục Sửa giao dịch, app yêu cầu mã khi giao dịch đã qua 2 phút. Giao dịch quá 5 ngày chỉ có thể xem.</p>
+   </section>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Dùng Face ID hoặc sinh trắc học</h4>
+    <p>Sau khi lưu mã 6 số, nếu thấy mục Face ID / Sinh trắc học, chọn Bật trên thiết bị này. Khi app yêu cầu xác thực, bạn có thể dùng sinh trắc học của thiết bị hoặc nhập mã 6 số.</p>
+   </section>
+  </details>
+  <details class="guide-frame" name="usage-guide-topics">
+   <summary class="guide-frame-heading" id="guide-transactions-title"><span class="guide-topic-icon" data-icon="wallet" aria-hidden="true"></span><span>Ghi và tìm giao dịch</span></summary>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Thêm khoản thu chi</h4>
+    <p>Bấm +, chọn Chi tiêu hoặc Thu nhập, nhập số tiền và chọn danh mục chính. Kiểm tra ngày, thêm danh mục phụ hoặc ghi chú nếu cần, rồi bấm ✓ để lưu.</p>
+   </section>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Tìm và xem lại</h4>
+    <p>Ở Trang chủ, chọn kỳ cần xem. Bấm biểu tượng tìm kiếm để lọc theo ghi chú, loại thu chi hoặc danh mục. Bấm một giao dịch để xem hoặc sửa nếu còn trong thời hạn chỉnh sửa.</p>
+   </section>
+  </details>
+  <details class="guide-frame" name="usage-guide-topics">
+   <summary class="guide-frame-heading" id="guide-reports-title"><span class="guide-topic-icon" data-icon="chart" aria-hidden="true"></span><span>Biểu đồ và Báo cáo</span></summary>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Xem theo kỳ và danh mục</h4>
+    <p>Chọn kỳ muốn xem ở đầu trang. Trong Biểu đồ, chọn Chi tiêu hoặc Thu nhập rồi bấm một dòng danh mục để xem các khoản bên trong. Trong Báo cáo, bấm ngày có giao dịch trên lịch để xem chi tiết ngày đó.</p>
+   </section>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Chọn nội dung hiển thị</h4>
+    <p>Vào Tôi → Cài đặt xem để ẩn những phần Báo cáo bạn ít dùng, như lịch thu chi, phân bổ chi tiêu hoặc nguồn thu nhập. Tắt tùy chọn ẩn để hiện lại.</p>
+   </section>
+  </details>
+  <details class="guide-frame" name="usage-guide-topics">
+   <summary class="guide-frame-heading" id="guide-budget-title"><span class="guide-topic-icon" data-icon="target" aria-hidden="true"></span><span>Hạn mức chi tiêu</span></summary>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Đặt hạn mức theo tháng</h4>
+    <p>Vào Tôi → Hạn mức chi tiêu, bật hạn mức hàng tháng và nhập số tiền. Bạn có thể chia hạn mức cho từng danh mục chi. App tự lưu khi bạn chỉnh xong.</p>
+   </section>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Xem số tiền đã dùng</h4>
+    <p>Xem thanh tiến độ trên Trang chủ. Mở Báo cáo để xem hạn mức đã dùng theo từng danh mục chi.</p>
+   </section>
+  </details>
+  <details class="guide-frame" name="usage-guide-topics">
+   <summary class="guide-frame-heading" id="guide-account-title"><span class="guide-topic-icon" data-icon="sync" aria-hidden="true"></span><span>Đồng bộ và tài khoản</span></summary>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Đồng bộ dữ liệu</h4>
+    <p>Nếu tab Tôi báo có thay đổi chờ gửi, app sẽ gửi lại khi có kết nối. Bạn cũng có thể bấm nút đồng bộ để thử gửi ngay. Hãy kiểm tra trạng thái Đã đồng bộ trước khi chuyển sang thiết bị khác.</p>
+   </section>
+   <section class="guide-topic">
+    <h4 class="guide-topic-heading">Đổi thông tin và giao diện</h4>
+    <p>Bấm vào tên tài khoản trong tab Tôi để đổi tên, ảnh đại diện hoặc mật khẩu đăng nhập. Ngay trong tab Tôi, bạn cũng có thể đổi giao diện, ngôn ngữ và đơn vị tiền tệ hiển thị.</p>
+   </section>
+  </details>
+ </div>
+</section>
 </main>
 </div>
 <dialog id="password-recovery-dialog" aria-labelledby="password-recovery-title">
@@ -309,5 +411,5 @@
 <dialog id="transaction-calendar" class="transaction-calendar" aria-label="Chọn ngày giao dịch" tabindex="-1" autofocus><div class="calendar-heading"><button type="button" id="calendar-period" aria-expanded="false"><span id="calendar-period-label"></span><span aria-hidden="true">⌄</span></button><div class="calendar-arrows"><button type="button" id="calendar-prev" aria-label="Tháng trước">‹</button><button type="button" id="calendar-next" aria-label="Tháng sau">›</button></div></div><div id="calendar-period-options" class="calendar-period-options" hidden><select id="calendar-month" aria-label="Chọn tháng"></select><select id="calendar-year" aria-label="Chọn năm"></select></div><div id="calendar-weekdays" class="calendar-weekdays" aria-hidden="true"></div><div id="calendar-days" class="calendar-days" role="group" aria-label="Chọn ngày giao dịch"></div><div class="calendar-footer"><span id="calendar-selected-date" aria-live="polite"></span><div class="calendar-footer-actions"><button type="button" id="calendar-cancel">Hủy</button><button type="button" id="calendar-confirm" class="primary">Xác nhận</button></div></div></dialog>
 <dialog id="editor-error-dialog" class="editor-error-dialog" aria-labelledby="editor-error-title" aria-describedby="editor-error-message"><span class="editor-error-symbol" aria-hidden="true">!</span><h2 id="editor-error-title" tabindex="-1">Chưa lưu được giao dịch</h2><p id="editor-error-message" role="alert"></p><button type="button" id="editor-error-dismiss" class="primary">Đã hiểu</button></dialog>
 <dialog id="editor"><form id="edit-form"><div class="dialog-head"><h2 id="editor-title"></h2><button type="button" class="icon-button" id="close" aria-label="Đóng">✕</button><button type="button" id="delete-transaction" class="detail-delete" data-delete="transactions" hidden>Xóa</button></div><div id="fields"></div><p id="form-error" role="alert"></p><div class="dialog-actions"><button type="button" id="delete-category" class="category-delete" data-delete="categories" hidden>Xóa danh mục</button><button type="button" id="cancel">Hủy</button><button class="primary" id="save" type="submit">Lưu</button></div></form></dialog>
-<div id="toast" role="status" hidden></div><script src="./translations.js?v=643"></script><script src="./i18n.js?v=643"></script><script type="module" src="./app.js?v=643"></script>
+<div id="toast" role="status" hidden></div><script src="./translations.js?v=668"></script><script src="./i18n.js?v=668"></script><script type="module" src="./app.js?v=668"></script>
 </body></html>
