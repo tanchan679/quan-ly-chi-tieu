@@ -1,5 +1,5 @@
-const CACHE='chi-tieu-shell-v709';
-const ASSETS=['./','./index.html','./style.css?v=709','./app.js?v=709','./i18n.js?v=709','./translations.js?v=709','./manifest.webmanifest','./icons/app-192-v3.png','./icons/app-512-v3.png','./icons/apple-touch-icon-v3.png','./icons/favicon-v3.png'];
+const CACHE='chi-tieu-shell-v711';
+const ASSETS=['./','./index.html','./style.css?v=711','./app.js?v=711','./i18n.js?v=711','./translations.js?v=711','./manifest.webmanifest','./icons/app-192-v3.png','./icons/app-512-v3.png','./icons/apple-touch-icon-v3.png','./icons/favicon-v3.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('chi-tieu-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

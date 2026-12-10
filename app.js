@@ -935,6 +935,10 @@ function transactionEditRule(item,now=Date.now()){const age=transactionEditAge(i
 function showPinSetupRequired(){
  $('#pin-required-dialog').showModal();$('#pin-required-title').focus({preventScroll:true});
 }
+function transactionAmountLockedByPrivacy(transaction=editing){
+ return transaction?.kind==='transaction'&&!!transaction.id&&!!transaction.locked&&
+  !!moneyPrivacyOptions()[transaction.item?.type];
+}
 function updateTransactionEditorGuard(){
  if(editing?.kind!=='transaction'||!editing.id)return;
  const rule=transactionEditRule(editing.item),locked=rule==='expired'||(rule==='pin'&&!editing.editAuthorization);
@@ -945,19 +949,18 @@ function updateTransactionEditorGuard(){
  $('#transaction-edit-unlock').hidden=rule==='expired';
  $('#transaction-edit-unlock').innerHTML=icon('lock')+'<span>'+I18N.t(auth.user?.app_pin_set?'Nhập mật khẩu ứng dụng':'Cài đặt mật khẩu ứng dụng')+'</span>';
  renderEntry();
- for(const input of $('#quick-entry').querySelectorAll('input,button'))input.disabled=locked;
- // Unlock actions remain available while transaction fields are read-only.
- $('#transaction-edit-unlock').disabled=false;$('#transaction-amount-unlock').disabled=false;
- $('#transaction-amount-unlock').hidden=!!editing.amountRevealed;
+ for(const input of $('#quick-entry').querySelectorAll('input,button:not([data-key],#transaction-amount-unlock)'))input.disabled=locked;
+ // The edit unlock remains available while transaction fields are read-only.
+ $('#transaction-edit-unlock').disabled=false;
  $('#transaction-amount-unlock').innerHTML=icon('eye-off');$('#transaction-amount-unlock').setAttribute('aria-label','Xem số tiền');
  $('#quick-note').readOnly=locked;
  document.querySelectorAll('#fields input,#fields select,#fields textarea').forEach(input=>input.disabled=locked);
  $('#delete-transaction').hidden=locked;$('#save').disabled=locked;
 }
 function revealTransactionAmount(){
- if(editing?.kind!=='transaction'||!editing.id)return;
+ if(editing?.kind!=='transaction'||!editing.id||transactionAmountLockedByPrivacy())return;
  const target=editing;
- const reveal=()=>{if(editing!==target||!$('#editor').open)return;target.amountRevealed=true;updateTransactionEditorGuard();};
+ const reveal=()=>{if(editing!==target||!$('#editor').open||transactionAmountLockedByPrivacy(target))return;target.amountRevealed=true;updateTransactionEditorGuard();};
  if(!auth.user?.app_pin_eye){reveal();return;}
  if(!auth.user?.app_pin_set)return showPinSetupRequired();
  return showAppPasscode({onVerified:reveal});
@@ -1146,9 +1149,17 @@ function renderEntry(){
  if(quickParent&&String(quickChild)===String(quickParent)){quickChild='';$('#child-select').value='';}
  $('#secondary-category-search').value=quickSecondarySearch;renderSecondaryCategoryResults();renderSecondaryCategoryChildren();
  document.querySelectorAll('[data-entry-type]').forEach(b=>{b.classList.toggle('active',b.dataset.entryType===quickType);b.setAttribute('aria-pressed',String(b.dataset.entryType===quickType));});
- const f=$('#edit-form'),totalCents=quickAddCents+Math.round(Number(quickAmount||0)*100);const concealed=editing?.kind==='transaction'&&editing.id&&!editing.amountRevealed;f.elements.amount.required=!concealed;f.elements.amount.value=concealed?'':(totalCents/100).toFixed(2); $('#amount-display').textContent=concealed?MASKED_MONEY:(totalCents/100).toLocaleString(I18N.locale(),{maximumFractionDigits:2})+(!quickAddCents&&quickAmount.endsWith('.')?',':'');$('#quick-calculation').hidden=concealed||!quickAddCents;$('#quick-calculation').textContent=quickAddCents?(quickAddCents/100).toLocaleString(I18N.locale())+' + '+(Number(quickAmount)?Number(quickAmount).toLocaleString(I18N.locale()):'…'):'';
+ const privacyLocked=transactionAmountLockedByPrivacy();
+ if(editing?.id){
+  const revealButton=$('#transaction-amount-unlock');
+  revealButton.disabled=privacyLocked;
+  revealButton.hidden=editing.amountRevealed&&!privacyLocked;
+  document.querySelectorAll('#quick-entry [data-key]').forEach(button=>button.disabled=editing.locked);
+ }
+ const f=$('#edit-form'),totalCents=quickAddCents+Math.round(Number(quickAmount||0)*100);const concealed=privacyLocked||(editing?.kind==='transaction'&&editing.id&&!editing.amountRevealed);f.elements.amount.required=!concealed;f.elements.amount.value=concealed?'':(totalCents/100).toFixed(2); $('#amount-display').textContent=concealed?MASKED_MONEY:(totalCents/100).toLocaleString(I18N.locale(),{maximumFractionDigits:2})+(!quickAddCents&&quickAmount.endsWith('.')?',':'');$('#quick-calculation').hidden=concealed||!quickAddCents;$('#quick-calculation').textContent=!concealed&&quickAddCents?(quickAddCents/100).toLocaleString(I18N.locale())+' + '+(Number(quickAmount)?Number(quickAmount).toLocaleString(I18N.locale()):'…'):'';
 }
 function keypad(key){
+ if(transactionAmountLockedByPrivacy())return;
  if(editing?.kind==='transaction'&&editing.id){if(editing.locked)return unlockTransactionEditor();if(!editing.amountRevealed)return unlockTransactionEditor();}
  if(key==='clear'){quickAmount='0';quickAddCents=0;}
  else if(key==='+'){quickAddCents+=Math.round(Number(quickAmount||0)*100);quickAmount='0';}
