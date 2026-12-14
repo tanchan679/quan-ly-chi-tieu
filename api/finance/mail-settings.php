@@ -103,7 +103,6 @@ function handleMailAdmin(string $resource,string $method,array $body,array $acco
   if(!$password||!filter_var($sender['from_email'],FILTER_VALIDATE_EMAIL))fail('Vui lòng lưu cấu hình Gmail trước khi gửi thử.',422);
   $recipient=optionalTestRecipient($body['recipient']??($sender['test_recipient']??''));
   $email=$recipient===''?$sender['from_email']:$recipient;
-  authLimit('mail-test',(string)$account['id']);
   if(array_key_exists('recipient',$body)){
    run("UPDATE ct_options SET `value`=JSON_SET(`value`,'$.test_recipient',?) WHERE `key`=?",[$recipient,'mail_sender']);
   }
