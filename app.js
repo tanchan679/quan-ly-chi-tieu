@@ -2128,9 +2128,11 @@ $('#mail-app-password').addEventListener('input',()=>{
 });
 function renderGmailPasswordField(form,configured){
  hideMailPassword();
+ const hasSavedPassword=configured===true;
  form.elements.app_password.value='';
- form.elements.app_password.required=!configured;
- $('#mail-password-hint').textContent=configured
+ form.elements.app_password.required=!hasSavedPassword;
+ form.elements.app_password.placeholder=hasSavedPassword?'****************':'';
+ $('#mail-password-hint').textContent=hasSavedPassword
   ? 'Để trống nếu muốn giữ mật khẩu ứng dụng đã lưu.'
   : 'Nhập mật khẩu ứng dụng 16 ký tự do Google tạo.';
 }
