@@ -2087,7 +2087,7 @@ async function saveDefaultCategories(categories){
  }
 }
 let mailSettingsVersion=0,mailHistoryVersion=0,mailHistoryCursor=null;
-let mailPasswordVersion=0,showingSavedMailPassword=false;
+let mailPasswordVersion=0,showingSavedMailPassword=false,canRevealSavedMailPassword=false;
 function setMailPasswordVisibility(visible){
  const field=$('#mail-app-password'),button=$('#mail-password-toggle');
  field.type=visible?'text':'password';
@@ -2108,7 +2108,7 @@ $('#mail-password-toggle').onclick=async()=>{
  const epoch=auth.epoch,version=++mailPasswordVersion;
  const current=()=>epoch===auth.epoch&&version===mailPasswordVersion&&view==='mail-settings';
  try{
-  if(!field.value){
+  if(!field.value&&canRevealSavedMailPassword){
    button.disabled=true;
    const {app_password}=await api('mail_settings','POST',{reveal:true});
    if(!current())return;
@@ -2122,16 +2122,19 @@ $('#mail-password-toggle').onclick=async()=>{
   if(current())button.disabled=false;
  }
 };
-$('#mail-app-password').addEventListener('input',()=>{
+$('#mail-app-password').addEventListener('input',event=>{
+ canRevealSavedMailPassword=false;
+ event.currentTarget.placeholder='';
  if($('#mail-password-toggle').disabled)hideMailPassword();
  showingSavedMailPassword=false;
 });
 function renderGmailPasswordField(form,configured){
  hideMailPassword();
  const hasSavedPassword=configured===true;
+ canRevealSavedMailPassword=hasSavedPassword;
  form.elements.app_password.value='';
  form.elements.app_password.required=!hasSavedPassword;
- form.elements.app_password.placeholder=hasSavedPassword?'****************':'';
+ form.elements.app_password.placeholder=hasSavedPassword?'•'.repeat(16):'';
  $('#mail-password-hint').textContent=hasSavedPassword
   ? 'Để trống nếu muốn giữ mật khẩu ứng dụng đã lưu.'
   : 'Nhập mật khẩu ứng dụng 16 ký tự do Google tạo.';
