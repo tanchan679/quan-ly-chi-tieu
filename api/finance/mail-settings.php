@@ -1,9 +1,16 @@
 <?php
+const DEFAULT_MAIL_SENDER_NAME='Sổ Thu Chi';
+
 function mailSenderSettings(): array {
  $saved=run('SELECT `value` FROM ct_options WHERE `key`=?',['mail_sender'])->fetchColumn();
- if($saved!==false)return json_decode($saved,true,32,JSON_THROW_ON_ERROR);
+ if($saved!==false){
+  $settings=json_decode($saved,true,32,JSON_THROW_ON_ERROR);
+  $name=trim($settings['from_name']??'');
+  $settings['from_name']=$name===''?DEFAULT_MAIL_SENDER_NAME:$name;
+  return $settings;
+ }
  $config=require __DIR__.'/config.php';
- return ['from_email'=>getenv('CHI_TIEU_MAIL_FROM')?:($config['mail_from']??''),'from_name'=>'Sổ Thu Chi'];
+ return ['from_email'=>getenv('CHI_TIEU_MAIL_FROM')?:($config['mail_from']??''),'from_name'=>DEFAULT_MAIL_SENDER_NAME];
 }
 
 function gmailEncryptionKey(bool $create=false): ?string {
@@ -137,6 +144,7 @@ function handleMailAdmin(string $resource,string $method,array $body,array $acco
  if($method!=='PUT')fail('Phương thức không hỗ trợ.',405);
  $from_email=recoveryEmail($body['from_email']??null);
  $from_name=textField($body['from_name']??'',80);
+ if($from_name==='')$from_name=DEFAULT_MAIL_SENDER_NAME;
  if(strpbrk($from_name,'(),:;@[]')!==false||preg_match('/[\x00-\x1F\x7F<>"\\\\]/',$from_name))fail('Tên người gửi email không hợp lệ.');
  $existing=mailSenderSettings();
  $rawPassword=$body['app_password']??'';
