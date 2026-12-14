@@ -2130,8 +2130,9 @@ function renderGmailPasswordField(form,configured){
  hideMailPassword();
  form.elements.app_password.value='';
  form.elements.app_password.required=!configured;
- form.elements.app_password.placeholder=configured?'****************':'';
- $('#mail-password-hint').hidden=configured;
+ $('#mail-password-hint').textContent=configured
+  ? 'Để trống nếu muốn giữ mật khẩu ứng dụng đã lưu.'
+  : 'Nhập mật khẩu ứng dụng 16 ký tự do Google tạo.';
 }
 async function loadMailSettings(){
  const epoch=auth.epoch,version=++mailSettingsVersion;
