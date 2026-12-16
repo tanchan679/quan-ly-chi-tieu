@@ -1089,8 +1089,11 @@ function secondaryCategoryChildren(){
  if(parent===String(quickParent))return [];
  return categories.filter(c=>c.type===quickType&&categoryParentID(c)===parent&&String(c.id)!==String(quickParent));
 }
+function isChildOfQuickParent(category){
+ return !!quickParent&&categoryParentID(category)===String(quickParent);
+}
 function secondaryCategoryLabel(category){
- const isChild=!!quickParent&&categoryParentID(category)===String(quickParent);
+ const isChild=isChildOfQuickParent(category);
  const marker=isChild?'<span class="secondary-child-marker" aria-hidden="true">sub</span>':'';
  const label=isChild?`<span class="sr-only">${esc(I18N.t('Danh mục con'))} </span>`:'';
  return `${marker}${label}<span class="secondary-category-icon" aria-hidden="true">${icon(categorySymbol(category))}</span>${esc(category.name)}`;
@@ -1113,11 +1116,11 @@ function renderSecondaryCategoryResults(){
  const selected=categoryData().find(c=>String(c.id)===String(quickChild)),selectedParent=categoryParentID(selected);
  const visibleChoices=choices.filter(category=>!childIDs.has(String(category.id)));
  const matches=searchSecondaryCategories(visibleChoices,quickSecondarySearch);
- if(!editing?.id)matches.sort((a,b)=>Number(!!categoryParentID(b))-Number(!!categoryParentID(a)));
  const pinnedID=childIDs.has(String(quickChild))?selectedParent:!quickPinnedSecondary&&editing?.id?String(quickChild):'';
  const pinSecondary=!!pinnedID&&pinnedID!==quickPinnedSecondary&&!quickSecondarySearch.trim();
  if(pinSecondary)quickPinnedSecondary=pinnedID;
  if(quickPinnedSecondary&&!quickSecondarySearch.trim())matches.sort((a,b)=>Number(String(b.id)===quickPinnedSecondary)-Number(String(a.id)===quickPinnedSecondary));
+ if(!editing?.id)matches.sort((a,b)=>Number(isChildOfQuickParent(b))-Number(isChildOfQuickParent(a)));
  const container=$('#entry-children');
  container.hidden=!quickParent||!choices.length;
  $('#secondary-category-chips').innerHTML=matches.map(c=>`<button type="button" data-pick-child="${esc(c.id)}" data-user-text aria-pressed="${String(c.id)===String(quickChild)}" class="${String(c.id)===String(quickChild)?'selected':selectedParent===String(c.id)?'selected selected-via-child':''}">${secondaryCategoryLabel(c)}</button>`).join('')+(!matches.length?`<span class="secondary-search-empty">${I18N.t('Không tìm thấy danh mục.')}</span>`:'');
