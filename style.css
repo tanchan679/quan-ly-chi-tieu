@@ -73,6 +73,7 @@ main{overflow-anchor:none}
 #overview .transaction-info strong{font-size:14px}
 #overview .transaction-info small{font-size:11px}
 #overview .transaction-info .secondary-tag{font-size:10px}
+#overview .transaction-category-tags+small[data-user-text]{text-indent:5px}
 @media(max-width:360px){#overview .transaction-info strong{font-size:13px}}
 /* Report typography aligned with chart detail rows. */
 #transactions .panel-heading h2{font-size:14px;font-weight:550;letter-spacing:normal;line-height:1.4}
