@@ -407,9 +407,25 @@ function sortedChartDetailRows(detail=chartDetail){
 function detailTransactionMarkup(rows,detail=chartDetail){
  if(!rows.length)return '<div class="empty compact">Chưa có giao dịch</div>';
  const item=r=>row(r).replace(/<button class="transaction-main" data-edit="transaction" data-id="[^"]*">/,'<div class="transaction-main">').replace('</button>','</div>');
- if(['highest','lowest'].includes(detail?.sort))return rows.map(r=>item(r).replace('</strong>','</strong><small class="detail-transaction-date">'+esc(new Date(r.occurred_on+'T12:00:00').toLocaleDateString(I18N.locale(),{day:'numeric',month:'short',year:'numeric'}))+'</small>')).join('');
- const days=new Map();for(const r of rows){if(!days.has(r.occurred_on))days.set(r.occurred_on,[]);days.get(r.occurred_on).push(r);}
- return [...days].map(([date,items])=>`<div class="day-heading"><span>${esc(new Date(date+'T12:00:00').toLocaleDateString(I18N.locale(),{day:'numeric',month:'short',year:'numeric'}))}</span><span>${['income','expense'].filter(type=>items.some(r=>r.type===type)).map(type=>I18N.t(type==='income'?'Tổng thu':'Tổng chi')+': '+money(items.filter(r=>r.type===type).reduce((n,r)=>n+Math.round(Number(r.amount)*100),0)/100,type)).join(' · ')}</span></div>${items.map(item).join('')}`).join('');
+ const dateOptions={day:'numeric',month:'short',year:'numeric'};
+ const datedItem=r=>item(r).replace('</strong>','</strong><small class="detail-transaction-date">'+esc(new Date(r.occurred_on+'T12:00:00').toLocaleDateString(I18N.locale(),dateOptions))+'</small>');
+ if(['highest','lowest'].includes(detail?.sort))return rows.map(datedItem).join('');
+ const totalsOnly=['group-day','group-month','group-year'].includes(detail?.sort);
+ const groupLength=detail?.sort==='group-year'?4:detail?.sort==='group-month'?7:10;
+ const groups=new Map();
+ for(const r of rows){
+  const key=r.occurred_on.slice(0,groupLength);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(r);
+ }
+ const groupLabel=key=>groupLength===4?key:new Date(key+(groupLength===7?'-01':'')+'T12:00:00').toLocaleDateString(I18N.locale(),groupLength===7?{month:'long',year:'numeric'}:dateOptions);
+ return [...groups].map(([key,items])=>{
+  const totals=['income','expense'].filter(type=>items.some(r=>r.type===type)).map(type=>{
+   const amount=money(items.filter(r=>r.type===type).reduce((n,r)=>n+Math.round(Number(r.amount)*100),0)/100,type);
+   return totalsOnly?`<span class="${type}">${amount}</span>`:I18N.t(type==='income'?'Tổng thu':'Tổng chi')+': '+amount;
+  }).join(' · ');
+  return `<div class="day-heading${totalsOnly?' detail-period-total':''}"><span>${esc(groupLabel(key))}</span><span>${totals}</span></div>${totalsOnly?'':items.map(item).join('')}`;
+ }).join('');
 }
 function renderChartDetail(){
  if(!chartDetail)return;
@@ -421,8 +437,12 @@ function renderChartDetail(){
  const showBreakdown=chartDetail.categoryID===null||chartDetail.budget||chartDetail.mode==='secondary'?base.length>0:base.some(r=>r.secondary_category_id);
  const visible=sortedChartDetailRows();
  const sortOptions=[['newest','Ngày mới nhất'],['oldest','Ngày cũ nhất'],['highest','Số tiền giảm dần'],['lowest','Số tiền tăng dần']];
- $('#chart-detail-content').innerHTML=`<div class="chart-detail-summary"><span>${chartDetail.type==='expense'?'Tổng chi':'Tổng thu'}</span><strong class="${chartDetail.type}">${money(total,chartDetail.type)}</strong><small>${base.length} giao dịch</small></div>${showBreakdown?`<section class="detail-secondary"><div class="detail-section-heading"><h3>${chartDetail.mode==='secondary'?'Phát sinh từ danh mục chính':'Chi tiết theo danh mục phụ'}</h3>${chartDetail.subcategory!==null?'<button type="button" class="text-button" data-detail-reset>Tất cả giao dịch</button>':''}</div>${detailBreakdownMarkup(base,breakdownMode)||'<p class="empty compact">Chưa có giao dịch</p>'}</section>`:''}<div class="detail-section-heading detail-list-heading"><h3>Các giao dịch</h3><div class="detail-list-tools"><span>${visible.length} giao dịch</span><select id="chart-detail-sort" aria-label="Sắp xếp giao dịch">${sortOptions.map(([value,label])=>`<option value="${value}" ${(chartDetail.sort||'newest')===value?'selected':''}>${label}</option>`).join('')}</select></div></div>${detailTransactionMarkup(visible)}`;
- $('#chart-detail-sort').onchange=()=>{const sort=$('#chart-detail-sort').value;if(!['newest','oldest','highest','lowest'].includes(sort))return;chartDetail.sort=sort;renderChartDetail();};
+ const periodMode=chartDetail.date?'day':chartDetail.period==='all'?'all':chartDetail.period?({4:'year',7:'month',10:'day'}[chartDetail.period.length]||timeMode):timeMode;
+ if(['month','year','all'].includes(periodMode))sortOptions.push(['group-day','Tổng tiền theo ngày']);
+ if(['year','all'].includes(periodMode))sortOptions.push(['group-month','Tổng tiền theo tháng']);
+ if(periodMode==='all')sortOptions.push(['group-year','Tổng tiền theo năm']);
+ $('#chart-detail-content').innerHTML=`<div class="chart-detail-summary"><span>${chartDetail.type==='expense'?'Tổng chi':'Tổng thu'}</span><strong class="${chartDetail.type}">${money(total,chartDetail.type)}</strong><small>${base.length} giao dịch</small></div>${showBreakdown?`<section class="detail-secondary"><div class="detail-section-heading"><h3>${chartDetail.mode==='secondary'?'Phát sinh từ danh mục chính':'Chi tiết theo danh mục phụ'}</h3>${chartDetail.subcategory!==null?'<button type="button" class="text-button" data-detail-reset>Tất cả giao dịch</button>':''}</div>${detailBreakdownMarkup(base,breakdownMode)||'<p class="empty compact">Chưa có giao dịch</p>'}</section>`:''}<div class="detail-section-heading detail-list-heading"><h3>Các giao dịch</h3><div class="detail-list-tools"><span>${visible.length} giao dịch</span><select id="chart-detail-sort" aria-label="Sắp xếp giao dịch">${sortOptions.map(([value,label])=>`<option value="${value}" ${(chartDetail.sort||'newest')===value?'selected':''}>${esc(I18N.t(label))}</option>`).join('')}</select></div></div>${detailTransactionMarkup(visible)}`;
+ $('#chart-detail-sort').onchange=()=>{const sort=$('#chart-detail-sort').value;if(!sortOptions.some(([value])=>value===sort))return;chartDetail.sort=sort;renderChartDetail();};
 }
 function openChartDetail(categoryID,type=chartType,options={}){chartDetail={categoryID,type,mode:prefs.analyticsGrouping,subcategory:null,sort:'newest',expandedParents:[],...options};renderChartDetail();$('#chart-detail-dialog').showModal();$('#chart-detail-title').focus({preventScroll:true});}
 function trendChart(rows){
@@ -442,12 +462,7 @@ function trendChart(rows){
  return `${legend}<svg class="trend-chart" viewBox="0 0 ${w} 138" role="img" aria-label="Biến động thu và chi theo ${timeMode==='all'?'năm':timeMode==='year'?'tháng':timeMode==='month'?'ngày':'ngày đã chọn'}"><text x="0" y="27">${new Intl.NumberFormat(I18N.locale(),{notation:'compact',maximumFractionDigits:1}).format(max)}</text><text x="25" y="111">0</text><path d="M45 27H315M45 67H315M45 108H315" class="chart-grid"/>${marks}<text x="48" y="130">${labels[0]}</text>${count>1?`<text x="285" y="130">${labels[count-1]}</text>`:''}</svg><details class="chart-data"><summary>Xem số liệu</summary><div class="chart-table">${buckets.map((bucket,i)=>`<div style="grid-template-columns:1fr repeat(${series.length},1.5fr)"><span>${timeMode==='all'?'Năm ':timeMode==='year'?'Tháng ':timeMode==='month'?'Ngày ':''}${labels[i]}</span>${series.map(type=>`<button type="button" data-trend-type="${type}" data-trend-date="${bucketDate(i)}" data-trend-amount="${bucket[type]}" class="${type}">${moneyIsHidden(type)?'':type==='income'?'+':'−'}${money(bucket[type],type)}</button>`).join('')}</div>`).join('')}</div></details>`;
 }
 
-let reportCalendarMonth='',reportCalendarPeriod='',reportCalendarDate=null;
-function reportCalendarMonths(){
- if(timeMode==='year')return Array.from({length:12},(_,i)=>$('#year').value+'-'+String(i+1).padStart(2,'0'));
- if(timeMode==='all')return [...new Set([...Object.keys(state.months),today().slice(0,7)])].sort().reverse();
- return [(timeMode==='day'?$('#date').value:$('#month').value).slice(0,7)];
-}
+let reportCalendarDate=null;
 function reportCalendarRows(month){
  const cats=categoryData();return projectedTransactions().filter(row=>row.occurred_on.startsWith(month)).map(row=>({...row,category_name:cats.find(c=>String(c.id)===String(row.category_id))?.name||row.category_name||'Danh mục',secondary_category_name:cats.find(c=>String(c.id)===String(row.secondary_category_id))?.name||row.secondary_category_name||null}));
 }
@@ -455,22 +470,24 @@ function reportCalendarLoaded(month){return !!state.allLoaded||(Array.isArray(st
 function reportCalendarAmountMarkup(totals){
  return ['income','expense'].filter(type=>totals[type]).map(type=>`<small class="${type}">${moneyIsHidden(type)?MASKED_MONEY:(type==='income'?'+':'−')+new Intl.NumberFormat(I18N.locale(),{notation:'compact',maximumFractionDigits:1}).format(totals[type]/100)}</small>`).join('');
 }
-function reportYearCalendarMarkup(){
- const year=$('#year').value;
- const cells=Array.from({length:12},(_,i)=>{
-  const month=year+'-'+String(i+1).padStart(2,'0'),loaded=reportCalendarLoaded(month),rows=reportCalendarRows(month);
+function reportPeriodCalendarMarkup(){
+ const all=timeMode==='all',current=today();
+ const year=all?current.slice(0,4):$('#year').value;
+ const periods=all?[...new Set([year,...projectedTransactions().map(row=>row.occurred_on.slice(0,4))])].sort().reverse()
+  :Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0'));
+ const cells=periods.map(period=>{
+  const loaded=reportCalendarLoaded(period),rows=reportCalendarRows(period);
   const totals={income:0,expense:0};for(const row of rows)totals[row.type]+=Math.round(Number(row.amount)*100);
-  const label=new Date(month+'-01T12:00:00').toLocaleDateString(I18N.locale(),{month:'long'});
-  return `<button type="button" class="report-calendar-day report-calendar-month-cell ${month===today().slice(0,7)?'is-today':''} ${rows.length?'has-transactions':''}" data-report-date="${month}" aria-haspopup="dialog" aria-label="${esc(label)} ${year} · ${rows.length} giao dịch" ${loaded?'':'disabled'}><span class="report-calendar-number">${esc(label)}</span><span class="report-calendar-values">${loaded?reportCalendarAmountMarkup(totals):'<small>Chưa tải</small>'}</span></button>`;
+  const label=all?period:new Date(period+'-01T12:00:00').toLocaleDateString(I18N.locale(),{month:'long'});
+  return `<button type="button" class="report-calendar-day report-calendar-month-cell ${current.startsWith(period)?'is-today':''} ${rows.length?'has-transactions':''}" data-report-date="${esc(period)}" aria-haspopup="dialog" aria-label="${esc(all?label:label+' '+year)} · ${rows.length} giao dịch" ${loaded?'':'disabled'}><span class="report-calendar-number">${esc(label)}</span><span class="report-calendar-values">${loaded?reportCalendarAmountMarkup(totals):'<small>Chưa tải</small>'}</span></button>`;
  });
- return `<article id="report-calendar" class="dashboard-panel"><div class="panel-heading"><h2>Thu chi theo lịch</h2><span>${esc(year)}</span></div><div class="report-calendar-grid report-calendar-year-grid">${cells.join('')}</div></article>`;
+ return `<article id="report-calendar" class="dashboard-panel"><div class="panel-heading"><h2>Thu chi theo lịch</h2><span>${all?I18N.t('Tất cả thời gian'):esc(year)}</span></div><div class="report-calendar-grid report-calendar-year-grid">${cells.join('')}</div></article>`;
 }
 function reportCalendarMarkup(){
- if(timeMode==='year')return reportYearCalendarMarkup();
- const months=reportCalendarMonths(),period=timeMode+'|'+(timeMode==='year'?$('#year').value:timeMode==='all'?'all':months[0]);
- if(reportCalendarPeriod!==period||!months.includes(reportCalendarMonth)){reportCalendarPeriod=period;reportCalendarMonth=months.includes(today().slice(0,7))?today().slice(0,7):months[0];}
- const month=reportCalendarMonth,date=new Date(month+'-01T12:00:00'),label=compactMonthLabel(month);
- const heading=`<div class="panel-heading"><h2>Thu chi theo lịch</h2>${months.length>1?`<label class="date-control report-calendar-date-control"><span class="sr-only">Chọn tháng</span><input id="report-calendar-month" type="month" aria-label="Tháng trong lịch thu chi" value="${month}" min="${[...months].sort()[0]}" max="${[...months].sort().at(-1)}"><span class="date-compact-label" aria-hidden="true" data-user-text>${esc(compactMonthLabel(month))}</span></label>`:`<span>${esc(label)}</span>`}</div>`;
+ if(timeMode==='year'||timeMode==='all')return reportPeriodCalendarMarkup();
+ const month=(timeMode==='day'?$('#date').value:$('#month').value).slice(0,7);
+ const date=new Date(month+'-01T12:00:00');
+ const heading=`<div class="panel-heading"><h2>Thu chi theo lịch</h2><span>${esc(compactMonthLabel(month))}</span></div>`;
  if(!reportCalendarLoaded(month))return `<article id="report-calendar" class="dashboard-panel">${heading}<p class="empty compact">Chưa tải dữ liệu của tháng này.</p></article>`;
  const days=new Date(date.getFullYear(),date.getMonth()+1,0).getDate(),offset=(date.getDay()+6)%7,totals=new Map();
  for(const row of reportCalendarRows(month)){const summary=totals.get(row.occurred_on)||{income:0,expense:0,count:0};summary[row.type]+=Math.round(Number(row.amount)*100);summary.count++;totals.set(row.occurred_on,summary);}
@@ -485,19 +502,19 @@ function reportSummaryMoney(value,type){
 }
 function renderReportDay(){
  if(!reportCalendarDate)return;
- const rows=reportCalendarRows(reportCalendarDate.slice(0,7)).filter(row=>reportCalendarDate.length===7||row.occurred_on===reportCalendarDate).sort(compareTransactionNewest);
+ const rows=reportCalendarRows(reportCalendarDate).sort(compareTransactionNewest);
  const total=type=>rows.filter(row=>row.type===type).reduce((sum,row)=>sum+Math.round(Number(row.amount)*100),0)/100;
  const amountMarkup=(value,type)=>`<strong class="${value<0?'expense':type==='mixed'?'income':type}${Math.abs(value)>1e7?' report-day-large-amount':''}">${money(value,type)}</strong>${!moneyIsHidden(type)&&Math.abs(value)>=1e6?`<small class="report-day-rounded">${reportSummaryMoney(value,type)}</small>`:''}`;
- $('#report-day-title').textContent=reportCalendarDate.length===7?new Date(reportCalendarDate+'-01T12:00:00').toLocaleDateString(I18N.locale(),{month:'long',year:'numeric'}):new Date(reportCalendarDate+'T12:00:00').toLocaleDateString(I18N.locale(),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ $('#report-day-title').textContent=reportCalendarDate.length===4?reportCalendarDate:reportCalendarDate.length===7?new Date(reportCalendarDate+'-01T12:00:00').toLocaleDateString(I18N.locale(),{month:'long',year:'numeric'}):new Date(reportCalendarDate+'T12:00:00').toLocaleDateString(I18N.locale(),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  $('#report-day-content').innerHTML=`<div class="report-day-totals"><div><span>Tổng thu</span>${amountMarkup(total('income'),'income')}</div><div><span>Tổng chi</span>${amountMarkup(total('expense'),'expense')}</div><div class="report-day-net"><span>Chênh lệch</span>${amountMarkup(total('income')-total('expense'),'mixed')}</div></div><div class="detail-section-heading"><h3>Các giao dịch</h3><span>${rows.length} giao dịch</span></div>${detailTransactionMarkup(rows,{sort:'newest'})}`;
 }
 function openReportDay(date){
- if(!/^\d{4}-(0[1-9]|1[0-2])(-[0-3]\d)?$/.test(date)||!reportCalendarLoaded(date.slice(0,7)))return;
+ if(!/^\d{4}(-(0[1-9]|1[0-2])(-[0-3]\d)?)?$/.test(date)||!reportCalendarLoaded(date.slice(0,7)))return;
  reportCalendarDate=date;renderReportDay();$('#report-day-dialog').showModal();$('#report-day-title').focus({preventScroll:true});
 }
 $('#report-day-close').onclick=()=>$('#report-day-dialog').close();
 $('#report-day-dialog').addEventListener('close',()=>{reportCalendarDate=null;});
-function allocationPreview(rows,type='expense'){const groups=grouping(rows,type),total=groups.reduce((n,g)=>n+g[1],0);if(!total)return `<div class="empty compact">${type==='income'?'Chưa có khoản thu trong kỳ.':'Chưa có khoản chi trong kỳ.'}</div>`;return groups.slice(0,4).map(([name,n,categoryID],i)=>{const color=categoryColor(groupedCategory(categoryID,name,type,colors[i%colors.length])),category=groupedCategory(categoryID,name,type);return `<button type="button" class="allocation-row report-detail-link" data-chart-category="${esc(categoryID)}" data-detail-type="${type}" aria-haspopup="dialog"><span class="transaction-icon" style="--category-color:${color}">${icon(categorySymbol(category))}</span><div class="allocation-info"><div class="bar-label"><span data-user-text>${esc(name)}</span><strong>${money(n,type)}</strong></div><div class="bar"><span style="width:${n/total*100}%;background:${color}"></span></div><small>${(n/total*100).toLocaleString(I18N.locale(),{maximumFractionDigits:1})}% ${type==='income'?'tổng thu':'tổng chi'}</small></div></button>`;}).join('');}
+function allocationPreview(rows,type='expense'){const groups=grouping(rows,type),total=groups.reduce((n,g)=>n+g[1],0);if(!total)return `<div class="empty compact">${type==='income'?'Chưa có khoản thu trong kỳ.':'Chưa có khoản chi trong kỳ.'}</div>`;return groups.map(([name,n,categoryID],i)=>{const color=categoryColor(groupedCategory(categoryID,name,type,colors[i%colors.length])),category=groupedCategory(categoryID,name,type);return `<button type="button" class="allocation-row report-detail-link" data-chart-category="${esc(categoryID)}" data-detail-type="${type}" aria-haspopup="dialog"><span class="transaction-icon" style="--category-color:${color}">${icon(categorySymbol(category))}</span><div class="allocation-info"><div class="bar-label"><span data-user-text>${esc(name)}</span><strong>${money(n,type)}</strong></div><div class="bar"><span style="width:${n/total*100}%;background:${color}"></span></div><small>${(n/total*100).toLocaleString(I18N.locale(),{maximumFractionDigits:1})}% ${type==='income'?'tổng thu':'tổng chi'}</small></div></button>`;}).join('');}
 function budgetMonth(){return timeMode==='day'?$('#date').value.slice(0,7):timeMode==='month'?$('#month').value:timeMode==='year'?$('#year').value:today().slice(0,7);}
 function monthlyBudgetProgress(month=budgetMonth()){
  const monthlyLimit=Number(auth.user?.monthly_budget),annual=month.length===4,limit=monthlyLimit*(annual?12:1);
@@ -530,7 +547,7 @@ function budgetMilestoneMessage(percent){
  if(percent>=175)return {stage:175,title:'Ví chuẩn bị đình công!',text:'Sắp gấp đôi hạn mức. Chi chậm lại, cho ví theo kịp với nhé!'};
  if(percent>=150)return {stage:150,title:'Ví xin thở oxy!',text:'Gấp rưỡi hạn mức. Ví cần nghỉ dưỡng rồi nha!'};
  if(percent>=125)return {stage:125,title:'Ví méo mặt, bạn vẫn mạnh tay!',text:'Tiền ra không ngoảnh lại, tiền vào thì mãi chưa thấy đâu!'};
- if(percent>100)return {stage:100,title:'Tiêu vượt rồi, lương đâu bù?',text:'Tiêu quá hạn mức rồi nha. Ví không có thưởng vượt chỉ tiêu đâu!'};
+ if(percent>100)return {stage:100,title:'Ví cạn hạn mức!',text:'Chưa cuối tháng đã tiêu cạn hạn mức! Lương chưa tới, ví đã cạn, xin hãy ngừng chi tiêu như một đại gia!'};
  if(percent===100)return {stage:100,title:'Tiêu tiền đạt KPI rồi đó!',text:'Ví đã làm đủ chỉ tiêu. Đừng bắt tăng ca nhé!'};
  if(percent>75)return {stage:75,title:'Ví bật chế độ sinh tồn!',text:'Còn chưa tới một phần tư hạn mức. Ví cần dưỡng sức, bạn tiêu nhẹ tay nhé!'};
  if(percent>50)return {stage:50,title:'Nửa ví đã rời cuộc chơi!',text:'Tiền đi thì dễ, tiền về hơi lâu. Nửa còn lại tiêu từ tốn nhé!'};
@@ -747,7 +764,6 @@ function render() {
  const balance=totalBalance();
  $('#overview-budget').innerHTML=budgetCardMarkup();const budgetInline=budgetInlineMarkup();
  $('#transactions').innerHTML=`<article class="dashboard-panel"><div class="panel-heading"><h2>Thu chi · ${esc(periodName())}</h2></div><div class="report-totals"><button type="button" class="report-summary-row report-summary-link" data-report-jump="income-allocation"><span class="summary-icon income">${icon('money-in')}</span><div class="report-summary-label"><small>Tổng thu</small><span class="transaction-count">${rows.filter(r=>r.type==='income').length} giao dịch</span></div><strong class="income">${money(income,'income')}</strong></button><button type="button" class="report-summary-row report-summary-link" data-report-jump="expense-allocation"><span class="summary-icon expense">${icon('money-out')}</span><div class="report-summary-label"><small>Tổng chi</small><span class="transaction-count">${rows.filter(r=>r.type==='expense').length} giao dịch</span></div><strong class="expense">${money(expense)}</strong></button><div class="report-summary-row"><span class="summary-icon">${icon('chart')}</span><div class="report-summary-label"><small>Chênh lệch</small><span class="transaction-count">Tổng ${rows.length} giao dịch</span></div><strong class="${income-expense>=0?'income':'expense'}">${money(income-expense,'mixed')}</strong></div></div><div class="report-budget-placement">${budgetInline}</div></article><article id="report-trend" class="dashboard-panel"><div class="panel-heading"><h2>Biến động thu chi</h2></div>${trendChart(rows)}</article>${reportCalendarMarkup()}<article id="expense-allocation" class="dashboard-panel" tabindex="-1"><div class="panel-heading"><h2>Phân bổ chi tiêu</h2><span>${groupingLabel()}</span></div>${allocationPreview(rows)}</article><article class="dashboard-panel" id="income-allocation" tabindex="-1"><div class="panel-heading"><h2>Nguồn thu nhập</h2><span>${groupingLabel()}</span></div>${allocationPreview(rows,'income')}</article>${categoryBudgetReportMarkup()}`;
- if($('#report-calendar-month'))$('#report-calendar-month').onchange=()=>{const input=$('#report-calendar-month'),month=input.value;if(!reportCalendarMonths().includes(month)){input.value=reportCalendarMonth;return;}reportCalendarMonth=month;render();};
  if(reportCalendarDate&&$('#report-day-dialog').open)renderReportDay();
  applyReportVisibility();
  const search=appliedFilters.search.trim().toLocaleLowerCase('vi');const type=appliedFilters.type;const categoryFilter=appliedFilters.category;const draftCategory=$('#category-filter').value;
