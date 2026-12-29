@@ -547,7 +547,7 @@ function budgetMilestoneMessage(percent){
  if(percent>=175)return {stage:175,title:'Ví chuẩn bị đình công!',text:'Sắp gấp đôi hạn mức. Chi chậm lại, cho ví theo kịp với nhé!'};
  if(percent>=150)return {stage:150,title:'Ví xin thở oxy!',text:'Gấp rưỡi hạn mức. Ví cần nghỉ dưỡng rồi nha!'};
  if(percent>=125)return {stage:125,title:'Ví méo mặt, bạn vẫn mạnh tay!',text:'Tiền ra không ngoảnh lại, tiền vào thì mãi chưa thấy đâu!'};
- if(percent>100)return {stage:100,title:'Ví cạn hạn mức!',text:'Chưa cuối tháng đã tiêu cạn hạn mức! Lương chưa tới, ví đã cạn, xin hãy ngừng chi tiêu như một đại gia!'};
+ if(percent>100)return {stage:100,title:'Ví đã cạn hạn mức!',text:'Chưa cuối tháng đã tiêu cạn hạn mức! Lương chưa tới, ví đã cạn, xin hãy ngừng chi tiêu như một đại gia!'};
  if(percent===100)return {stage:100,title:'Tiêu tiền đạt KPI rồi đó!',text:'Ví đã làm đủ chỉ tiêu. Đừng bắt tăng ca nhé!'};
  if(percent>75)return {stage:75,title:'Ví bật chế độ sinh tồn!',text:'Còn chưa tới một phần tư hạn mức. Ví cần dưỡng sức, bạn tiêu nhẹ tay nhé!'};
  if(percent>50)return {stage:50,title:'Nửa ví đã rời cuộc chơi!',text:'Tiền đi thì dễ, tiền về hơi lâu. Nửa còn lại tiêu từ tốn nhé!'};
