@@ -362,17 +362,27 @@ function fitChartAmount(){
  if(available>0&&needed>available)amount.style.fontSize=(Math.floor(13*available/needed*100)/100)+'px';
 }
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitChartAmount).observe(document.querySelector('#chart-content'));
-function chartLegendMarkup(groups,total){
- const visible=groups.length>10?groups.slice(0,9):groups;
- const items=visible.map(([name,amount,id],index)=>({name,amount,user:true,color:categoryColor(groupedCategory(id,name,chartType,colors[index%colors.length]))}));
- if(groups.length>10){
-  const rest=groups.slice(9),amount=rest.reduce((sum,item)=>sum+item[1],0);let offset=0;
-  const stops=rest.map(([name,value,id],index)=>{const start=offset;offset+=value/amount*100;return `${categoryColor(groupedCategory(id,name,chartType,colors[(index+9)%colors.length]))} ${start}% ${offset}%`;});
-  items.push({name:'Còn lại',amount,user:false,color:`conic-gradient(${stops.join(',')})`});
+function chartDonutItems(groups){
+ const items=groups.slice(0,5).map(([name,amount,id],index)=>({name,amount,user:true,color:categoryColor(groupedCategory(id,name,chartType,colors[index%colors.length]))}));
+ if(groups.length>5){
+  const amount=groups.slice(5).reduce((sum,item)=>sum+item[1],0);
+  items.push({name:I18N.t('Còn lại'),amount,user:false,color:'var(--muted)'});
  }
+ return items;
+}
+function chartLegendMarkup(items,total){
  return items.map(item=>`<div><i style="background:${item.color}"></i><span ${item.user?'data-user-text':''}>${esc(item.name)}</span><b>${(item.amount/total*100).toLocaleString(I18N.locale(),{maximumFractionDigits:1})}%</b></div>`).join('');
 }
-function renderChart(rows){const groups=grouping(rows,chartType),total=groups.reduce((a,g)=>a+g[1],0);let offset=0;const stops=groups.map(([name,amount,categoryID],i)=>{const start=offset;offset+=amount/total*100;return `${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))} ${start}% ${offset}%`;});$('#chart-content').innerHTML=total?`<div class="chart-top"><div class="donut" style="background:conic-gradient(${stops.join(',')})"><div><small>${chartType==='expense'?'Tổng chi tiêu':'Tổng thu nhập'}</small><strong>${money(total,chartType)}</strong>${!moneyIsHidden(chartType)&&Math.abs(total)>=1e6?`<span class="donut-compact">${esc(chartMoney(total))}</span>`:''}</div></div><div class="legend">${chartLegendMarkup(groups,total)}</div></div><div class="analytics-section-title">${groupingLabel()}</div><div class="chart-rows">${groups.map(([name,n,categoryID],i)=>`<button type="button" class="chart-row chart-category-button" data-chart-category="${esc(categoryID)}" aria-haspopup="dialog"><span class="transaction-icon" style="--category-color:${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))}">${icon(categorySymbol(groupedCategory(categoryID,name,chartType)))}</span><div><div class="bar-label"><span data-user-text>${esc(name)}</span><span>${money(n,chartType)}</span></div><div class="bar"><span style="width:${n/total*100}%;background:${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))}"></span></div><small>${(n/total*100).toLocaleString(I18N.locale(),{maximumFractionDigits:1})}%</small></div><span class="detail-chevron" aria-hidden="true">›</span></button>`).join('')}</div>`:`<div class="empty">Chưa có dữ liệu trong khoảng thời gian này.</div>`;fitChartAmount();}
+function renderChart(rows){
+ const groups=grouping(rows,chartType),total=groups.reduce((sum,group)=>sum+group[1],0);
+ const items=chartDonutItems(groups);
+ let offset=0;
+ const stops=total?items.map(({amount,color})=>{
+  const start=offset;
+  offset+=amount/total*100;
+  return `${color} ${start}% ${offset}%`;
+ }):[];
+ $('#chart-content').innerHTML=total?`<div class="chart-top"><div class="donut" style="background:conic-gradient(${stops.join(',')})"><div><small>${chartType==='expense'?'Tổng chi tiêu':'Tổng thu nhập'}</small><strong>${money(total,chartType)}</strong>${!moneyIsHidden(chartType)&&Math.abs(total)>=1e6?`<span class="donut-compact">${esc(chartMoney(total))}</span>`:''}</div></div><div class="legend">${chartLegendMarkup(items,total)}</div></div><div class="analytics-section-title">${groupingLabel()}</div><div class="chart-rows">${groups.map(([name,n,categoryID],i)=>`<button type="button" class="chart-row chart-category-button" data-chart-category="${esc(categoryID)}" aria-haspopup="dialog"><span class="transaction-icon" style="--category-color:${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))}">${icon(categorySymbol(groupedCategory(categoryID,name,chartType)))}</span><div><div class="bar-label"><span data-user-text>${esc(name)}</span><span>${money(n,chartType)}</span></div><div class="bar"><span style="width:${n/total*100}%;background:${categoryColor(groupedCategory(categoryID,name,chartType,colors[i%colors.length]))}"></span></div><small>${(n/total*100).toLocaleString(I18N.locale(),{maximumFractionDigits:1})}%</small></div><span class="detail-chevron" aria-hidden="true">›</span></button>`).join('')}</div>`:`<div class="empty">Chưa có dữ liệu trong khoảng thời gian này.</div>`;fitChartAmount();}
 function chartDetailRows(detail=chartDetail){if(!detail)return [];return (detail.period?projectedTransactions().filter(r=>detail.period==='all'||r.occurred_on.startsWith(detail.period)):transactionData()).filter(r=>r.type===detail.type&&(detail.categoryID===null||String(effectiveCategoryID(detail.budget?{...r,secondary_category_id:null}:r,detail.budget?'secondary':detail.mode))===String(detail.categoryID))&&(!detail.date||r.occurred_on.startsWith(detail.date)));}
 function detailBreakdownParentID(row,mode){
  const id=mode==='secondary'&&row.secondary_category_id?row.secondary_category_id:row.category_id;
