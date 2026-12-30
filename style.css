@@ -2135,8 +2135,9 @@ main>section#usage-guide{padding-top:0}
 }
 #admin-users-list {
     margin: 0;
-    padding: 0 14px;
+    padding: 0;
     list-style: none;
+    overflow: hidden;
 }
 .admin-user-row > button,
 .admin-user-identity {
@@ -2182,9 +2183,15 @@ main>section#usage-guide{padding-top:0}
 .admin-user-row > button {
     width: 100%;
     text-align: start;
-    border-radius: 10px;
+    padding-inline: 14px;
+    border-radius: 0;
 }
-.admin-user-row > button:hover {
+@media (hover: hover) {
+    .admin-user-row > button:hover {
+        background: var(--surface2);
+    }
+}
+.admin-user-row > button:active {
     background: var(--surface2);
 }
 .admin-user-row > button:focus-visible {
@@ -2230,25 +2237,28 @@ main>section#usage-guide{padding-top:0}
     margin: 0;
 }
 
+#admin-user-dialog:focus,
 #admin-user-title:focus {
     outline: none;
 }
-#admin-user-dialog .dialog-head .icon-button {
-    min-width: 40px;
-    min-height: 40px;
-}
-
-#admin-user-dialog {
+#admin-user-dialog,
+#admin-password-dialog {
     padding-inline: 17px;
 }
-#admin-user-dialog > .dialog-head {
+#admin-user-dialog > .dialog-head,
+#admin-password-form > .dialog-head {
     margin: -6px 0 0;
     border-bottom: 1px solid var(--line);
 }
-#admin-user-identity {
-    padding-top: 8px;
+#admin-user-identity,
+#admin-password-identity {
+    padding-top: 10px;
+    padding-bottom: 8px;
 }
-#admin-user-dialog .dialog-head .icon-button {
+#admin-user-dialog .dialog-head .icon-button,
+#admin-password-dialog .dialog-head .icon-button {
+    min-width: 40px;
+    min-height: 40px;
     display: grid;
     justify-items: end;
     align-items: center;

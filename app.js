@@ -2248,6 +2248,7 @@ adminPasswordDialog.addEventListener('close',()=>{
  if(!adminPasswordDialog.open){
   adminPasswordForm.reset();
   $('#admin-password-identity').replaceChildren();
+  if(adminUserDialog.open)$('#admin-user-title').focus({preventScroll:true});
  }
 });
 function openAdminUserPassword(user){
@@ -2256,6 +2257,8 @@ function openAdminUserPassword(user){
  const identity=$('#admin-password-identity'),status=$('#admin-password-error');
  const epoch=auth.epoch;
  adminPasswordForm.reset();
+ adminPasswordInput.minLength=user.upgrade_admin?8:1;
+ $('#admin-password-minimum').hidden=!user.upgrade_admin;
  setPasswordVisibility(adminPasswordInput,adminPasswordToggle,false);
  identity.innerHTML=adminUserIdentity(user);
  watchAdminUserAvatar(identity);
@@ -2266,7 +2269,7 @@ function openAdminUserPassword(user){
   if(submit.disabled)return;
   const password=adminPasswordInput.value;
   if(new TextEncoder().encode(password).length>72){
-   status.textContent='Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte.';
+   status.textContent=user.upgrade_admin?'Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte.':'Nhập mật khẩu hợp lệ, tối đa 72 byte.';
    return;
   }
   submit.disabled=true;

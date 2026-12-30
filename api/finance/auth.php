@@ -225,7 +225,6 @@ function handleAdminUsers(string $method,array $admin,array $body): void {
   $id=positiveID($_GET['id']??null);
   $adminID=(int)$admin['id'];
   if($method==='DELETE'&&$id===$adminID)fail('Không thể xoá tài khoản đang đăng nhập.');
-  $hash=$method==='PUT'?password_hash(validatePassword($body['new_password']??null),PASSWORD_DEFAULT):null;
   $db->beginTransaction();
   $users=run('SELECT id, role, session_version, avatar_url FROM ct_users WHERE id IN (?,?) ORDER BY id FOR UPDATE',[$adminID,$id])->fetchAll(PDO::FETCH_UNIQUE|PDO::FETCH_ASSOC);
   $fresh=$users[$adminID]??null;
@@ -234,6 +233,10 @@ function handleAdminUsers(string $method,array $admin,array $body): void {
   if(!isset($users[$id]))fail('Không tìm thấy dữ liệu.',404);
   run('DELETE FROM ct_login_tokens WHERE user_id=?',[$id]);
   if($method==='PUT'){
+   $password=$body['new_password']??null;
+   if(upgradeAdmin($users[$id]))validatePassword($password);
+   elseif(!is_string($password)||$password===''||strlen($password)>72||strpos($password,"\0")!==false)fail('Nhập mật khẩu hợp lệ, tối đa 72 byte.');
+   $hash=password_hash($password,PASSWORD_DEFAULT);
    run('UPDATE ct_users SET password_hash=?, session_version=session_version+1 WHERE id=?',[$hash,$id]);
   }else{
    run('DELETE FROM ct_category_pair_usage WHERE user_id=?',[$id]);
@@ -252,8 +255,10 @@ function handleAdminUsers(string $method,array $admin,array $body): void {
   out(run('SELECT id, display_name, phone, email, avatar_url FROM ct_users ORDER BY id DESC')->fetchAll());
  }
  $id=positiveID($_GET['id']);
- $user=run('SELECT id, display_name, phone, email, avatar_url FROM ct_users WHERE id=?',[$id])->fetch();
+ $user=run('SELECT id, display_name, phone, email, avatar_url, role FROM ct_users WHERE id=?',[$id])->fetch();
  if(!$user)fail('Không tìm thấy dữ liệu.',404);
+ $user['upgrade_admin']=upgradeAdmin($user);
+ unset($user['role']);
  $user['transactions']=run("SELECT COUNT(*) AS total, COUNT(CASE WHEN type='income' THEN 1 END) AS income, COUNT(CASE WHEN type='expense' THEN 1 END) AS expense FROM ct_transactions WHERE user_id=?",[$id])->fetch();
  out($user);
 }
