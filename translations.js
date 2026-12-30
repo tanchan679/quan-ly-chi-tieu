@@ -783,6 +783,7 @@ Object.assign(UI_MESSAGES, {
     "Đã xoá tài khoản.": {"en": "Account deleted.", "zh": "账户已删除。"},
     "Không thể xoá tài khoản đang đăng nhập.": {"en": "You cannot delete the account you are signed in to.", "zh": "无法删除当前登录的账户。"},
     "Nhập mật khẩu hợp lệ, tối đa 72 byte.": {"en": "Enter a valid password of up to 72 bytes.", "zh": "请输入有效密码，最多 72 字节。"},
+    "phát sinh giao dịch": {"en": "with transactions", "zh": "有交易"},
     "Chi tiết người dùng": {"en": "User details", "zh": "用户详情"},
     "Tổng số giao dịch": {"en": "Total transactions", "zh": "交易总数"},
     "Giao dịch thu": {"en": "Income transactions", "zh": "收入交易"},
