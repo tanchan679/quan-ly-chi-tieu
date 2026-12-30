@@ -1931,17 +1931,17 @@ body:has(#vip-upgrade:not([hidden])) {
     font-size: 13px;
 }
 
-.mail-password-input {
+.password-input {
     position: relative;
 }
-.mail-password-input #mail-app-password {
+.password-input input {
     padding-inline-end: 46px;
 }
 #mail-app-password::placeholder {
     color: var(--text);
     opacity: 1;
 }
-#mail-password-toggle {
+.password-visibility-toggle {
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
@@ -1950,7 +1950,7 @@ body:has(#vip-upgrade:not([hidden])) {
     padding: 0;
     color: var(--secondary);
 }
-#mail-password-toggle svg {
+.password-visibility-toggle svg {
     width: 18px;
     height: 18px;
 }
@@ -2121,3 +2121,150 @@ main>section#usage-guide{padding-top:0}
 .guide-frame-heading:active{background:var(--blue-soft)}
 .guide-frame-heading:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 @media(hover:hover){.guide-frame-heading:hover{background:var(--blue-soft)}}
+
+.admin-users-content {
+    max-width: 600px;
+    margin-inline: auto;
+}
+#admin-users-status {
+    margin: 0;
+    font-size: 13px;
+}
+#admin-users-status:not(:empty) {
+    padding: 10px 4px;
+}
+#admin-users-list {
+    margin: 0;
+    padding: 0 14px;
+    list-style: none;
+}
+.admin-user-row > button,
+.admin-user-identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px 12px;
+    padding: 14px 0;
+}
+.admin-user-row + .admin-user-row {
+    border-top: 1px solid var(--line);
+}
+.admin-user-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+}
+.admin-user-details {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.admin-user-details strong {
+    display: block;
+    font-size: 15px;
+    line-height: 1.4;
+}
+.admin-user-contact {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin: 5px 0 0;
+    color: var(--secondary);
+    font-size: 13px;
+    line-height: 1.4;
+}
+.admin-user-contact svg {
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    align-self: flex-start;
+    margin-top: 2px;
+}
+.admin-user-row > button {
+    width: 100%;
+    text-align: start;
+    border-radius: 10px;
+}
+.admin-user-row > button:hover {
+    background: var(--surface2);
+}
+.admin-user-row > button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: -2px;
+}
+.admin-user-avatar {
+    position: relative;
+    overflow: hidden;
+}
+.admin-user-avatar img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.admin-user-arrow {
+    align-self: center;
+    color: var(--secondary);
+    font-size: 22px;
+}
+.admin-user-identity {
+    grid-template-columns: auto minmax(0, 1fr);
+}
+#admin-user-counts {
+    margin: 8px 0 0;
+    border-top: 1px solid var(--line);
+}
+#admin-user-counts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+}
+#admin-user-counts dd {
+    margin: 0;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+#admin-user-status:empty {
+    margin: 0;
+}
+
+#admin-user-title:focus {
+    outline: none;
+}
+#admin-user-dialog .dialog-head .icon-button {
+    min-width: 40px;
+    min-height: 40px;
+}
+
+#admin-user-dialog {
+    padding-inline: 17px;
+}
+#admin-user-dialog > .dialog-head {
+    margin: -6px 0 0;
+    border-bottom: 1px solid var(--line);
+}
+#admin-user-identity {
+    padding-top: 8px;
+}
+#admin-user-dialog .dialog-head .icon-button {
+    display: grid;
+    justify-items: end;
+    align-items: center;
+    padding-inline-end: 0;
+    font-size: calc(1em + 2px);
+}
+#admin-user-counts {
+    font-size: 15px;
+}
+#admin-user-income {
+    color: var(--green);
+}
+#admin-user-expense, #admin-user-delete {
+    color: var(--red);
+}
+
+#admin-user-delete {
+    font-size: calc(1em - 1px);
+}

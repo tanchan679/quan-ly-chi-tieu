@@ -778,6 +778,18 @@ Object.assign(UI_MESSAGES, {
 
 Object.assign(UI_MESSAGES, {
     "Admin": {"en": "Admin", "zh": "管理员"},
+    "Xoá tài khoản": {"en": "Delete account", "zh": "删除账户"},
+    "Xoá vĩnh viễn tài khoản này và toàn bộ giao dịch của họ?": {"en": "Permanently delete this account and all its transactions?", "zh": "永久删除此账户及其所有交易？"},
+    "Đã xoá tài khoản.": {"en": "Account deleted.", "zh": "账户已删除。"},
+    "Không thể xoá tài khoản đang đăng nhập.": {"en": "You cannot delete the account you are signed in to.", "zh": "无法删除当前登录的账户。"},
+    "Chi tiết người dùng": {"en": "User details", "zh": "用户详情"},
+    "Tổng số giao dịch": {"en": "Total transactions", "zh": "交易总数"},
+    "Giao dịch thu": {"en": "Income transactions", "zh": "收入交易"},
+    "Giao dịch chi": {"en": "Expense transactions", "zh": "支出交易"},
+    "Danh sách người dùng": {"en": "User list", "zh": "用户列表"},
+    "Chưa có người dùng.": {"en": "No users yet.", "zh": "暂无用户。"},
+    "Chưa có email": {"en": "No email added", "zh": "未添加邮箱"},
+    "Bạn không có quyền quản trị.": {"en": "Administrator access is required.", "zh": "需要管理员权限。"},
     "Cấu hình hệ thống": {"en": "System settings", "zh": "系统设置"},
     "Cài đặt nâng cấp VIP": {"en": "VIP upgrade settings", "zh": "VIP 升级设置"},
     "Số ngày kể từ khi tạo tài khoản": {"en": "Days since account creation", "zh": "自账户创建起的天数"},
