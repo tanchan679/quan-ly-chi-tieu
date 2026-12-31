@@ -2213,6 +2213,64 @@ main>section#usage-guide{padding-top:0}
     height: 100%;
     object-fit: cover;
 }
+.admin-user-avatar-preview {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    border-radius: inherit;
+    cursor: zoom-in;
+}
+.admin-user-avatar-preview:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+}
+#admin-user-avatar-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #000;
+    overflow: hidden;
+}
+#admin-user-avatar-dialog[open] {
+    display: grid;
+    place-items: center;
+}
+#admin-user-avatar-full {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    pointer-events: none;
+}
+#admin-user-avatar-dialog .icon-button {
+    position: absolute;
+    z-index: 1;
+    top: calc(16px + env(safe-area-inset-top));
+    right: calc(16px + env(safe-area-inset-right));
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    color: #fff;
+    background: #171717d9;
+}
+#admin-user-avatar-dialog .icon-button svg {
+    width: 18px;
+    height: 18px;
+}
+#admin-user-avatar-dialog .icon-button:focus-visible {
+    outline: none;
+    background: #444;
+}
 .admin-user-arrow {
     align-self: center;
     color: var(--secondary);

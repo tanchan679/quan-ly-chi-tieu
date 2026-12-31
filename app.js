@@ -2250,8 +2250,10 @@ async function loadAdminUsers(){
   status.textContent=message;
  }
 }
-function adminUserIdentity(user){
- return `<span class="summary-icon admin-user-avatar">${icon('user')}${user.avatar_url?`<img src="${esc(user.avatar_url)}" alt="" loading="lazy">`:''}</span>
+function adminUserIdentity(user,preview=false){
+ const image=user.avatar_url?`<img src="${esc(user.avatar_url)}" alt=""${preview?'':' loading="lazy"'}>`:'';
+ const avatar=preview&&image?`<button type="button" class="admin-user-avatar-preview" aria-label="Xem ảnh đại diện" aria-haspopup="dialog">${image}</button>`:image;
+ return `<span class="summary-icon admin-user-avatar">${icon('user')}${avatar}</span>
  <span class="admin-user-details">
   <strong data-user-text>${esc(user.display_name)}</strong>
   <span class="admin-user-contact">${icon('phone')}<span class="sr-only">Số điện thoại</span><span data-user-text>${esc(user.phone||'—')}</span></span>
@@ -2261,16 +2263,30 @@ function adminUserIdentity(user){
 function watchAdminUserAvatar(container){
  const image=container.querySelector('img');
  if(!image)return;
- image.onerror=()=>image.remove();
- if(image.complete&&!image.naturalWidth)image.remove();
+ const preview=image.closest('.admin-user-avatar-preview');
+ const removeAvatar=()=>(preview||image).remove();
+ image.onerror=removeAvatar;
+ if(image.complete&&!image.naturalWidth){removeAvatar();return;}
+ if(preview)preview.onclick=()=>{
+  adminAvatarImage.src=image.src;
+  adminAvatarDialog.showModal();
+ };
 }
 let adminUserDetailVersion=0;
 const adminUserDialog=$('#admin-user-dialog');
+const adminAvatarDialog=$('#admin-user-avatar-dialog'),adminAvatarImage=$('#admin-user-avatar-full');
+adminAvatarDialog.addEventListener('click',event=>{
+ if(event.target===adminAvatarDialog)adminAvatarDialog.close();
+});
+adminAvatarDialog.addEventListener('close',()=>{
+ if(!adminAvatarDialog.open)adminAvatarImage.removeAttribute('src');
+});
 async function openAdminUser(user){
  const epoch=auth.epoch,version=++adminUserDetailVersion;
  const identity=$('#admin-user-identity'),status=$('#admin-user-status'),counts=$('#admin-user-counts');
  const current=()=>adminUserDialog.open&&epoch===auth.epoch&&version===adminUserDetailVersion;
- identity.innerHTML=adminUserIdentity(user);
+ const initialIdentity=adminUserIdentity(user,true);
+ identity.innerHTML=initialIdentity;
  watchAdminUserAvatar(identity);
  const actions=$('#admin-user-actions');
  actions.hidden=true;
@@ -2280,8 +2296,11 @@ async function openAdminUser(user){
  try{
   const details=await api('admin_users','GET',null,user.id);
   if(!current())return;
-  identity.innerHTML=adminUserIdentity(details);
-  watchAdminUserAvatar(identity);
+  const detailIdentity=adminUserIdentity(details,true);
+  if(detailIdentity!==initialIdentity){
+   identity.innerHTML=detailIdentity;
+   watchAdminUserAvatar(identity);
+  }
   for(const key of ['total','income','expense']){
    $('#admin-user-'+key).textContent=Number(details.transactions[key]).toLocaleString(I18N.locale());
   }
@@ -2312,7 +2331,10 @@ async function openAdminUser(user){
  }
 }
 adminUserDialog.addEventListener('close',()=>{
- if(!adminUserDialog.open)$('#admin-user-identity').replaceChildren();
+ if(!adminUserDialog.open){
+  if(adminAvatarDialog.open)adminAvatarDialog.close();
+  $('#admin-user-identity').replaceChildren();
+ }
 });
 const adminPasswordDialog=$('#admin-password-dialog'),adminPasswordForm=$('#admin-password-form');
 const adminPasswordInput=$('#admin-password-new'),adminPasswordToggle=$('#admin-password-toggle');
